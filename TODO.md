@@ -3,7 +3,7 @@
 Dated and open work. Newest decisions at the top of each section. Remove items when done.
 
 ## Scheduled
-- **Next closes grade from our own feed:** SmartStake's last grade (10/28-11/09) is on the site (vsmarket.js, Models page, 11/12). The next one needs closing prices from the odds branch feed archive (`~/odds-feed/data/<lg>/<day>.jsonl.gz`, same format) run through grade_all; re-grade when ~2 weeks of own-feed closes exist (~11/26).
+- **Own-feed closes grade DONE 12/01** (11/13-11/27, `cv/grade_1201.txt`; NHL results matcher fixed). Not yet on the site: update vsmarket.js and the Models page from it after the NBA level fix lands, so the chips show the fixed model.
 - **Back up the SmartStake archive** (`~/smartstake-data`, 4.3GB: closes 8/07-11/09, recorder 10/07-11/09) off this Mac: it can't be pulled again.
 - **DONE 11/21 (never show; worth at close -0.1%, see OPEN.md). Blend-only shadow lane, read ~11/17:** Ron's Plays logs lines that clear the blend but not the market's fair (odds branch, from 11/03; Record → Straights → Blend only), never shown as picks. The 11/03 closes check said −8.7% ± 10 at Ron's books' closing prices (both-clear +2.6%, model-only −3.9%); see if the live record agrees before ever showing them.
 - **First-scorer grades at ~100 games:** NBA first basket (market slightly better at 44 games), NHL first goal (ours better at 30).
