@@ -27,7 +27,42 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "nba_minutes.parquet")
 
 
-def load():
+def load(complete=False):
+    """Every cached box row, absences as the box lists them (the shipped minutes fit). complete=True (12/02) adds the
+    absences ESPN's box omits (inactives, 12-25% of team-games), inferred: a player missing from a team's box between
+    two games he played for it sat it (also across a summer), and in the latest season, after his last game.
+    NOT for the minutes fit: research/nba_minutes_absences.py fit on complete absences beat the box fit in research
+    (t +24) but would have put the LIVE build ~1.1 min low (11/13-11/30 boards: live bias -0.01 as shipped). The build
+    can't know coach's-decision absences; the box-listed fit + the 11/13 depth rule already match what it knows."""
+    raw = _load_box()
+    return pd.concat([raw, inferred_rows(raw)], ignore_index=True) if complete else raw
+
+
+def inferred_rows(raw):
+    """Absences the box didn't list, as DNP rows with load()'s columns."""
+    P = features(raw)
+    have = set(zip(P.gid, P.pid))
+    tg = P.drop_duplicates(["gid", "team"])[["team", "tn", "gid"]].sort_values(["team", "tn"])
+    by_team = {t: g.reset_index(drop=True) for t, g in tg.groupby("team")}
+    meta = raw.drop_duplicates(["gid", "team"]).set_index(["gid", "team"])[["date", "season", "type", "home", "spread", "opp", "total"]]
+    last_season = P.season.max(); add = []
+    pl = P[~P.dnp].sort_values(["pid", "date", "gid"])[["pid", "name", "pos", "team", "tn", "season"]]
+    for pid, L in pl.groupby("pid", sort=False):
+        L = L.values.tolist()
+        for k, (_, name, pos, team, tn, season) in enumerate(L):
+            nx = L[k + 1] if k + 1 < len(L) else None
+            if nx is not None and nx[3] == team: hi = nx[4]
+            elif nx is None and season == last_season: hi = 1e9
+            else: continue
+            T = by_team[team]
+            for gid in T[(T.tn > tn) & (T.tn < hi)].gid:
+                if (gid, pid) in have: continue
+                add.append({"gid": gid, "team": team, "pid": pid, "name": name, "pos": pos, "starter": False, "dnp": True,
+                            "min": 0.0, **meta.loc[(gid, team)].to_dict()})
+    return pd.DataFrame(add)
+
+
+def _load_box():
     rows = []
     for f in glob.glob(os.path.join(HERE, ".cache", "nba", "*", "*.json")):
         d = json.load(open(f)); g = d["game"]

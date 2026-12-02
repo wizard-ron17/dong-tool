@@ -20,7 +20,7 @@ import nba_minutes as NM
 K = float(os.environ.get('PAIR_K', 4))   # shrink: n_out games of evidence count n/(n+K)
 PREV_W = 0.5      # last season's games (same team) at this weight
 
-P = NM.features(NM.load())
+P = NM.features(NM.load(complete=False))   # add_inferred below does the same inference, with its own report
 P['m10_any'] = P.m10_any.fillna(0)
 
 
