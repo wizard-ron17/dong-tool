@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import { get, pool, SITE, SITE2, CORE, etDate, shiftDate, compact } from './nba-api.js';
 import { reduceSummary, freshState, applyGame, BOX, STATE_VERSION } from './nba-state.js';
-import { MODEL, fam, minutesInputs, projectMinutes, threesRate, oppThreesRatio, threesMu, threesLadder, pWinTip, pTeamFirst, fbWeight, ftWeight,
+import { MODEL, fam, minutesInputs, projectMinutes, pairHistory, pairF, threesRate, oppThreesRatio, threesMu, threesLadder, pWinTip, pTeamFirst, fbWeight, ftWeight,
   statRate, statForm, statOpp, statMu, statLadder, statNearEven, doublesPrice } from './nba-models.js';
 import { buildFun } from './nba-fun.js';
 import { recapDetail, saveRecap, recapHas, savePrices, leagueRow, saveLeagueDays } from './nba-recap.js';
@@ -329,6 +329,16 @@ async function main() {
     try { return [t.ab, (await get(`${SITE}/teams/${t.id}/roster`)).athletes || []]; } catch (e) { return [t.ab, null]; }
   }));
   const fives = await rotowireStarters(boardDate, today, slate.filter(g => g.state === 'pre'), rosters);
+  // who sits, by name (12/02, research/nba_pairs.py): each player's minutes when a given teammate sat vs played, this
+  // season's log + last season's sums (nba/pairs-prior.json) at half weight. Adds b x the sum over tonight's absentees.
+  const pairsH = (() => {
+    try {
+      const teamNow = {}; for (const [ab, r] of rosters) for (const a of r || []) teamNow[String(a.id)] = ab;
+      return pairHistory(readJSON(new URL('../nba/gamelog.json', import.meta.url), null), readJSON(new URL('../nba/pairs-prior.json', import.meta.url), null),
+        boardDate || today, { priorPlayers: priorPrev, teamNow });
+    } catch (e) { console.warn(`pairs: ${e.message}`); return null; }
+  })();
+  let pairsMoved = 0;
   for (const g of slate) {
     if (g.state !== 'pre') {
       rows.push(...frozen.filter(r => r.gid === g.id));
@@ -343,14 +353,14 @@ async function main() {
       const teamLastD = tDates[tDates.length - 1] || null;     // the team's last game
       const isOut = (a) => OUT_STATUS.test(injuries[a.id]?.status || '');
       // minutes newly vacated: rotation (10+ min last 10) teammates out tonight who played in the team's last 3 games
-      let vac = 0; const vacFam = {};
+      let vac = 0; const vacFam = {}, outIds = [];
       for (const a of roster) {
         if (!isOut(a)) continue;
         const s = state.players[a.id]; if (!s?.last10?.length) continue;
         const inp = minutesInputs(s, priorPrev[a.id]?.prev);
         const lastD = s.last10[s.last10.length - 1].d;
         if ((inp.m10 ?? 0) >= MODEL.minutes.rotation_min && recent3 && lastD >= recent3) {
-          vac += inp.m10; const f = fam(a.position?.abbreviation || s.pos); vacFam[f] = (vacFam[f] || 0) + inp.m10;
+          vac += inp.m10; const f = fam(a.position?.abbreviation || s.pos); vacFam[f] = (vacFam[f] || 0) + inp.m10; outIds.push(String(a.id));
         }
       }
       // the team tonight as a pre-game reader knows it (depth): roster minus OUT and anyone not seen in the team's last
@@ -385,10 +395,12 @@ async function main() {
         const five = fives[g.id]?.[me];
         const M = projectMinutes(inp, { date: g.date, teamLast, absSpread: sp != null ? Math.abs(sp) : null, b2b,
           vacated: vac, vacPos: vacFam[fam(pos)] || 0, nRot, m10Sum, starting: five ? five.ids.has(String(a.id)) : undefined });
+        const pm = pairsH && outIds.length ? (M.lineup ? MODEL.pairs.b : MODEL.pairs.b_pre) * pairF(pairsH, me, String(a.id), outIds) : 0;
+        if (pm) { M.min = clip(M.min + pm, 0, MODEL.minutes.cap ?? 44); if (Math.abs(pm) >= 0.5) pairsMoved++; }
         ctxList.push({ a, s, prev: prevTot, pos, min: M.min, start10: inp.start10 ?? 0, margin: sp != null ? -sp : 0 });
         if (M.min < 8) continue;                                  // not a rotation player tonight
         // every counting-stat ladder and the double / triple-double, off the same minutes (research/nba_stats.py)
-        const base = { gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: me, opp, home, pos, min: +M.min.toFixed(1), sd: +M.sd.toFixed(2), q: injuries[a.id]?.status || null,
+        const base = { gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: me, opp, home, pos, min: +M.min.toFixed(1), sd: +M.sd.toFixed(2), q: injuries[a.id]?.status || null, ...(pm ? { pm: +pm.toFixed(2) } : {}),
           ...(five ? { st: five.ids.has(String(a.id)) ? 1 : 0, lu: five.status } : {}) };
         const mus = {};
         for (const st of STATS) {
@@ -421,7 +433,7 @@ async function main() {
           min: +M.min.toFixed(1), sd: +M.sd.toFixed(2), mu: +mu.toFixed(3), p: p.map(x => +x.toFixed(4)),
           f: { m10: +(inp.m10 ?? 0).toFixed(1), st10: +(inp.start10 ?? 0).toFixed(2), rate: +(rate * 36).toFixed(2),
                tpa: s.gp ? +(s.tpa / s.gp).toFixed(1) : (prevTot?.gp ? +(prevTot.tpa / prevTot.gp).toFixed(1) : null),
-               vac: +vac.toFixed(1), opp: +oppThreesRatio(state.teams?.[opp]).toFixed(3), imp: implied, q: injuries[a.id]?.status || null,
+               vac: +vac.toFixed(1), opp: +oppThreesRatio(state.teams?.[opp]).toFixed(3), imp: implied, q: injuries[a.id]?.status || null, ...(pm ? { pm: +pm.toFixed(2) } : {}),
                l10: (s.reg10 || []).length ? +((s.reg10 || []).reduce((x, g) => x + (g.tpm || 0), 0) / s.reg10.length).toFixed(1) : null,
                form: +form3.toFixed(3), dr: s.dr?.t1 ?? null } });
       }
@@ -556,6 +568,7 @@ async function main() {
     leadersFrom: fromPriors ? state.priorsSeason : label, teams, schedule, recap, injuries, leaders, threes, first, stats, fun };
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));
+  console.log(`Who sits (pairs): ${pairsMoved} players moved 0.5+ min${pairsH ? '' : ' (off: no history)'}`);
   console.log(`Wrote nba/data.json — ${Object.keys(teams).length} teams, ${schedule.length} scheduled, ${recap.length} recapped, ${leaders.length} leaders (${fromPriors ? 'last season' : 'this season'}), ${Object.keys(injuries).length} injured`);
 }
 

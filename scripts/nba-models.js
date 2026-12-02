@@ -61,6 +61,70 @@ export function projectMinutes(inp, ctx) {
   return { min: clip(v, 0, M.cap ?? 44), sd: m.sd, lineup: useLineup };
 }
 
+/**
+ * Who sits, by name (research/nba_pairs.py, 12/02): per team, each player's minutes in games a rotation teammate sat
+ * vs games he played, from this season's game log (nba/gamelog.json, games before `before`) plus last season's sums
+ * (nba/pairs-prior.json) at half weight. Research's rules: the history counts a teammate j as sitting a game if he was
+ * on the team that night (played for it before, and his next game is for it too, or he's still on it) and had 10+
+ * minutes a game over his last 10 played (as of his last game played; last season's last 10 from nba/priors.json seed
+ * the window, as research's rolling minutes run across seasons). teamNow: pid -> his club
+ * now (the build's rosters), for a player with no game this season. Returns { cur: Map "team|i|j" -> sums, prior, pl, games }.
+ */
+export function pairHistory(GL, prior, before, { priorPlayers = {}, teamNow = {} } = {}) {
+  const P = MODEL.pairs || {}, ROT = P.rotation_min ?? 10, I = Object.fromEntries((GL?.cols || []).map((c, k) => [c, k]));
+  const cur = new Map(); if (!GL?.p) return { cur, prior: prior?.t || {} };
+  const side = new Map();                                      // gid -> { home, away }
+  for (const rows of Object.values(GL.p)) for (const r of rows) {
+    const s = side.get(r[I.gid]) || {}; if (r[I.home]) s.away = r[I.opp]; else s.home = r[I.opp]; side.set(r[I.gid], s);
+  }
+  const teamOf = (r) => { const s = side.get(r[I.gid]) || {}; return r[I.home] ? s.home : s.away; };
+  const pl = {};                                               // pid -> played rows sorted [date, gid, team, min, m10 before]
+  for (const pid of new Set([...Object.keys(GL.p), ...Object.keys(priorPlayers)])) {
+    const pp = priorPlayers[pid], seed = (pp?.last10 || []).filter(g => g.min > 0).map(g => [g.d, null, pp.team, g.min]);
+    const L = [...seed, ...(GL.p[pid] || []).filter(r => r[I.min] > 0 && r[I.date] < before).map(r => [r[I.date], r[I.gid], teamOf(r), r[I.min]])]
+      .sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    L.forEach((x, k) => { const w = L.slice(Math.max(0, k - 10), k); x.push(w.length ? w.reduce((a, y) => a + y[3], 0) / w.length : null); });
+    if (L.length) pl[pid] = L;
+  }
+  const games = new Map();                                     // team -> Map gid -> date
+  for (const L of Object.values(pl)) for (const [d, gid, t] of L) { if (!t || !gid) continue; (games.get(t) || games.set(t, new Map()).get(t)).set(gid, d); }
+  const nowTeam = (pid) => teamNow[pid] ?? GL.n?.[pid]?.[1] ?? priorPlayers[pid]?.team;
+  for (const [team, gm] of games) {
+    const mine = Object.entries(pl).filter(([pid, L]) => L.some(x => x[2] === team));
+    for (const [gid, d] of gm) {
+      const mins = {}, sat = [];
+      for (const [pid, L] of mine) {
+        const k = L.findIndex(x => x[1] === gid);
+        if (k >= 0) { if (L[k][4] != null && L[k][4] >= ROT) mins[pid] = [L[k][3], true]; else mins[pid] = [L[k][3], false]; continue; }
+        let b = -1; for (let q = 0; q < L.length && L[q][0] < d; q++) b = q;          // his last game before tonight
+        if (b < 0 || L[b][2] !== team) continue;
+        const nx = L[b + 1]; if (nx ? nx[2] !== team : nowTeam(pid) !== team) continue;
+        if ((L[b][4] ?? -1) >= ROT) sat.push(pid);
+      }
+      const rotIn = Object.keys(mins).filter(p => mins[p][1]);
+      for (const i of Object.keys(mins)) {
+        const mi = mins[i][0];
+        for (const j of sat) { const key = `${team}|${i}|${j}`; const v = cur.get(key) || [0, 0, 0, 0]; v[0] += mi; v[1]++; cur.set(key, v); }
+        for (const j of rotIn) { if (j === i) continue; const key = `${team}|${i}|${j}`; const v = cur.get(key) || [0, 0, 0, 0]; v[2] += mi; v[3]++; cur.set(key, v); }
+      }
+    }
+  }
+  return { cur, prior: prior?.t || {}, pl, games };
+}
+
+/** Sum over tonight's new absentees `outs` of (i's minutes when j sat - when j played), shrunk n_out/(n_out+K): minutes. */
+export function pairF(H, team, i, outs) {
+  const P = MODEL.pairs; if (!P || !H) return 0;
+  let f = 0;
+  for (const j of outs) {
+    if (String(j) === String(i)) continue;
+    const a = H.cur.get(`${team}|${i}|${j}`) || [0, 0, 0, 0], b = H.prior[team]?.[`${i}|${j}`] || [0, 0, 0, 0];
+    const so = a[0] + P.prev_w * b[0], no = a[1] + P.prev_w * b[1], si = a[2] + P.prev_w * b[2], ni = a[3] + P.prev_w * b[3];
+    if (no >= 1 && ni >= 1) f += (so / no - si / ni) * no / (no + P.K);
+  }
+  return f;
+}
+
 /** His made threes per minute: season to date + half of last season, shrunk to his position family. */
 export function threesRate(s, prev, pos, famRates = MODEL.threes.league.fam_rate, prev2) {
   const T = MODEL.threes, fr = famRates[fam(pos)] ?? 0.05;

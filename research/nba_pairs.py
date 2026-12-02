@@ -22,6 +22,37 @@ PREV_W = 0.5      # last season's games (same team) at this weight
 
 P = NM.features(NM.load())
 P['m10_any'] = P.m10_any.fillna(0)
+
+
+def add_inferred(P):
+    """ESPN's box leaves inactive players out on 12-25% of team-games (12/02: OKC 10/31 listed 11, four rotation players
+    missing), so a box's DNP rows miss many absences. The build knows them all (injury report) and infers history the same
+    way, so research does too: a player missing from a team's box between two games he played for that team sat it (also
+    across a summer on the same team), and in the latest season, after his last game while that team is still his.
+    His minutes level is the one he carried into his last game played (m10_any, as for a listed DNP)."""
+    have = set(zip(P.gid, P.pid))
+    tg = P.drop_duplicates(['gid', 'team'])[['team', 'tn', 'gid', 'date', 'season', 'type']].sort_values(['team', 'tn'])
+    by_team = {t: g.reset_index(drop=True) for t, g in tg.groupby('team')}
+    last_season = P.season.max(); add = []
+    pl = P[~P.dnp].sort_values(['pid', 'date', 'gid'])[['pid', 'name', 'team', 'tn', 'season', 'm10_any']]
+    for pid, L in pl.groupby('pid', sort=False):
+        L = L.values.tolist()
+        for k, (_, name, team, tn, season, m10) in enumerate(L):
+            nx = L[k + 1] if k + 1 < len(L) else None
+            if nx is not None and nx[2] == team: hi = nx[3]
+            elif nx is None and season == last_season: hi = 1e9
+            else: continue
+            T = by_team[team]
+            for r in T[(T.tn > tn) & (T.tn < hi)].itertuples():
+                if (r.gid, pid) in have: continue
+                add.append({'gid': r.gid, 'date': r.date, 'season': r.season, 'type': r.type, 'team': team, 'pid': pid, 'name': name,
+                            'dnp': True, 'min': 0.0, 'm10_any': m10, 'tn': r.tn, 'last_played_tn': tn, 'inferred': True})
+    A = pd.DataFrame(add)
+    print(f'inferred absences: {len(A):,} added to {int(P.dnp.sum()):,} listed DNP rows')
+    return pd.concat([P.assign(inferred=False), A], ignore_index=True)
+
+
+if os.environ.get('PAIR_LISTED_ONLY') != '1': P = add_inferred(P)
 P['new_out'] = P.dnp & (P.m10_any >= 10) & ((P.tn - P.last_played_tn) <= 3)
 P = P.sort_values(['date', 'gid'])
 
@@ -92,3 +123,39 @@ for lo in (0.5, 1, 2):
     s = R.adj.abs() >= lo
     print(f'|adjustment| >= {lo} min: {s.mean():.1%} of rows; RMSE {np.sqrt((R.e0[s]**2).mean()):.3f} -> {np.sqrt((R.e1[s]**2).mean()):.3f}; '
           f'mean miss before {R.e0[s].mean():+.2f}, after {R.e1[s].mean():+.2f}; signed: misses in the adjustment direction {np.mean(np.sign(R.adj[s]) == np.sign(R.e0[s])):.1%}')
+
+# the pre-lineup projection too (the build prices on it until lineups post)
+Dn = D[D.mproj_nolu.notna()].assign(rn=lambda x: x['min'] - x.mproj_nolu); hn = Dn[Dn.nF > 0]
+print(f'\npre-lineup projection: b {(hn.F * hn.rn).sum() / (hn.F * hn.F).sum():.3f} (lineup-known, all seasons: {(H.F * H.r).sum() / (H.F * H.F).sum():.3f})')
+
+# ── export (python3 research/nba_pairs.py --export): b fit on every scored season into nba_model.json "pairs", and the
+# last complete season's per-team pair sums into nba/pairs-prior.json (the build's half-weight prior, as here). Also the
+# current season's F per (gid, pid) for the build's parity replay (scripts/nba-pairs-parity.mjs).
+if '--export' in sys.argv:
+    import json
+    b = float((H.F * H.r).sum() / (H.F * H.F).sum())
+    MP_ = os.path.join(HERE, 'nba_model.json'); M = json.load(open(MP_))
+    bp = float((hn.F * hn.rn).sum() / (hn.F * hn.F).sum())
+    M['pairs'] = {'b': round(b, 4), 'b_pre': round(bp, 4), 'K': K, 'prev_w': PREV_W, 'rotation_min': 10, 'new_absence_games': 3,
+                  'note': 'research/nba_pairs.py: + b x sum over tonight\'s new absentees j of (his minutes when j sat - when j played), shrunk n/(n+K)'}
+    json.dump(M, open(MP_, 'w'), indent=1)
+    seasons_all = sorted(P.season.unique()); last_full = seasons_all[-2]
+    # re-run the accumulation for the last full season alone (its end-of-season sums = the build's prior)
+    S = defaultdict(lambda: np.zeros(4)); Q = P[P.season == last_full]
+    ng = Q.drop_duplicates(['gid', 'team']).team.value_counts(); Q = Q[Q.team.isin(ng[ng >= 40].index)]   # All-Star teams out
+    for (gid, team), g in Q.groupby(['gid', 'team'], sort=False):
+        played = g[~g.dnp]; allout = set(g[g.dnp].pid); rot = g[g.m10_any >= 10].pid.tolist(); mins = dict(zip(played.pid, played['min']))
+        for i, mi in mins.items():
+            for j in rot:
+                if j == i: continue
+                v = S[(team, i, j)]
+                if j in allout: v[0] += mi; v[1] += 1
+                elif j in mins: v[2] += mi; v[3] += 1
+    out = {}
+    for (team, i, j), v in S.items():
+        if v[1] + v[3] >= 1: out.setdefault(team, {})[f'{i}|{j}'] = [round(float(v[0]), 1), int(v[1]), round(float(v[2]), 1), int(v[3])]
+    json.dump({'season': last_full, 'note': 'research/nba_pairs.py --export: per team, "i|j": [i\'s minutes summed in games j sat, n, in games j played, n]', 't': out},
+              open(os.path.join(HERE, '..', 'nba', 'pairs-prior.json'), 'w'), separators=(',', ':'))
+    cur = P[(P.season == seasons_all[-1]) & ~P.dnp]
+    pd.DataFrame({'gid': cur.gid, 'pid': cur.pid, 'F': [F.get((g, p), 0.0) for g, p in zip(cur.gid, cur.pid)]}).to_csv(os.path.join(HERE, 'nba_pairs_parity.csv'), index=False)
+    print(f'exported: b {b:.4f} (pre-lineup {bp:.4f}); prior {last_full}, {sum(len(v) for v in out.values()):,} pairs over {len(out)} teams; parity rows {len(cur):,}')
