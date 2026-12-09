@@ -310,6 +310,28 @@ import json
 K = 3.0
 QN = 41                     # stored quantiles of the ratio distribution
 
+# Log-scale features (2026-12-09): the mean is exp(linear), so on raw yards and targets a star's prior pushes
+# the projection up convexly and the fit bends other coefficients to compensate (receiving's ryds_prior came out
+# NEGATIVE). On log1p(counts) and log(rates) the model is a power law in each input. Walk-forward 2019-2025 at a
+# line on his own average: receiving log loss -0.24% (t -3.5, MAE -0.25), rushing -0.27% (t -2.1), rush+rec
+# -0.48% (t -4.9), and the low-projection quintile's bias (x0.87) is gone. 2026 weeks 2-7 against SmartStake main
+# lines (3+ books): receiving .7176 -> .7103 (.7081 with the build's rolling level), rushing .7361 -> .7301,
+# rush+rec flat. Exponentially weighted priors (half-life 8 games) added nothing on top. Game context
+# (implied_total, spread_own) stays linear. scripts/yards.js applies the same transform from the json.
+LOG_MARKETS = ("rec", "rush", "rr")
+LOG_FLOOR = {"ypt": 1.0, "ypc": 0.5, "snap_l3": 0.02, "share_l3": 0.005}
+LINEAR = ("implied_total", "spread_own")
+
+
+def logged(df, fs):
+    """Copy of df with each feature in fs on the log scale: log(max(x, floor)) for rates and shares,
+    log1p(max(x, 0)) for counts and yards."""
+    df = df.copy()
+    for f in fs:
+        if f in LINEAR: continue
+        df[f] = np.log(df[f].clip(lower=LOG_FLOOR[f])) if f in LOG_FLOOR else np.log1p(df[f].clip(lower=0))
+    return df
+
 
 def form(df, col, out, group="position", k=K, window=2):
     df = df.sort_values(["pid", "season", "week"]).reset_index(drop=True)
@@ -436,9 +458,11 @@ def export():
         base = qb if key in ("pass", "qbrush") else skill
         q = base[pop(base) & (base.games_prior >= 3)].dropna(subset=fs + [y]).copy()
         q["line"] = np.floor(q[y + "_prior"]) + 0.5
+        q["raw_prior"] = q[y + "_prior"]
+        if key in LOG_MARKETS: q = logged(q, fs)
         mae, ll, t = walk(q, fs, y, "line")
         # naive: his own prior as the projection
-        mae_naive = float(np.abs(t[y] - t[y + "_prior"]).mean())
+        mae_naive = float(np.abs(t[y] - t.raw_prior).mean())
         edges, buckets = ratio_table(t, y)
         # calibration of the exported pricing, out-of-sample, at book-like lines
         # around each projection
@@ -461,11 +485,22 @@ def export():
             "position_means": pos_means,
             "ratio_edges": edges, "ratio_q": buckets, "n": int(len(q)),
         }
+        if key in LOG_MARKETS:
+            out["markets"][key]["log"] = {"floor": {f: LOG_FLOOR[f] for f in fs if f in LOG_FLOOR}, "linear": [f for f in fs if f in LINEAR]}
         print(f"\n{lab}: n={len(q):,} walk-forward MAE {mae:.1f} (his own average: {mae_naive:.1f}) · own-average line log loss {ll:.4f}")
         print("  pricing check (said vs hit) at lines 25% below / at / 25% above the median:",
               "  ".join(f"{int(o * 100):+d}%: {s:.3f}/{h:.3f}" for o, s, h in chk))
         print("  projection quintiles (proj -> actual mean):", "  ".join(f"{r.mu:.0f}->{r.act:.0f}" for _, r in bias.iterrows()))
-    json.dump(out, open(os.path.join(HERE, "yards_model.json"), "w"), indent=1)
+    # blocks other scripts refit after this one: qbrush's track record + its ratio table (qbrush_track.py) and
+    # rec_low (--rec-low, rerun it after any change to the receiving model)
+    path = os.path.join(HERE, "yards_model.json")
+    if os.path.exists(path):
+        prev = json.load(open(path))
+        for k, m in prev.get("markets", {}).items():
+            if "track" in m:
+                out["markets"][k] = m; print(f"kept {k} as stored (track record; refit with research/qbrush_track.py)")
+        if "rec_low" in prev: out["rec_low"] = prev["rec_low"]; print("kept rec_low as stored: rerun --rec-low if the receiving model changed")
+    json.dump(out, open(path, "w"), indent=1)
     print("\nwrote yards_model.json")
 
 
@@ -484,7 +519,8 @@ def rec_low():
     q = last3(q, "tgt", "tgt_l3")
     _, y, pop, fs = MARKETS["rec"]
     q = q[q.position.isin(["WR", "TE", "RB"]) & (q.games_prior >= 3)].dropna(subset=fs + [y]).copy()
-    main_pop, low = pop(q), (~pop(q)) & (q.tgt_l3 >= 2)
+    main_pop, low = pop(q), (~pop(q)) & (q.tgt_l3 >= 2)     # population on the raw targets prior
+    q = logged(q, fs)
     parts = []
     for s in range(2019, 2026):
         tr, te = q[main_pop & (q.season < s)], q[low & (q.season == s)]

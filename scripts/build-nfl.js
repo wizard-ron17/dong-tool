@@ -8,6 +8,7 @@ import { fetchText, parseCsv, num } from './nflverse.js';
 import { buildPicks, loadPlayers } from './picks.js';
 import * as liveLog from './live-log.js';
 import { pOver as recPOver } from './receptions.js';
+import { quantile as ydsQ } from './yards.js';
 import { fetchEspnLines, trackLine } from './espn-lines.js';
 
 // Neither season is a constant any more. Both are read off the schedule feed so
@@ -379,6 +380,28 @@ async function main() {
     }
     if (picks.receptionModel) Object.assign(picks.receptionModel, { levelX: +x.toFixed(3), levelN: n });
     console.log(`  receptions level: x${x.toFixed(3)} from ${n} graded rows (last 4 weeks)`);
+  }
+  // ── Receiving yards level, rolling (12/09, research/yards.py LOG_MARKETS): the same fix for the yards board's
+  // receiving market, which ran ~6% low every week of 2026 (sum caught 1.06-1.08x sum projected; 2026 receiving is up
+  // 4% on 2025 and the model was already 3% under on 2025). Each build scales receiving yards by actual / projected
+  // over the last 4 graded weeks of the frozen boards, shrunk toward 1 (1,000 yards of prior), held to 0.85-1.3.
+  // Walk-forward on 2026 weeks 3-13: log loss -0.66% at fixed lines; vs SmartStake main lines .7103 -> .7081.
+  // Rushing and rush+rec tested flat or worse, so receiving only. Rookie/thin rows (tq) price off their own quantiles.
+  if (picks?.yards?.rec?.length) {
+    let sm = 0, sa = 0, n = 0;
+    for (const g of Object.values(log.games || {})) {
+      const R = g.res;
+      if (!g.final || !R || g.season !== picks.season || !(g.week >= picks.week - 4 && g.week < picks.week)) continue;
+      const played = new Set((R.inBox || []).filter(x => !(R.dnp || []).includes(x)));
+      for (const r of g.yds?.rec || []) if (played.has(r[0])) { sm += r[7] ?? r[5]; sa += R.ryds?.[r[0]] ?? 0; n++; }   // [7] raw (before any level)
+    }
+    const x = n ? Math.min(1.3, Math.max(0.85, (sa + 1000) / (sm + 1000))) : 1;
+    for (const r of picks.yards.rec) {
+      if (r.tq || x === 1) continue;
+      r.muRaw = r.mu; r.mu = +(r.mu * x).toFixed(1); r.med = +ydsQ('rec', r.mu).toFixed(1);
+    }
+    if (picks.yardsModel?.rec) Object.assign(picks.yardsModel.rec, { levelX: +x.toFixed(3), levelN: n });
+    console.log(`  receiving yards level: x${x.toFixed(3)} from ${n} graded rows (last 4 weeks)`);
   }
   let liveWeek = null;
   try {

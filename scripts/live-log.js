@@ -53,7 +53,7 @@ const nearest = (lines, mu) => lines.reduce((b, L) => (Math.abs(L - mu) < Math.a
  *   rec  [pid, name, team, pos, mu, line, p(over line)]
  *   cmp  [pid, name, team, mu, line, p(over line)]
  *   int  [pid, name, team, mu, p(over 0.5), p(over 1.5)]
- *   yds  { pass|rush|rec|rr: [pid, name, team, pos, market, mean, median] }
+ *   yds  { pass|rush|rec|rr: [pid, name, team, pos, market, mean, median, raw mean if a level scaled it] }
  *   kicks [team, pid, name, mu FG made, mu PAT made, mu kicker points] — graded by team
  *         (not "kick": that is the entry's kickoff time)
  * rec/cmp keep the projection, so the app can price any other line from the
@@ -83,7 +83,7 @@ function boardFor(gameId, b) {
   if (b.yards) {
     out.yds = {};
     for (const [k, rows] of Object.entries(b.yards))
-      out.yds[k] = rows.filter(r => r.gameId === gameId).map(r => [r.pid, r.name, r.team, r.pos, r.m, r.mu, r.med]);
+      out.yds[k] = rows.filter(r => r.gameId === gameId).map(r => r.muRaw != null ? [r.pid, r.name, r.team, r.pos, r.m, r.mu, r.med, r.muRaw] : [r.pid, r.name, r.team, r.pos, r.m, r.mu, r.med]);
   }
   if (b.kickers?.length) {
     out.kicks = b.kickers.filter(r => r.gameId === gameId)

@@ -136,10 +136,17 @@ export function startKeys(passLog) {
 }
 
 /** Projected mean yards for a market ('pass' | 'qbrush' | 'rush' | 'rec' | 'rr'). */
+// Log-scale markets (research/yards.py LOG_MARKETS, 2026-12-09): each feature but the game context enters as
+// log(max(x, floor)) for rates/shares or log1p(max(x, 0)) for counts and yards, as the fit saw it.
+const tx = (m, f, x) => {
+  if (!m.log || m.log.linear.includes(f)) return x;
+  const fl = m.log.floor[f];
+  return fl != null ? Math.log(Math.max(x, fl)) : Math.log1p(Math.max(x, 0));
+};
 export function scoreMu(market, row) {
   const m = M.markets[market];
   let z = m.coef.intercept;
-  for (const f of m.features) z += m.coef[f] * ((row[f] - m.scale[f].mean) / m.scale[f].sd);
+  for (const f of m.features) z += m.coef[f] * ((tx(m, f, row[f]) - m.scale[f].mean) / m.scale[f].sd);
   return Math.exp(Math.max(-10, Math.min(8, z))) * 10;
 }
 
