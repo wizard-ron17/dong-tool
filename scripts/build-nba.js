@@ -302,8 +302,16 @@ async function main() {
   // rule had ~0.64 min more per player; their raw means are scaled by what the fix moved them on the same slate (11/13,
   // 222 players, rebuilt both ways) so the level isn't corrected twice. They age out of the 14 days by 11/28.
   const MIN_V = 2, OLD_RULE = { pts: 0.9711, reb: 0.9698, ast: 0.9732, pra: 0.9712 };
+  // Split by role (12/09, Ron's weak-models dig, fair archive 11/14-12/08): before the level, players projected 20+ minutes
+  // scored 0.994-1.000 of their raw means (lined players 0.999 points, 1.002 PRA); the bench under 20 scored 0.84-0.93
+  // (their per-minute rate, not their minutes: 15-20 min players played 1.00 of projection and scored 0.92). One level for
+  // all took the bench's miss to the regulars, the ones the market lines: after it they scored ~2% over our prices (Overs
+  // priced low). So the level is fit and applied per group: f for 20+ projected minutes, fBench under. Rows logged before
+  // the build saved minutes (prices-history st v[4]) count only toward the old single level, which the bench keeps until
+  // its own fit has LEVEL_BENCH_N rows; the regulars start at 1 (their measured level).
+  const LEVEL_MIN = 20, LEVEL_BENCH_N = 300;
   const statLevel = (() => {
-    const out = Object.fromEntries(LEVEL_STATS.map(st => [st, { f: 1, n: 0 }]));
+    const out = Object.fromEntries(LEVEL_STATS.map(st => [st, { f: 1, n: 0, fBench: 1, nBench: 0 }]));
     try {
       const PH = JSON.parse(fs.readFileSync(new URL('../nba/prices-history.json', import.meta.url), 'utf8')).days || {};
       const from = shiftDate(boardDate || today, -14), days = Object.keys(PH).filter(d => d >= from && d < (boardDate || today));
@@ -311,18 +319,22 @@ async function main() {
       for (const [pid, s] of Object.entries(state.players || {})) for (const g of s.last10 || []) if (g.min > 0) box.set(pid + '|' + g.d, g);
       for (const st of LEVEL_STATS) {
         const parts = st === 'pra' ? ['pts', 'reb', 'ast'] : [st];
-        let A = 0, R = 0, n = 0;
+        const S = { all: [0, 0, 0], reg: [0, 0, 0], bench: [0, 0, 0] };      // [scored, raw projected, rows]
+        const add = (k, a, r) => { S[k][0] += a; S[k][1] += r; S[k][2]++; };
         for (const d of days) for (const [pid, v] of Object.entries(PH[d].st?.[st] || {})) {
           const g = box.get(pid + '|' + d); if (!g) continue;
-          A += parts.reduce((a, k) => a + (g[k] || 0), 0); R += (v[3] ?? v[0]) * (PH[d].minV === MIN_V ? 1 : OLD_RULE[st]); n++;
+          const a = parts.reduce((x, k) => x + (g[k] || 0), 0), r = (v[3] ?? v[0]) * (PH[d].minV === MIN_V ? 1 : OLD_RULE[st]);
+          add('all', a, r);
+          if (v[4] != null) add(v[4] >= LEVEL_MIN ? 'reg' : 'bench', a, r);
         }
-        const K = days.length ? R / days.length : 0;                   // one average day of projections, at ratio 1
-        out[st] = { f: n ? +clip((A + K) / (R + K), 0.85, 1.15).toFixed(4) : 1, n, days: days.length };
+        const lev = ([A, R, n]) => { const K = days.length ? R / days.length : 0; return n ? +clip((A + K) / (R + K), 0.85, 1.15).toFixed(4) : 1; };  // shrunk one average day toward 1
+        const fAll = lev(S.all);
+        out[st] = { f: lev(S.reg), n: S.reg[2], fBench: S.bench[2] >= LEVEL_BENCH_N ? lev(S.bench) : fAll, nBench: S.bench[2], fAll, nAll: S.all[2], days: days.length, min: LEVEL_MIN };
       }
     } catch (e) { console.warn(`stat level: ${e.message}`); }
     return out;
   })();
-  console.log('Stat level: ' + LEVEL_STATS.map(st => `${st} x${statLevel[st].f} (${statLevel[st].n})`).join(', '));
+  console.log('Stat level: ' + LEVEL_STATS.map(st => `${st} x${statLevel[st].f} (${statLevel[st].n}) bench x${statLevel[st].fBench} (${statLevel[st].nBench})`).join(', '));
   const priorPrev = priors?.players || {};
   // every club's current roster, once: the boards price off it, and the watch lists read birthdays and faces from it
   const rosters = new Map(await pool(Object.values(teams), 6, async (t) => {
@@ -406,7 +418,7 @@ async function main() {
         for (const st of STATS) {
           const r0 = statRate(st, s, prevTot, pos, priorPrev[a.id]?.prev2);
           const muRaw = statMu(st, { rate: r0, form: statForm(st, s, r0), implied, oppRatio: statOpp(st, state.teams?.[opp]), home, mproj: M.min, early: inp.early });
-          const mu = muRaw * (statLevel[st]?.f ?? 1);                        // the rolling level above
+          const L = statLevel[st], mu = muRaw * ((M.min >= LEVEL_MIN ? L?.f : L?.fBench) ?? 1);   // the rolling level above, by role
           mus[st] = mu;                                                      // doubles price off the same means
           // the card's key metrics: his per-game rate (this season, else last), his last ten, the matchup
           const parts = { pra: ['pts', 'reb', 'ast'], stk: ['stl', 'blk'] }[st] || [st];
@@ -553,7 +565,7 @@ async function main() {
   console.log(`Threes board: ${rows.length} players, ${boardDate || 'no slate'}${frozen.length ? ` (${rows.filter(r => frozen.includes(r)).length} frozen)` : ''}`);
 
   // the stat boards at the line the page quotes, nearest even money (statNearEven), for their Results
-  savePrices(boardDate, { threes: rows, doubles: ddRows, first: fbGames, stats: statRows, nearEven: (st, r) => [...statNearEven(st, r), r.mr ?? r.mu], fbShrink: fbShrink.s, fbV: FB_V, minV: MIN_V }, today, shiftDate);
+  savePrices(boardDate, { threes: rows, doubles: ddRows, first: fbGames, stats: statRows, nearEven: (st, r) => [...statNearEven(st, r), r.mr ?? r.mu, r.min], fbShrink: fbShrink.s, fbV: FB_V, minV: MIN_V }, today, shiftDate);
 
   // ── 11) Watch lists: Milestones, Due, Birthdays ──────────────────────────
   let fun = null;
