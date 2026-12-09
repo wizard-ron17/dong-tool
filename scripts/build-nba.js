@@ -310,6 +310,8 @@ async function main() {
   // the build saved minutes (prices-history st v[4]) count only toward the old single level, which the bench keeps until
   // its own fit has LEVEL_BENCH_N rows; the regulars start at 1 (their measured level).
   const LEVEL_MIN = 20, LEVEL_BENCH_N = 300;
+  const RECENT_MIN = { b3: 0.15, b10: 0.13 };   // recent-minutes weights (see the minutes block below)
+  let recentMoved = 0;
   const statLevel = (() => {
     const out = Object.fromEntries(LEVEL_STATS.map(st => [st, { f: 1, n: 0, fBench: 1, nBench: 0 }]));
     try {
@@ -409,6 +411,18 @@ async function main() {
           vacated: vac, vacPos: vacFam[fam(pos)] || 0, nRot, m10Sum, starting: five ? five.ids.has(String(a.id)) : undefined });
         const pm = pairsH && outIds.length ? (M.lineup ? MODEL.pairs.b : MODEL.pairs.b_pre) * pairF(pairsH, me, String(a.id), outIds) : 0;
         if (pm) { M.min = clip(M.min + pm, 0, MODEL.minutes.cap ?? 44); if (Math.abs(pm) >= 0.5) pairsMoved++; }
+        // Recent minutes (12/09, Ron's weak-models dig): live, our projection underweighted a player's recent role. On the last
+        // pre-tip boards 11/14-12/08 (3,242 player-games) his last-3 and last-10 averages minus our projection predicted our
+        // miss (slopes .15 / .13, fit on earlier days, scored on later ones): minutes RMSE for lined players 5.20 -> 5.05, and
+        // replayed on the fair archive it closed 7-23% of the market's lead in points / reb / ast / PRA / threes (log loss
+        // -0.4 to -2.0 per 1000, every market the same way). It lined up with where the market's center sat above ours (r .36).
+        // Played games only, 5+ of them; the weights are re-checked ~12/20 on the boards that carry it (recentMoved below).
+        { const RG = (s.reg10 || []).filter(x => (x.min || 0) > 0);
+          if (RG.length >= 5) {
+            const avg = (L) => L.reduce((t, x) => t + x.min, 0) / L.length, l3 = avg(RG.slice(-3)), l10 = avg(RG.slice(-10));
+            const adj = RECENT_MIN.b3 * (l3 - M.min) + RECENT_MIN.b10 * (l10 - M.min);
+            if (adj) { M.min = clip(M.min + adj, 0, MODEL.minutes.cap ?? 44); if (Math.abs(adj) >= 1) recentMoved++; }
+          } }
         ctxList.push({ a, s, prev: prevTot, pos, min: M.min, start10: inp.start10 ?? 0, margin: sp != null ? -sp : 0 });
         if (M.min < 8) continue;                                  // not a rotation player tonight
         // every counting-stat ladder and the double / triple-double, off the same minutes (research/nba_stats.py)
@@ -581,6 +595,7 @@ async function main() {
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));
   console.log(`Who sits (pairs): ${pairsMoved} players moved 0.5+ min${pairsH ? '' : ' (off: no history)'}`);
+  console.log(`Recent minutes: ${recentMoved} players moved 1+ min`);
   console.log(`Wrote nba/data.json — ${Object.keys(teams).length} teams, ${schedule.length} scheduled, ${recap.length} recapped, ${leaders.length} leaders (${fromPriors ? 'last season' : 'this season'}), ${Object.keys(injuries).length} injured`);
 }
 
