@@ -3894,7 +3894,7 @@
   // Hockey's game is small (~3% of the spread; penalties drawn, backup goalies
   // and back-to-backs tested as nulls, research/nhl_env_test.py) — the
   // longshot is a role change: more ice or a PP promotion.
-  const PKX = { talent: ['goals_prior', 'sog_prior', 'shpct_prior'], ice: ['toi_prior', 'toi_l5'], pp: ['pptoi_l5'],
+  const PKX = { talent: ['goals_prior', 'sog_prior', 'shpct_prior'], ice: ['toi_prior', 'toi_l5'], pp: ['pptoi_l5', 'pptoi_l5_D'],
                 form: ['sog_l10'], spot: ['opp_ga_prior', 'team_gf_prior', 'is_home'] };
   // A defenceman's discount lives in his base (is_D); it's who he is, so it
   // goes in Talent — otherwise every big-minutes D-man reads as a great spot.
@@ -4151,7 +4151,7 @@
     ['Scoring talent', ['goals_prior', 'sog_prior', 'shpct_prior'], r => `${r.f.goalsPg.toFixed(2)} G/g · ${r.f.sogPg.toFixed(1)} shots/g · ${(r.f.shpct * 100).toFixed(1)}%`,
       'His career goals, shot volume and shooting percentage, combined — the three measure one thing. This is the largest term on the board.'],
     ['Ice time', ['toi_prior', 'toi_l5'], r => `${(r.f.toi / 60).toFixed(1)} min, last 5`, 'Minutes a night, weighted to his last five games. A role changes faster than a career average does.'],
-    ['Power play', ['pptoi_l5'], r => `${(r.f.pptoi / 60).toFixed(1)} min/g`, 'Power-play minutes over his last five. A separate power-play model was tested and was worse than letting this carry it.'],
+    ['Power play', ['pptoi_l5', 'pptoi_l5_D'], r => `${(r.f.pptoi / 60).toFixed(1)} min/g`, 'Power-play minutes over his last five. A separate power-play model was tested and was worse than letting this carry it.'],
     ['Recent shots', ['sog_l10'], r => `${r.f.sogL10.toFixed(1)} per game, last 10`, 'Shots on goal over his last ten. Recent GOALS were tested and add nothing once recent shots are in.'],
     ['Opponent', ['opp_ga_prior'], r => `${r.opp} allows ${r.f.oppGa.toFixed(2)} goals/g`, "Goals his opponent concedes a game — goaltending and defence together."],
     ['Team offence', ['team_gf_prior'], r => `${r.team} scores ${r.f.teamGf.toFixed(2)}/g`, 'Goals his own team scores a game.'],

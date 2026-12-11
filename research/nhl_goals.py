@@ -25,6 +25,10 @@ from nhl_sog import poisson_irls  # same IRLS, same ridge
 
 D = pd.read_parquet(os.path.join(HERE, "nhl_sog.parquet"))
 D["scored"] = (D.goals > 0).astype(float)
+# A defenceman's power-play minutes, apart from a forward's (12/10). PP1 D-men
+# ran 7% under (12.8% priced vs 13.7% scored, walk-forward 2023-26) with one
+# pptoi_l5 slope for both roles; this term closes most of it.
+D["pptoi_l5_D"] = D.pptoi_l5 * (D.role == "D")
 
 
 def design(df, feats, ref):
@@ -144,8 +148,9 @@ if __name__ == "__main__" and "--export" not in sys.argv:
 # log loss by <0.00002. The EV/PP split is out too — summing two Poisson fits
 # was worse than one (0.39152 vs 0.39096) and doubled calibration error; the
 # power-play channel is already carried by pptoi_l5 inside the single model.
+# pptoi_l5_D added 12/10 (log loss 0.39102 -> 0.39099, PP1 D 12.8% -> 13.4% vs 13.7%).
 SHIPPED = ["goals_prior", "sog_prior", "shpct_prior", "toi_prior", "toi_l5",
-           "pptoi_l5", "sog_l10", "opp_ga_prior", "team_gf_prior", "is_home"]
+           "pptoi_l5", "pptoi_l5_D", "sog_l10", "opp_ga_prior", "team_gf_prior", "is_home"]
 
 
 def export(path=None):

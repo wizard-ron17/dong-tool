@@ -27,6 +27,7 @@ export function goalFeatures({ role, gp, goals, sog, toi, toiL5, pptoiL5, sogL10
     toi_prior: (toi + K8 * R.toi) / (gp + K8),
     toi_l5: toiL5 ?? toi / gp,
     pptoi_l5: pptoiL5 ?? 0,
+    pptoi_l5_D: role === 'D' ? (pptoiL5 ?? 0) : 0,   // a D-man's PP minutes get their own slope (12/10)
     sog_l10: sogL10 ?? sogPrior,
     opp_ga_prior: oppGa ?? L.opp_ga,
     team_gf_prior: teamGf ?? L.team_gf,
