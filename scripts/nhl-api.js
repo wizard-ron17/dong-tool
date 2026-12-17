@@ -31,12 +31,47 @@ export const rest = (path) => getJson(REST + path.replace(/ /g, '%20'));
 //
 // `sort` must name fields the REPORT actually carries: /skater/timeonice has no
 // `points` column and answers 400 rather than ignoring it.
+//
+// Since 12/17/2026 (between 06:20 and 13:35 UTC) the warehouse answers only
+// requests shaped like nhl.com's own stats pages, and 400s anything else with
+// "Unsupported request (SEASON | CANONICAL_ORDER | GAME_DATE | PARAM |
+// MISSING_RANGE)". Probed by hand that day; what it takes:
+//   - params exactly isAggregate=false&isGame=…&sort=…&start=…&limit=…&cayenneExp=…
+//     (a sort is required; any sort the report carries is fine; limit=100 is fine)
+//   - the filter's terms in sorted order: gameTypeId=2 and seasonId<=X and seasonId>=X
+//   - a season as that range, never seasonId=X (SEASON, any season)
+//   - a date as gameDate<="d 23:59:59" and gameDate>="d" with isGame=true (one row
+//     per player-game; isGame=false answers MISSING_RANGE)
+// Callers keep writing filters the old way; canonExp() and restPaged() reshape them.
+export function canonExp(exp) {
+  const terms = exp.split(/\s+and\s+/i).map(t => t.trim()).filter(Boolean).flatMap(t => {
+    let m = t.match(/^seasonId=(\d+)$/);
+    if (m) return [`seasonId<=${m[1]}`, `seasonId>=${m[1]}`];
+    m = t.match(/^gameDate<="(\d{4}-\d{2}-\d{2})"$/);
+    if (m) return [`gameDate<="${m[1]} 23:59:59"`];
+    return [t];
+  });
+  return terms.sort().join(' and ');   // '<' sorts before '>', so <= then >=, as nhl.com sends
+}
+
+export function restUrl(path, sort, start, limit = 100) {
+  const m = path.match(/^(\/[\w/]+)\?cayenneExp=(.+)$/);
+  if (!m) throw new Error(`restPaged ${path}: expected /report?cayenneExp=… and nothing else`);
+  if (!sort) throw new Error(`restPaged ${path}: the stats API now refuses a request without a sort`);
+  const exp = canonExp(m[2]);
+  const isGame = /\bgameDate\b/.test(exp);
+  const enc = (s) => encodeURIComponent(s).replace(/%3D/g, '=');
+  return `${REST}${m[1]}?isAggregate=false&isGame=${isGame}&sort=${encodeURIComponent(JSON.stringify(sort))}`
+    + `&start=${start}&limit=${limit}&cayenneExp=${enc(exp)}`;
+}
+
 export async function restPaged(path, want, sort) {
   const out = [];
-  const sortQ = sort ? `&sort=${encodeURIComponent(JSON.stringify(sort))}` : '';
   for (let start = 0; start < want && start < 10000; start += 100) {
-    const j = await rest(`${path}&limit=100&start=${start}${sortQ}`);
+    const j = await getJson(restUrl(path, sort, start));
     const rows = j?.data || [];
+    // Per-game rows (isGame=true) name the club teamAbbrev; season rows teamAbbrevs.
+    for (const r of rows) if (r.teamAbbrevs == null && r.teamAbbrev != null) r.teamAbbrevs = r.teamAbbrev;
     out.push(...rows);
     if (rows.length < 100) break;
   }
