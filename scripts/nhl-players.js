@@ -67,12 +67,12 @@ export async function buildPlayersLog({ season, schedule, recap, recapGames, pat
   };
 
   for (const d of todo) {
-    const exp = `gameDate>="${d}" and gameDate<="${d}" and gameTypeId>=2`;
-    const [sk, gl, rt] = await Promise.all([
-      restPaged(`/skater/summary?cayenneExp=${exp}`, Infinity, [{ property: 'playerId', direction: 'ASC' }]),
-      restPaged(`/goalie/summary?cayenneExp=${exp}`, Infinity, [{ property: 'playerId', direction: 'ASC' }]),
-      restPaged(`/skater/realtime?cayenneExp=${exp}`, Infinity, [{ property: 'playerId', direction: 'ASC' }]),
-    ]);
+    // The stats API refuses gameTypeId>=2 since 12/17 (scripts/nhl-api.js), so ask
+    // for each game type played that night (2 regular season, 3 playoffs) by name.
+    const by = (rep) => Promise.all([...new Set(byDate[d].map(g => g.type))].map(t =>
+      restPaged(`/${rep}?cayenneExp=gameDate>="${d}" and gameDate<="${d}" and gameTypeId=${t}`, Infinity,
+        [{ property: 'playerId', direction: 'ASC' }]))).then(a => a.flat());
+    const [sk, gl, rt] = await Promise.all([by('skater/summary'), by('goalie/summary'), by('skater/realtime')]);
     const re = Object.fromEntries(rt.map(r => [r.playerId, r]));
     for (const r of sk) {
       const o = oppOn(d, String(r.teamAbbrevs || '').split(','));
