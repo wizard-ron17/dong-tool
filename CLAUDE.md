@@ -101,6 +101,7 @@ Builds live in `scripts/build-*.js` (GitHub Actions crons in `.github/workflows/
 - Kalshi from Python needs an unverified SSL context plus a UA.
 - nba.com blocks us, so NBA uses ESPN only.
 - The NHL stats API caps pages at 100 rows / 10k, and sorts points-DESC by default.
+- Since 12/17 the NHL stats API answers only nhl.com's own request shape (fixed param order, a sort, sorted filter terms, seasons as a range, dates with isGame=true); anything else is "Unsupported request (...)" 400. `restPaged` in `scripts/nhl-api.js` reshapes every query, so always go through it.
 - Season rollovers break builds on opening day (NHL `HIST` 9/29). Test a date change before it happens.
 
 **Research.**
