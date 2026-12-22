@@ -104,6 +104,10 @@ const SOCCER_ROUTES = {
 
 const MODELS = { title: "The Models · Ron's Tools",
   desc: "Every model on the site, scored walk-forward over millions of player-games: how well it ranks, how honest its prices are, where the market still knows more, and what didn't work." };
+const PLAYS = { title: "Ron's Plays · Ron's Tools",
+  desc: "Every player prop whose best book price beats both our fair and the market's, across NHL, NBA and NFL: the best options without the bad ones." };
+const PLAYS_RECORD = { title: "Ron's Plays Record · Ron's Tools",
+  desc: "Every pick Ron's Plays has shown, graded: wins, units, ROI and how each price did against the close." };
 function metaFor(pathname) {
   const segs = (pathname || '/').split('/').filter(Boolean);
   if (segs[0] === 'mlb') return ROUTES[segs[1] || ''] || ROUTES['']; // /mlb, /mlb/picks, /mlb/due/results
@@ -112,6 +116,7 @@ function metaFor(pathname) {
   if (segs[0] === 'nba') return NBA_ROUTES[segs[1] || ''] || NBA_ROUTES['']; // /nba, /nba/threes …
   if (segs[0] === 'soccer') return SOCCER_ROUTES[segs[1] || ''] || SOCCER_ROUTES['']; // /soccer, /soccer/recap …
   if (segs[0] === 'models') return MODELS;
+  if (segs[0] === 'plays') return segs[1] === 'record' ? PLAYS_RECORD : PLAYS;
   return LANDING; // "/" and anything else -> the sport picker
 }
 
