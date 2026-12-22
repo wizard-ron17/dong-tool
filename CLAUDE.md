@@ -1,7 +1,7 @@
 # Ron's Tools (dong-tool)
 
 A free sports-betting data site at dong-tool.netlify.app: fair odds from our own
-backtested models, next to the market. "Not picks, not a capper." Five apps plus a
+backtested models, next to the market. "Not picks, not a capper." Five apps, Ron's Plays and a
 landing page, all static HTML deployed by Netlify from `main`:
 
 | Path | App | Page |
@@ -12,6 +12,7 @@ landing page, all static HTML deployed by Netlify from `main`:
 | `/nhl` | Puck Tool | `nhl/index.html` (~6.5k) |
 | `/nba` | Hoop Tool | `nba/index.html` (~2.5k) |
 | `/soccer` | Goal Tool (MLS) | `soccer/index.html` (~1k, skeleton: no tools yet) |
+| `/plays` | Ron's Plays (Picks, Record) | `plays/index.html`: public since 12/22 from the odds snapshot; on the Mac it adds the tracker, bot and line history |
 
 Shared by every app:
 - `odds.js`: `Odds.am/pct/inline/both` (the only way to print a price) and `RonTracker` (the parlay slip's Copy for tracker).
@@ -29,7 +30,7 @@ Shared by every app:
 - `brief.js`: a board's small print. chrome.js loads it, and it sorts every `.result-meta`, `.pt-meta`, `.t3-note` and `.pb-head` as a board draws them: short facts become pills, method text moves to the board's one How it works sheet, a table's title becomes a heading. So write a meta line as before: facts under 34 characters, one ` · ` apart. Never leave a paragraph floating over the background.
 - `home.js`: the home cards' dressing on every sport (chrome.js loads it): an icon chip on each `.hm-card` title (the tool's Tools-menu icon in its group colour, found from the card's `switchNav('x')`; a card with no tool sets `data-hm-ico`), an accent-tinted border, shadow and hover glow, tinted stat tiles, and each row's photo on a team-colour disc zoomed to the face (MLB swaps in the matchup tool's spot image). The team comes from the row's small print or the NHL mug path, its colour from the page's `window.ronTeamColor(ab)` (a colour or [primary, alt]; near-black primaries take the alt). Token colours otherwise, so holidays carry through. Rules are scoped to `#home-content` to beat the page's own `.hm-*`.
 - `welcome.js`: the About modal.
-- `odds-live.js`: market odds beside our fair on every board, card, ladder, Schedule box and the parlay slip (12/22). On Ron's Mac it polls the odds server (`/api/odds/*`, odds branch). Everywhere else it reads the public snapshot from `raw.githubusercontent.com/wizard-ron17/ron-odds/main/`: `<sport>.json`, `<sport>/<game>.json` (every book, loaded when a market opens) and `weights.json`. The odds branch's `local/publish.mjs` pushes that snapshot from the Mac every 5 min. Delete `~/ron-engine/odds-pub/PUSH` to stop it. The page drops a snapshot 30+ min old and any started game, fetches with no cache-busting query (GitHub's 5-min cache is shared), and never calls `/api` off the Mac. `?pub` on localhost previews the public view. Netlify serves none of it, and nothing on the Mac is reachable from outside. Never add a public endpoint on the Mac, and never put Plays, tracker, bot or keys in the snapshot. Page changes still land on main first, then merge into odds.
+- `odds-live.js`: market odds beside our fair on every board, card, ladder, Schedule box and the parlay slip (12/22). On Ron's Mac it polls the odds server (`/api/odds/*`, odds branch). Everywhere else it reads the public snapshot from `raw.githubusercontent.com/wizard-ron17/ron-odds/main/`: `<sport>.json`, `<sport>/<game>.json` (every book, loaded when a market opens) `weights.json` and Plays' `plays*.json` (Picks board, Open, Record as one array per field, parlay index, faces). The odds branch's `local/publish.mjs` pushes that snapshot from the Mac every 5 min. Delete `~/ron-engine/odds-pub/PUSH` to stop it. The page drops a snapshot 30+ min old and any started game, fetches with no cache-busting query (GitHub's 5-min cache is shared), and never calls `/api` off the Mac. `?pub` on localhost previews the public view. Netlify serves none of it, and nothing on the Mac is reachable from outside. Never add a public endpoint on the Mac, and never put Plays, tracker, bot or keys in the snapshot. Page changes still land on main first, then merge into odds.
 - `vsmarket.js`: ours vs the closing market, per tool and market (one table, from the weekly closes re-grade). chrome.js loads it and puts a chip on each tool in the Tools menu and beside each board's "Updated ... ago"; the Models page's "By tool" grid reads it too. Update it with each re-grade.
 
 Builds live in `scripts/build-*.js` (GitHub Actions crons in `.github/workflows/`). Link previews live in `netlify/edge-functions/` (`embed.js` meta per route, `og.js` live board cards, `stats.js`). Research lives in `research/` (Python + a few `.mjs` parity replays).
