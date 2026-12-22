@@ -550,6 +550,12 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
         const r = await fetch(src.board(sp), fopt);
         if (!r.ok) continue;
         const b = await r.json();
+        if (b.pub) {
+          // the public snapshot: none at all once it's 30+ minutes old (the Mac stopped sending: old prices make wrong EVs),
+          // and no game that has started (a snapshot can be a few minutes behind the puck drop)
+          if (!(Date.now() - b.at < 30 * 60e3)) { delete S[sp]; if (sp === sport) { B = null; idx = null; } continue; }
+          b.games = b.games.filter(g => Date.parse(g.start) > Date.now());
+        }
         S[sp] = { B: b, idx: index(b) }; any = true;
         if (sp === sport) { first = !B; B = b; idx = S[sp].idx; }
       } catch (e) { /* no odds server: the public page */ }
