@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Puck Tool</title>
 <script src="/odds.js?v=2"></script>
+<script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
 <script src="/modal.js"></script>
@@ -2371,25 +2372,29 @@
     const rows = [];
     const pk = (D.picks?.picks || []).find(x => x.pid === pid);
     if (pk) {
-      for (const [lab, key] of [['Anytime goal', 'p'], ['2+ goals', 'p2'], ['First goal', 'pFirst'], ['PP goal', 'pPP']])
-        if (pk[key] != null) rows.push({ lab, line: '', p: pk[key], open: `plTo('pick',${pid})`, leg: pkLeg(pk, PK_MARKETS.find(m => m.key === key)) });
+      for (const [lab, key, mkt] of [['Anytime goal', 'p', 'any'], ['2+ goals', 'p2', 'g2'], ['First goal', 'pFirst', 'first'], ['PP goal', 'pPP']])
+        if (pk[key] != null) rows.push({ lab, line: '', p: pk[key], open: `plTo('pick',${pid})`, leg: pkLeg(pk, PK_MARKETS.find(m => m.key === key)), ol: mkt && { mkt } });
     }
     const sh = (D.shots?.board || []).find(x => x.pid === pid);
     if (sh) {
       const pmf = lcPmf(sh, 'sog'), [lo, hi] = LC.sog.range;
       let L = lo; for (let x = lo; x <= hi; x++) if (Math.abs(lcOver(pmf, x) - 0.5) < Math.abs(lcOver(pmf, L) - 0.5)) L = x;
-      rows.push({ lab: 'Shots on goal', short: 'SOG', line: 'o' + L, p: lcOver(pmf, L), open: `plTo('shot',${pid})`, leg: lcLegOf('sog', sh, L, lcOver(pmf, L)) });
+      rows.push({ lab: 'Shots on goal', short: 'SOG', line: 'o' + L, p: lcOver(pmf, L), open: `plTo('shot',${pid})`, leg: lcLegOf('sog', sh, L, lcOver(pmf, L)),
+                  ol: { fam: 'sog', at: (l) => { const p = lcOver(pmf, l); return { p, leg: lcLegOf('sog', sh, l, p) }; } } });
     }
     const pt = (D.points?.board || []).find(x => x.pid === pid);
     if (pt) for (const [k, lab] of [['pts', 'Points'], ['ast', 'Assists'], ['ppp', 'PP points']]) {
       const pmf = poisPmf(LC[k].mu(pt)); let L = 0.5;
       for (let x = 0.5; x <= 4.5; x++) if (Math.abs(lcOver(pmf, x) - 0.5) < Math.abs(lcOver(pmf, L) - 0.5)) L = x;
-      rows.push({ lab, line: 'o' + L, p: lcOver(pmf, L), open: `plTo('${k}',${pid})`, leg: lcLegOf(k, pt, L, lcOver(pmf, L)) });
+      rows.push({ lab, line: 'o' + L, p: lcOver(pmf, L), open: `plTo('${k}',${pid})`, leg: lcLegOf(k, pt, L, lcOver(pmf, L)),
+                  ol: { fam: k, at: (l) => { const p = lcOver(pmf, l); return { p, leg: lcLegOf(k, pt, l, p) }; } } });
     }
     for (const [B, k, lab, short] of [[D.hits, 'hit', 'Hits', 'Hits'], [D.blocks, 'blk', 'Blocked shots', 'Blocks']]) {
       const x = (B?.board || []).find(r => r.pid === pid); if (!x) continue;
       const L = sgBestLine(x, B.model?.lines || [0.5, 1.5, 2.5]), p = x.p[L] ?? x.p[String(L)];
-      rows.push({ lab, short, line: 'o' + L, p, open: `plTo('${k}',${pid})`, leg: lcLegOf(k, x, L, p) });
+      // books post blocks, not hits; ours is priced only at the board's lines
+      rows.push({ lab, short, line: 'o' + L, p, open: `plTo('${k}',${pid})`, leg: lcLegOf(k, x, L, p),
+                  ol: k === 'blk' && { fam: 'blk', at: (l) => { const q = x.p[l] ?? x.p[String(l)]; return { p: q, leg: q != null ? lcLegOf(k, x, l, q) : null }; } } });
     }
     // a projected starter: saves and goals allowed at the lines closest to even
     const sv = (D.saves?.board || []).find(x => x.pid === pid);
@@ -2397,14 +2402,20 @@
       for (const [k, lab, short, mu] of [['sv', 'Saves', 'Saves', sv.mu], ['ga', 'Goals allowed', 'GA', sv.muGa]]) {
         const pmf = lcPmf(sv, k), [lo, hi] = LC[k].range;
         let L = lo; for (let x = lo; x <= hi; x++) if (Math.abs(lcOver(pmf, x) - 0.5) < Math.abs(lcOver(pmf, L) - 0.5)) L = x;
-        rows.push({ lab, short, line: 'o' + L, p: lcOver(pmf, L), open: `plTo('${k}',${pid})`, leg: lcLegOf(k, sv, L, lcOver(pmf, L)) });
+        rows.push({ lab, short, line: 'o' + L, p: lcOver(pmf, L), open: `plTo('${k}',${pid})`, leg: lcLegOf(k, sv, L, lcOver(pmf, L)),
+                    ol: k === 'sv' && { fam: 'sv', at: (l) => { const p = lcOver(pmf, l); return { p, leg: lcLegOf(k, sv, l, p) }; } } });
       }
     }
     const g = pk || sh || sv;
     return { rows, game: g ? `${g.team} ${g.home ? 'vs' : '@'} ${g.opp}` : '', start: g?.start || null };
   }
+  // on Ron's machine with the odds server: each market at the books' line, with the best price under it
+  function plTonightLive(pid) {
+    const t = plTonight(pid), w = plWho(pid), who = { name: w.name, team: w.team, pos: w.pos, start: t.start };
+    return { ...t, who, rows: RonLive.on ? t.rows.map(r => RonLive.lineUp(who, r)) : t.rows };
+  }
   function plTonightPanel(pid) {
-    const { rows, game, start } = plTonight(pid);
+    const { rows, game, start, who } = plTonightLive(pid);
     if (!rows.length) return `<div class="plm-body"><div class="empty">Nothing priced for him tonight — he's not on the slate, not on tonight's roster, or not his club's projected starter.</div></div>`;
     // once the puck drops these are what we said, not bets — the + goes away
     const started = start && new Date(start) <= new Date();
@@ -2425,6 +2436,7 @@
           <span class="plw-pc">${(r.p * 100).toFixed(r.p < 0.1 ? 1 : 0)}%</span>
         </button>
         ${started || !r.leg ? '' : `<button class="plw-add${on ? ' on' : ''}" onclick="plwAdd(${pid},${i})" aria-label="${on ? 'Remove from parlay' : 'Add to parlay'}" title="${on ? 'In your parlay' : 'Add to parlay'}">${on ? '✓' : '+'}</button>`}
+        ${r.olm ? RonLive.card(who, r.olm, r.p, 'yes') : ''}
       </div>`;
       }).join('')}
     </div>${started ? '<p class="plw-note">His game is underway or over. These are the prices we posted before puck drop — not live numbers.</p>' : ''}</div>`;
@@ -2602,6 +2614,7 @@
     }
     document.body.style.overflow = 'hidden';
     loadPlayersLog();
+    RonLive.start('nhl', () => plOpen.pid && plRender());
     plRender();
   }
   function plKey(e) {
@@ -3108,6 +3121,23 @@
     return rows.map((r, i) => ({ ...r, rank: i + 1 }));
   }
 
+  // ── Market odds on the ladder boards (odds-live.js, Ron's machine only) ──
+  // Each row's market on the local odds board; on Best line, the row moves to the books' line.
+  const LC_ODDS = new Set(['sog', 'sv', 'pts', 'ast', 'ppp', 'blk']);           // books post no hits or goals-allowed props
+  const lcLive = (kind, r) => [{ name: r.name, team: r.team, start: r.start, pos: r.pos }, `${kind}@${r.L}`, r.pO ?? r.pAt, r.side === 'under' ? 'no' : 'yes'];
+  const lcOverAt = (kind, r, L) => (kind === 'blk' || kind === 'hit') && r.p ? (r.p[L] ?? r.p[String(L)] ?? lcOver(lcPmf(r, kind), L)) : lcOver(lcPmf(r, kind), L);
+  function lcLiveRows(kind, rows, auto) {
+    if (!RonLive.on || !LC_ODDS.has(kind)) return rows;
+    if (auto) rows = rows.map(r => {
+      const x = RonLive.lineUp(lcLive(kind, r)[0], { line: 'o' + r.L, p: r.pO ?? r.pAt, ol: { fam: kind, at: (L) => ({ p: lcOverAt(kind, r, L) }) } });
+      if (x.line === 'o' + r.L || x.p == null) return r;
+      const L = +x.line.slice(1); return { ...r, L, pO: x.p, pAt: parSidePrice(x.p, r.side) };
+    });
+    return RonLive.evOnly ? rows.filter(r => RonLive.keep(...lcLive(kind, r))) : rows;
+  }
+  const lcTh = (kind) => LC_ODDS.has(kind) ? RonLive.th() : '';
+  const lcCells = (kind, r) => RonLive.on && LC_ODDS.has(kind) ? RonLive.cells(...lcLive(kind, r)) : '';
+  const lcCard = (kind, r) => LC_ODDS.has(kind) ? RonLive.card(...lcLive(kind, r)) : '';
   function renderShots() {
     const el = dataGate('shots-content'); if (!el) return;
     const S = D.shots || {};
@@ -3117,8 +3147,9 @@
       return;
     }
     const lines = S.model?.lines || [1.5, 2.5, 3.5];
-    const SG_SORT = { proj: ['Projection', r => r.mu], odds: ['Shortest price', r => r.pAt], osa: ['Opp shots allowed', r => r.oppSa], toi: ['Ice time', r => r.toi], l10: ['Last 10', r => r.sogL10] };
-    const rows = uiSorted(sgRows(true), sgF.sort, SG_SORT);
+    RonLive.start('nhl', () => renderShots());
+    const SG_SORT = { proj: ['Projection', r => r.mu], odds: ['Shortest price', r => r.pAt], osa: ['Opp shots allowed', r => r.oppSa], toi: ['Ice time', r => r.toi], l10: ['Last 10', r => r.sogL10], ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...lcLive('sog', r))] } : {}) };   // the headline's number: EV against the blend
+    let rows = uiSorted(lcLiveRows('sog', sgRows(true), sgF.line === 'auto'), sgF.sort, SG_SORT);
     RonShare.set('setSg', () => ({ title: 'Shots on goal', sub: S.date ? dayLabel(S.date, true) : '', rows: rows.map(r => shareRow(r, r.pAt, parSideLine(r), `${r.mu.toFixed(1)} proj`)) }));
     const nFilt = (sgF.pos !== 'ALL') + (sgF.line !== 'auto') + (sgF.sort !== 'proj');
 
@@ -3137,7 +3168,7 @@
       </div>`;
 
     const meta = `<div class="result-meta"><b>${S.date ? dayLabel(S.date, true) : ''}</b> · ${rows.length} of ${S.board.length} skaters · negative-binomial prices</div>`
-      + uiView('setSg', sgF.view, parSideToggleHtml('shots', false, 'renderShots()', { both: true }));
+      + uiView('setSg', sgF.view, RonLive.evToggle(`renderShots()`) + parSideToggleHtml('shots', false, 'renderShots()', { both: true }));
 
     if (!rows.length) { el.innerHTML = controls + meta + `<div class="empty">Nothing matches that filter.</div>`; return; }
 
@@ -3148,14 +3179,14 @@
     if (sgF.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Situational', 1, 'sit'], ['Production', 2, 'prod'], ['Game', 1, 'game']];
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Skater</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>
+        <thead>${uiBand(G)}<tr><th></th><th>Skater</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${lcTh('sog')}
           <th class="num" title="Shots on goal a game the opponent allows">Opp SA</th><th class="num">TOI</th><th class="num">L10</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `
           <tr onclick="openShot(${r.pid})"${parAttr(lcLegOf('sog', r, r.L, r.pAt))}>
             <td class="num dim">${r.rank}</td>
             <td><b>${esc(r.name)}</b> <span class="dim">${POS_NAME[r.pos] || r.pos}</span></td>
             <td class="num"><b>${r.mu.toFixed(2)}</b></td>
-            ${uiFair(r.pAt, parSideLine(r))}
+            ${uiFair(r.pAt, parSideLine(r))}${lcCells('sog', r)}
             <td class="num dim">${r.oppSa.toFixed(1)}</td>
             <td class="num dim">${(r.toi / 60).toFixed(1)}</td>
             <td class="num dim">${r.sogL10.toFixed(1)}</td>
@@ -3185,10 +3216,10 @@
             <span class="pb-f" title="Shots per game over his last ten"><b>${r.sogL10.toFixed(1)}</b> L10</span>
             <span class="pb-f" title="Shots the opponent allows per game"><b>${r.oppSa.toFixed(1)}</b> opp SA</span>
           </div>
-          <div class="pb-price">
+          ${RonLive.on ? RonLive.head(...lcLive('sog', r)) : `<div class="pb-price">
             <span class="pb-odds${r.pAt < 0.5 ? ' dog' : ''}">${sgOdds(r.pAt)}</span>
             <span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pAt)}</span>
-          </div>
+          </div>${lcCard('sog', r)}`}
         </div>`).join('')}</div>`;
     }
     el.innerHTML = uiTabs('setSg', sgF.tab) + controls + meta + body;
@@ -3324,8 +3355,9 @@
     const B = D.saves || {};
     if (!B.board?.length) { el.innerHTML = tabs + `<div class="empty">No goalie projections yet — the board fills in once the slate is set.</div>`; return; }
     const ga = P.kind === 'ga', dp = P.dp;
-    const SV_SORT = { proj: ['Projection', r => r.m], odds: ['Shortest price', r => r.pAt], sv: ['Save %', r => r.svPct], starts: ['Starts', r => r.starter.of ? r.starter.starts : null] };
-    const rows = uiSorted(svRows(P.kind, true), F.sort, SV_SORT);
+    RonLive.start('nhl', () => renderGoalie(page));
+    const SV_SORT = { proj: ['Projection', r => r.m], odds: ['Shortest price', r => r.pAt], sv: ['Save %', r => r.svPct], starts: ['Starts', r => r.starter.of ? r.starter.starts : null], ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...lcLive(P.kind, r))] } : {}) };
+    let rows = uiSorted(lcLiveRows(P.kind, svRows(P.kind, true), F.line === 'auto'), F.sort, SV_SORT);
     RonShare.set(fn, () => ({ title: P.kind === 'ga' ? 'Goals allowed' : 'Saves', sub: B.date ? dayLabel(B.date, true) : '',
       rows: rows.map(r => shareRow(r, r.pAt, parSideLine(r), `${r.m.toFixed(P.kind === 'ga' ? 2 : 1)} proj`)) }));
     const controls = uiFilters(fn, F.open, [
@@ -3340,7 +3372,7 @@
         <button class="pb-search-x" onclick="clearGtSearch('${page}')" aria-label="Clear">×</button>
       </div>`;
     const meta = `<div class="result-meta"><b>${B.date ? dayLabel(B.date, true) : ''}</b> · ${rows.length} projected starters · ${P.meta}</div>`
-      + uiView(fn, F.view, parSideToggleHtml(page, false, `renderGoalie('${page}')`, { both: true }));
+      + uiView(fn, F.view, RonLive.evToggle(`renderGoalie('${page}')`) + parSideToggleHtml(page, false, `renderGoalie('${page}')`, { both: true }));
     if (!rows.length) { el.innerHTML = tabs + controls + meta + `<div class="empty">Nothing matches that search.</div>`; return; }
     const open = (r) => `openSave(${r.pid},'${P.kind}')`;
     const spark = (r) => `<span class="sg-spark" title="His last starts — bars over the line are green">${
@@ -3349,14 +3381,14 @@
     if (F.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Situational', 2, 'sit'], ['Production', 2, 'prod'], ['Game', 1, 'game']];
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Goalie</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num">${ga ? 'Team GA' : 'Opp SF'}</th>
+        <thead>${uiBand(G)}<tr><th></th><th>Goalie</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${lcTh(P.kind)}<th class="num">${ga ? 'Team GA' : 'Opp SF'}</th>
           <th class="num">${ga ? 'Opp GF' : 'Team SA'}</th><th class="num">SV%</th><th class="num">Starts</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `
           <tr onclick="${open(r)}"${parAttr(lcLegOf(P.kind, r, r.L, r.pAt))}>
             <td class="num dim">${r.rank}</td>
             <td><b>${esc(r.name)}</b></td>
             <td class="num"><b>${r.m.toFixed(dp)}</b></td>
-            ${uiFair(r.pAt, parSideLine(r))}
+            ${uiFair(r.pAt, parSideLine(r))}${lcCells(P.kind, r)}
             <td class="num dim">${(ga ? r.teamGa : r.oppSf).toFixed(ga ? 2 : 1)}</td>
             <td class="num dim">${(ga ? r.oppGf : r.teamSa).toFixed(ga ? 2 : 1)}</td>
             <td class="num dim">${pct3(r.svPct)}</td>
@@ -3390,10 +3422,10 @@
                  <span class="pb-f" title="Shots his club allows per game"><b>${r.teamSa.toFixed(1)}</b> ${esc(r.team)} SA</span>`}
             ${svStarter(r)}
           </div>
-          <div class="pb-price">
+          ${RonLive.on && LC_ODDS.has(P.kind) ? RonLive.head(...lcLive(P.kind, r)) : `<div class="pb-price">
             <span class="pb-odds${r.pAt < 0.5 ? ' dog' : ''}">${sgOdds(r.pAt)}</span>
             <span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pAt)}</span>
-          </div>
+          </div>${lcCard(P.kind, r)}`}
         </div>`).join('')}</div>`;
     }
     const note = `<div class="lr-note">Projected starters: the goalie with most of his club's recent starts. The NHL doesn't publish confirmed starters, so check before you bet — if a different goalie starts, Results voids it the way a book would.</div>`;
@@ -3447,8 +3479,9 @@
     const B = P.data();
     if (!B.board?.length) { el.innerHTML = tabs + `<div class="empty">No projections yet — the board fills in once the slate is set.</div>`; return; }
     const lines = B.model?.lines || [0.5, 1.5, 2.5];
-    const PX_SORT = { proj: ['Projection', r => r.mu], odds: ['Shortest price', r => r.pAt], rink: ['Rink', r => r.f.rinkGames ? r.f.arena : null], pg: ['Per game', r => r.f.prior], l10: ['Last 10', r => r.f.l10], toi: ['Ice time', r => r.f.toi] };
-    const rows = uiSorted(pxRows(page, true), F.sort, PX_SORT);
+    RonLive.start('nhl', () => renderPx(page));
+    const PX_SORT = { proj: ['Projection', r => r.mu], odds: ['Shortest price', r => r.pAt], rink: ['Rink', r => r.f.rinkGames ? r.f.arena : null], pg: ['Per game', r => r.f.prior], l10: ['Last 10', r => r.f.l10], toi: ['Ice time', r => r.f.toi], ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...lcLive(P.kind, r))] } : {}) };
+    let rows = uiSorted(lcLiveRows(P.kind, pxRows(page, true), F.line === 'auto'), F.sort, PX_SORT);
     RonShare.set(fn, () => ({ title: page === 'hits' ? 'Hits' : 'Blocked shots', sub: B.date ? dayLabel(B.date, true) : '',
       rows: rows.map(r => shareRow(r, r.pAt, parSideLine(r), `${r.mu.toFixed(1)} proj`)) }));
     const controls = uiFilters(fn, F.open, [
@@ -3463,7 +3496,7 @@
                value="${esc(F.q)}" oninput="onPxSearch('${page}')" autocomplete="off" spellcheck="false">
         <button class="pb-search-x" onclick="clearPxSearch('${page}')" aria-label="Clear">×</button>
       </div>`;
-    const meta = `<div class="result-meta"><b>${B.date ? dayLabel(B.date, true) : ''}</b> · ${rows.length} of ${B.board.length} skaters · negative-binomial prices</div>` + uiView(fn, F.view, parSideToggleHtml(page, false, `renderPx('${page}')`, { both: true }));
+    const meta = `<div class="result-meta"><b>${B.date ? dayLabel(B.date, true) : ''}</b> · ${rows.length} of ${B.board.length} skaters · negative-binomial prices</div>` + uiView(fn, F.view, RonLive.evToggle(`renderPx('${page}')`) + parSideToggleHtml(page, false, `renderPx('${page}')`, { both: true }));
     if (!rows.length) { el.innerHTML = tabs + controls + meta + `<div class="empty">Nothing matches that filter.</div>`; return; }
     const open = (r) => `openLc('${P.kind}',${r.pid})`;
     const leg = (r) => parAttr(lcLegOf(P.kind, r, r.L, r.pAt));
@@ -3473,11 +3506,11 @@
     if (F.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Situational', 1, 'sit'], ['Production', 3, 'prod'], ['Game', 1, 'game']];
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Skater</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num" title="This rink's scorekeeper against the league">Rink</th>
+        <thead>${uiBand(G)}<tr><th></th><th>Skater</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${lcTh(P.kind)}<th class="num" title="This rink's scorekeeper against the league">Rink</th>
           <th class="num">Per game</th><th class="num">L10</th><th class="num">TOI</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `<tr onclick="${open(r)}"${leg(r)}>
             <td class="num dim">${r.rank}</td><td><b>${esc(r.name)}</b> <span class="dim">${POS_NAME[r.pos] || r.pos}</span></td>
-            <td class="num"><b>${r.mu.toFixed(2)}</b></td>${uiFair(r.pAt, parSideLine(r))}
+            <td class="num"><b>${r.mu.toFixed(2)}</b></td>${uiFair(r.pAt, parSideLine(r))}${lcCells(P.kind, r)}
             <td class="num dim">${r.f.rinkGames ? '×' + r.f.arena.toFixed(2) : '—'}</td>
             <td class="num dim">${r.f.prior.toFixed(2)}</td><td class="num dim">${r.f.l10.toFixed(1)}</td><td class="num dim">${(r.f.toi / 60).toFixed(1)}</td>
             <td class="dim">${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)}</td>
@@ -3503,7 +3536,7 @@
             ${page === 'blocks' ? `<span class="pb-f" title="Penalty-kill minutes per game, last five — blocks happen on the kill"><b>${(r.f.shtoi / 60).toFixed(1)}</b> PK</span>` : ''}
             ${pxRink(r, P)}
           </div>
-          <div class="pb-price"><span class="pb-odds${r.pAt < 0.5 ? ' dog' : ''}">${sgOdds(r.pAt)}</span><span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pAt)}</span></div>
+          ${RonLive.on && LC_ODDS.has(P.kind) ? RonLive.head(...lcLive(P.kind, r)) : `<div class="pb-price"><span class="pb-odds${r.pAt < 0.5 ? ' dog' : ''}">${sgOdds(r.pAt)}</span><span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pAt)}</span></div>${lcCard(P.kind, r)}`}
         </div>`).join('')}</div>`;
     }
     el.innerHTML = tabs + controls + meta + body;
@@ -3691,9 +3724,10 @@
     if (ptF.tab === 'results') { el.innerHTML = tabs + ptResults(); return; }
     const B = D.points || {}, P = PT[ptF.tab];
     if (!B.board?.length) { el.innerHTML = tabs + `<div class="empty">No projections yet — the board fills in once the slate is set.</div>`; return; }
+    RonLive.start('nhl', () => renderPoints());
     const PT_SORT = { proj: ['Projection', r => r.m], odds: ['Shortest price', r => r.pAt], oga: ['Opp goals allowed', r => r.f.oppGa],
-      toi: ['Ice time', r => ptF.tab === 'ppp' ? r.f.pptoi : r.f.toi], pg: ['Per game', r => ptF.tab === 'ast' ? r.f.aPg : ptF.tab === 'ppp' ? r.f.pppPg : r.f.ptsPg] };
-    const rows = uiSorted(ptRows(ptF.tab, true), ptF.sort, PT_SORT);
+      toi: ['Ice time', r => ptF.tab === 'ppp' ? r.f.pptoi : r.f.toi], pg: ['Per game', r => ptF.tab === 'ast' ? r.f.aPg : ptF.tab === 'ppp' ? r.f.pppPg : r.f.ptsPg], ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...lcLive(ptF.tab, r))] } : {}) };
+    let rows = uiSorted(lcLiveRows(ptF.tab, ptRows(ptF.tab, true), ptF.line === 'auto'), ptF.sort, PT_SORT);
     RonShare.set('setPt', () => ({ title: { pts: 'Points', ast: 'Assists', ppp: 'Power-play points' }[ptF.tab] || 'Points', sub: B.date ? dayLabel(B.date, true) : '',
       rows: rows.map(r => shareRow(r, r.pAt, parSideLine(r), `${r.m.toFixed(2)} proj`)) }));
     const controls = uiFilters('setPt', ptF.open, [
@@ -3709,7 +3743,7 @@
         <button class="pb-search-x" onclick="clearPtSearch()" aria-label="Clear">×</button>
       </div>`;
     const meta = `<div class="result-meta"><b>${B.date ? dayLabel(B.date, true) : ''}</b> · ${rows.length} of ${B.board.length} skaters · Poisson prices${ptF.tab === 'ppp' ? ', recalibrated' : ''}</div>`
-      + uiView('setPt', ptF.view, parSideToggleHtml('points', false, 'renderPoints()', { both: true }));
+      + uiView('setPt', ptF.view, RonLive.evToggle(`renderPoints()`) + parSideToggleHtml('points', false, 'renderPoints()', { both: true }));
     if (!rows.length) { el.innerHTML = tabs + controls + meta + `<div class="empty">Nothing matches that filter.</div>`; return; }
     const open = (r) => `openPointsCard(${r.pid},'${ptF.tab}')`;
     const spark = (r) => `<span class="sg-spark" title="His last games — bars over the line are green">${
@@ -3725,11 +3759,11 @@
     if (ptF.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Situational', 1, 'sit'], ['Production', 2, 'prod'], ['Game', 1, 'game']];
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Skater</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num" title="Goals a game the opponent allows">Opp GA</th>
+        <thead>${uiBand(G)}<tr><th></th><th>Skater</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${lcTh(ptF.tab)}<th class="num" title="Goals a game the opponent allows">Opp GA</th>
           <th class="num">${ptF.tab === 'ppp' ? 'PP min' : 'TOI'}</th><th class="num">${ptF.tab === 'ast' ? 'A/g' : ptF.tab === 'ppp' ? 'PPP/g' : 'P/g'}</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `<tr onclick="${open(r)}"${parAttr(lcLegOf(ptF.tab, r, r.L, r.pAt))}>
             <td class="num dim">${r.rank}</td><td><b>${esc(r.name)}</b> <span class="dim">${POS_NAME[r.pos] || r.pos}</span></td>
-            <td class="num"><b>${r.m.toFixed(2)}</b></td>${uiFair(r.pAt, parSideLine(r))}
+            <td class="num"><b>${r.m.toFixed(2)}</b></td>${uiFair(r.pAt, parSideLine(r))}${lcCells(ptF.tab, r)}
             <td class="num dim">${r.f.oppGa.toFixed(2)}</td>
             <td class="num dim">${((ptF.tab === 'ppp' ? r.f.pptoi : r.f.toi) / 60).toFixed(1)}</td>
             <td class="num dim">${(ptF.tab === 'ast' ? r.f.aPg : ptF.tab === 'ppp' ? r.f.pppPg : r.f.ptsPg).toFixed(2)}</td>
@@ -3751,7 +3785,7 @@
               <span class="sg-proj"><b>${r.m.toFixed(2)}</b> proj</span>${spark(r)}</div>
           </div>
           <div class="pb-facts">${facts(r)}</div>
-          <div class="pb-price"><span class="pb-odds${r.pAt < 0.5 ? ' dog' : ''}">${sgOdds(r.pAt)}</span><span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pAt)}</span></div>
+          ${RonLive.on && LC_ODDS.has(ptF.tab) ? RonLive.head(...lcLive(ptF.tab, r)) : `<div class="pb-price"><span class="pb-odds${r.pAt < 0.5 ? ' dog' : ''}">${sgOdds(r.pAt)}</span><span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pAt)}</span></div>${lcCard(ptF.tab, r)}`}
         </div>`).join('')}</div>`;
     }
     el.innerHTML = tabs + controls + meta + body;
@@ -3844,6 +3878,9 @@
     { v: 'p1',    key: 'pP1',    lab: '1st period', long: 'Goal in the 1st period' },
     { v: 'pp',    key: 'pPP',    lab: 'PP goal',    long: 'Power-play goal' },
   ];
+  // each market's key on the local odds board (odds-live.js); no book posts a PP goal
+  const PK_LIVE = { any: 'any', 2: 'g2', 3: 'g3', first: 'first', last: 'last', p1: 'p1' };
+  const pkLive = (r) => [{ name: r.name, team: r.team, start: r.start, pos: r.pos }, PK_LIVE[pkMkt().v], pkP(r), parSideGet('picks') === 'under' ? 'no' : 'yes'];
   const PK_DEFAULTS = { mkt: 'any', cut: 0, pos: [], team: 'all', sort: 'p', dir: 'desc', view: 'cards', mode: 'chalk' };
   // Table is the factor table now (the price beside what drives it), and the
   // old Compact screenshot view is the Share card: a saved 'factors' or
@@ -3971,10 +4008,12 @@
     if (pkF.team !== 'all') rows = rows.filter(r => r.team === pkF.team);
     if (pkView() === 'table') rows = rows.filter(r => RonFx.pass('nhlGoals', PK_FX, r));
     if (pkF.mode === 'value') rows = rows.filter(pkIsValue);
+    if (RonLive.evOnly) rows = rows.filter(r => RonLive.keep(...pkLive(r)));
     const key = { p: r => pkP(r), sog: r => r.f.sogPg, toi: r => r.f.toi, pp: r => r.f.pptoi,
                   lift: r => pkFx(r).lift, bueno: r => pkFx(r).bueno, talent: r => pkFx(r).talent, ice: r => pkFx(r).ice, ppx: r => pkFx(r).pp, form: r => pkFx(r).form, spot: r => pkFx(r).spot,
                   l10: r => r.f.sogL10, sh: r => r.f.shpct, oga: r => r.f.oppGa,
-                  time: r => r.ts, name: r => r.name.toLowerCase() }[pkF.sort] || (r => r.p);
+                  time: r => r.ts, name: r => r.name.toLowerCase(), ev: r => RonLive.ev(...pkLive(r)),
+                  mkt: r => RonLive.mktP(...pkLive(r)), best: r => RonLive.bestP(...pkLive(r)), blend: r => RonLive.blendP(...pkLive(r)), evm: r => RonLive.evM(...pkLive(r)), evb: r => RonLive.evB(...pkLive(r)) }[pkF.sort] || (r => r.p);
     const dir = pkF.dir === 'asc' ? 1 : -1;
     rows.sort((a, b) => { const x = key(a), y = key(b); return x < y ? -dir : x > y ? dir : pkP(b) - pkP(a); });
     // rank fixed before search, so looking a skater up shows where he sits
@@ -4039,7 +4078,7 @@
         <span class="pb-f" title="Power-play minutes per game over his last five"><b>${(f.pptoi / 60).toFixed(1)}</b> PP</span>
         ${pkF.mode === 'value' ? `<span class="pb-f" title="Bueno: Form x the goals the opponent allows"><b>${pkFx(r).bueno.toFixed(2)}×</b> Bueno</span>` : ''}
       </div>
-      <div class="pb-price"><span class="pb-odds${dog ? ' dog' : ''}">${sgOdds(pm)}</span><span class="pb-pct">${pkPct(pm)} · ${pkF.mkt === 'any' ? r.mu.toFixed(2) + ' xG' : esc(pkMkt().lab)}</span></div>
+      ${RonLive.on && pkLive(r)[1] ? RonLive.head(...pkLive(r)) : `<div class="pb-price"><span class="pb-odds${dog ? ' dog' : ''}">${sgOdds(pm)}</span><span class="pb-pct">${pkPct(pm)} · ${pkF.mkt === 'any' ? r.mu.toFixed(2) + ' xG' : esc(pkMkt().lab)}</span></div>${RonLive.card(...pkLive(r))}`}
     </div>`;
   }
 
@@ -4058,7 +4097,7 @@
     if (!rows.length) return card + bar + `<div class="empty">Nobody matches these factor filters. <a href="javascript:void(0)" onclick="RonFx.reset('nhlGoals','renderPicks()')">Clear them →</a></div>`;
     const G = [['Player', 3], ['Price', 1, 'price'], ['Situational', 7, 'sit'], ['Production', 5, 'prod'], ['Game', 2, 'game']];
     return `${card}${bar}<div class="pb-tablewrap"><table class="pb-table pbx-table u-tbl">${uiCols(G)}
-      <thead>${uiBand(G)}<tr><th class="static" title="Rank in the current sort">#</th>${th('name', 'Skater', '', 'Click any column to sort by it; click again to reverse')}<th class="static" title="Position, with his current line and power-play unit">Pos</th>${th('p', 'Ron', 'num u-fair', 'Our fair price to score, no vig, with the chance beside it')}
+      <thead>${uiBand(G)}<tr><th class="static" title="Rank in the current sort">#</th>${th('name', 'Skater', '', 'Click any column to sort by it; click again to reverse')}<th class="static" title="Position, with his current line and power-play unit">Pos</th>${th('p', 'Ron', 'num u-fair', 'Our fair price to score, no vig, with the chance beside it')}${RonLive.th((v, l, t) => th(v, l, 'num', t))}
         ${th('talent', 'Talent ×', 'num', 'Career scoring: goals, shot volume and shooting % together, and whether he plays defence — the NHL version of MLB Power.')}
         ${th('ice', 'Ice ×', 'num', 'Minutes a night, weighted to his last five — how much the coach uses him now, against players at his position.')}
         ${th('ppx', 'PP ×', 'num', 'Power-play minutes over his last five, against players at his position.')}
@@ -4071,7 +4110,7 @@
         <td class="num">${r.rank}</td>
         ${td('name', esc(r.name), 'nm')}
         <td>${posBadge(r.pos, r.pid)}</td>
-        <td class="od pbx-fair u-fair${pkShown(r) < 0.5 ? ' dog' : ''}${on('p')}">${sgOdds(pkShown(r))}<small>${pkPct(pkShown(r))}</small></td>
+        <td class="od pbx-fair u-fair${pkShown(r) < 0.5 ? ' dog' : ''}${on('p')}">${sgOdds(pkShown(r))}<small>${pkPct(pkShown(r))}</small></td>${RonLive.on ? RonLive.cells(...pkLive(r)) : ''}
         ${td('talent', pkFxCell(r, 'talent'))}${td('ice', pkFxCell(r, 'ice'))}${td('ppx', pkFxCell(r, 'pp'))}${td('form', pkFxCell(r, 'form'))}${td('spot', pkFxCell(r, 'spot'))}${td('lift', pkFxCell(r, 'lift'))}${td('bueno', pkFxCell(r, 'bueno'), 'num pbx-div')}
         ${td('sog', f.sogPg.toFixed(1), 'num', pcInk(pkPc('sog', q => q.f.sogPg, r)))}${td('l10', f.sogL10.toFixed(1), 'num', pcInk(pkPc('l10', q => q.f.sogL10, r)))}${td('toi', (f.toi / 60).toFixed(1), 'num', pcInk(pkPc('toi', q => q.f.toi, r)))}${td('pp', (f.pptoi / 60).toFixed(1), 'num', pcInk(pkPc('pp', q => q.f.pptoi, r)))}
         ${td('sh', (f.shpct * 100).toFixed(1) + '%', 'num', pcInk(pkPc('sh', q => q.f.shpct, r)))}${td('oga', f.oppGa.toFixed(2), 'num', pcInk(pkPc('oga', q => q.f.oppGa, r)))}
@@ -4083,6 +4122,7 @@
   // Compact is the share/screenshot view, so it carries its own header and
   // footer: a crop of it still says what it is and that the odds are fair.
   function renderPicks() {
+    RonLive.start('nhl', () => renderPicks());
     renderPicksFilters();
     const el = dataGate('picks-content'); if (!el) return;
     document.getElementById('picks-mode-chalk')?.classList.toggle('active', pkF.mode !== 'value');
@@ -4131,7 +4171,7 @@
       <div class="lb-toolbar">
         <div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']]
           .map(([v, l]) => `<button class="view-btn${pkView() === v ? ' active' : ''}" onclick="setPkF('view','${v}')">${l}</button>`).join('')}</div>
-        ${RonChrome.freshHtml()}${parSideToggleHtml('picks', true, 'renderPicks()')}${RonShare.button('setPkF')}
+        ${RonChrome.freshHtml()}${RonLive.evToggle('renderPicks()')}${parSideToggleHtml('picks', true, 'renderPicks()')}${RonShare.button('setPkF')}
       </div>
       ${body}`;
   }
@@ -4548,9 +4588,12 @@
   }
 
   // the chart, the ladder and centring it: /ladder.js
-  function lcChart(r, pmf) { return RonLadder.chart(pmf, lc.line, { unit: lcCfg().unit }); }
+  // the odds build: the books' main line marked, each rung's best price, the market panel (odds-live.js)
+  const lcOdds = (r, pmf) => RonLive.on && RonLive.ladder && LC_ODDS.has(lc.kind)
+    ? RonLive.ladder({ name: r.name, team: r.team, start: r.start, pos: r.pos }, lc.kind, { pick: lcPick(r, pmf), line: lc.line, over: (x) => lcOver(pmf, x) }) : {};
+  function lcChart(r, pmf) { return RonLadder.chart(pmf, lc.line, { unit: lcCfg().unit, mark: lcOdds(r, pmf).mark }); }
 
-  function lcSide(r, pmf) { return RonLadder.side(pmf, { line: lc.line, pick: lcPick(r, pmf), range: lcRange() }); }
+  function lcSide(r, pmf) { const o = lcOdds(r, pmf); return RonLadder.side(pmf, { line: lc.line, pick: lcPick(r, pmf), range: lcRange(), mark: o.mark, price: o.price }); }
 
   /** The key-metric tiles, per market. */
   function lcMetrics(r) {
@@ -4635,6 +4678,7 @@
             </div>
             <div class="ydl-mob-wrap"><div class="ydl ydl-mob" id="lc-ladder-m">${side.ladder}</div></div>
           </section>
+          <div class="ol-lm-box" id="lc-mkt">${lcOdds(r, pmf).panel || ''}</div>
           <section class="ydm-panel ydm-keys"><h4>Key metrics</h4><div class="ydk-row">${metrics}</div></section>
         </div>
         <aside class="ydm-panel ydm-side"><div class="ydm-side-in">
@@ -4658,7 +4702,7 @@
     const pmf = lcPmf(r), side = lcSide(r, pmf);
     const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
     set('lc-chart', lcChart(r, pmf)); set('lc-probs', side.probs);
-    set('lc-ladder', side.ladder); set('lc-ladder-m', side.ladder);
+    set('lc-ladder', side.ladder); set('lc-ladder-m', side.ladder); set('lc-mkt', lcOdds(r, pmf).panel || '');
     document.querySelectorAll('.lc-add').forEach(el => { el.innerHTML = lcAddBtn(); });
     lcCenter();
   }
@@ -5155,7 +5199,7 @@
     document.querySelectorAll('.lc-add').forEach(el => { el.innerHTML = lcAddBtn(); });
   };
   window.plwAdd = (pid, i) => {
-    const { rows, start } = plTonight(pid);
+    const { rows, start } = plTonightLive(pid);
     if (start && new Date(start) <= new Date()) return;
     const leg = rows[i]?.leg; if (!leg) return;
     if (!PARLAY.on) parMode(true);

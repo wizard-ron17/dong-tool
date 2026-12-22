@@ -692,7 +692,9 @@
   // the slip as text for Ron's odds-viewer bet tracker (its "Import from Ron's Tools")
   function parCopyTracker(btn) {
     const { p, corr } = parPrice();
-    if (PARLAY.legs.length && window.RonTracker) RonTracker.copy(PARLAY.legs.map(parStamp), p, { corr, book: PARLAY.book, boost: PARLAY.boost }, btn);
+    if (PARLAY.legs.length && window.RonTracker) RonTracker.copy(PARLAY.legs.map(parStamp), p, { corr, book: PARLAY.book, boost: PARLAY.boost, mkt: window.RonLive?.slipMkt?.(PARLAY.legs) ?? null,
+      extra: window.RonLive?.slipTrackCopy?.(PARLAY.legs, p) || null,
+      bookName: window.RonLive?.slipPick?.()?.name || '', bookPrice: window.RonLive?.slipPick?.()?.price || '' }, btn);
   }
   // For a page's start hook: a team's next game in [{ start, away, home, done }]: the
   // earliest not final that started under 6h ago (a leg added live keeps its game)
@@ -731,7 +733,7 @@
     const legs = PARLAY.legs, { p, naive, notes, shared, samePlayer } = parPrice();
     const hn = document.getElementById('par-head-n'), ho = document.getElementById('par-head-od');
     hn.innerHTML = legs.length
-      ? `${legs.length} leg${legs.length === 1 ? '' : 's'} <span>· ${PARLAY.on ? 'fair' : 'selection off'}</span>`
+      ? `${legs.length} leg${legs.length === 1 ? '' : 's'} <span>· ${PARLAY.on ? (window.RonLive ? "Ron's fair" : 'fair') : 'selection off'}</span>`
       : 'Parlay mode <span>· tick picks to add</span>';
     ho.className = 'par-head-od' + (legs.length ? '' : ' par-none');
     ho.textContent = legs.length ? Odds.both(p) : '0 legs';
@@ -754,14 +756,16 @@
         <span class="par-leg-sel">${parEsc(l.s)}${l.t ? ` · ${parEsc(l.t)}` : ''}</span>
         <span class="par-leg-od">${Odds.inline(l.p)}</span>
         <button class="par-leg-x" onclick="parRemove('${l.k.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;')}')" aria-label="Remove">×</button>
+        ${window.RonLive ? RonLive.legHtml(l) : ''}
       </div>`).join('')
-      + `<p class="par-fair">Fair <b>${am(p)}</b> · ${(p * 100).toFixed(p < 0.1 ? 2 : 1)}% · ${PARLAY.boost
+      + `<p class="par-fair">${window.RonLive ? "Ron's fair" : 'Fair'} <b>${am(p)}</b> · ${(p * 100).toFixed(p < 0.1 ? 2 : 1)}% · ${PARLAY.boost
         ? `with the ${boostPct}% boost, longer than <b>${parDecAm(need)}</b> beats it`
         : `longer than <b>${am(p)}</b> beats it`}</p>
       <div class="par-boost"><span class="par-lbl2">Boost</span>
         ${PAR_BOOSTS.map(b => `<button class="par-chip${!custom && PARLAY.boost === b ? ' on' : ''}" onclick="parSetBoost(${b})">${b ? Math.round(b * 100) + '%' : 'None'}</button>`).join('')}
         <span class="par-chip${custom ? ' on' : ''}"><input type="text" id="par-boost" inputmode="decimal" maxlength="5" placeholder="custom" value="${typed ? parEsc(PARLAY.boostTxt) : custom ? boostPct : ''}" oninput="parCustomBoost(this)">%</span>
       </div>
+      ${window.RonLive ? RonLive.slipHtml(legs, p) : ''}
       ${notes.map(n => `<p class="par-note">${n}</p>`).join('')}
       ${samePlayer.length ? `<p class="par-note par-warn">Two markets on ${samePlayer.map(parEsc).join(' and ')}: one player's lines move together, so multiplying them overstates the price.</p>` : ''}
       ${shared.length ? `<p class="par-note par-warn">${shared.map(v => `${v.length} legs in ${parEsc(v[0].g)}`).join(', ')}: we haven't measured how these same-game legs move together, so this is a multiplied estimate, not a fair same-game price.</p>` : ''}
@@ -775,6 +779,8 @@
         <button class="par-copy" onclick="parCopyTracker(this)" title="Copies this slip as text for the odds-viewer tracker's Import">Copy for tracker</button>
       </div>`;
     parRenderEv();
+    // on Ron's machine with the odds server (odds-live.js): fetch every book's price for new legs
+    window.RonLive?.legsChanged();
   }
 
   // ── Markup + styles, injected once ────────────────────────────────────────

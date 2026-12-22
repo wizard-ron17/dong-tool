@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Tud Tool</title>
 <script src="/odds.js?v=2"></script>
+<script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
 <script src="/modal.js"></script>
@@ -3575,6 +3576,9 @@
   };
   const pbMkt = () => PB_MARKETS[pbF.mkt] || PB_MARKETS['1'];
   const pbP = (r) => r[pbMkt().key] ?? 0;
+  // each market's key on the local odds board (odds-live.js), and the row / side its columns read
+  const PB_LIVE = { 1: 'any', 2: 'td2', 3: 'first', 4: 'last', 5: 'pass2' };
+  const pbLive = (r) => [{ name: r.name, team: r.team, start: r.ts, pos: r.pos }, PB_LIVE[pbF.mkt] || 'any', pbP(r), parSideGet('picks') === 'under' ? 'no' : 'yes'];
   const PB_SORTS = [
     { v: 'p',      lab: 'Price'     }, { v: 'alt',   lab: 'Other market' },
     { v: 'first',  lab: '1st TD'    }, { v: 'last', lab: 'Last TD' },
@@ -3794,6 +3798,7 @@
     // Comma-separated terms are OR here, unlike Pairs where they're AND — a
     // group has to contain every name, but a board should show any of them.
     if (pbF.team !== 'all') rows = rows.filter(r => r.team === pbF.team);
+    if (RonLive.evOnly) rows = rows.filter(r => RonLive.keep(...pbLive(r)));
     if (pbView() === 'table' && !pbMkt().qbOnly) rows = rows.filter(r => RonFx.pass('nflTd', PB_FX, r));
     const key = {
       p: r => pbP(r),
@@ -3811,6 +3816,7 @@
       imp: r => r.f?.implied ?? 0, time: r => r.ts, name: r => r.name.toLowerCase(),
       role: r => pbFx(r).role, trend: r => pbFx(r).trend, spot: r => pbFx(r).spot, lift: r => pbFx(r).lift,
       touch: r => r.f?.touches ?? 0, touch3: r => r.f?.touch3 ?? 0, tds: r => r.f?.tdShare ?? 0,
+      ev: r => RonLive.ev(...pbLive(r)), mkt: r => RonLive.mktP(...pbLive(r)), best: r => RonLive.bestP(...pbLive(r)), blend: r => RonLive.blendP(...pbLive(r)), evm: r => RonLive.evM(...pbLive(r)), evb: r => RonLive.evB(...pbLive(r)),
     }[pbF.sort] || (r => pbP(r));
     const dir = pbF.dir === 'asc' ? 1 : -1;
     rows.sort((a, b) => {
@@ -3930,7 +3936,7 @@
         <div class="pb-line"><img class="pb-logo" src="${teamLogo(r.team)}" alt="" loading="lazy"> ${r.team} ${r.home ? 'vs' : '@'} ${r.opp} <img class="pb-logo" src="${teamLogo(r.opp)}" alt="" loading="lazy">${r.kick ? ' · ' + r.kick : ''}${liveChip(pbF.mkt, r)}</div>
       </div>
       <div class="pb-facts">${facts}</div>
-      <div class="pb-price"><span class="pb-odds${dog ? ' dog' : ''}">${pbOdds(shown)}</span><span class="pb-pct">${(shown * 100).toFixed(shown < 0.1 ? 1 : 0)}% · ${other}</span></div>
+      ${RonLive.on ? RonLive.head(...pbLive(r)) : `<div class="pb-price"><span class="pb-odds${dog ? ' dog' : ''}">${pbOdds(shown)}</span><span class="pb-pct">${(shown * 100).toFixed(shown < 0.1 ? 1 : 0)}% · ${other}</span></div>${RonLive.card(...pbLive(r))}`}
     </div>`;
   }
 
@@ -3939,12 +3945,12 @@
     const th = (v, lab, cls = '', tip = '') => `<th class="${cls}${pbF.sort === v ? ' on' : ''}" onclick="setPbSort('${v}')"${tip ? ` title="${tip}"` : ''}>${lab}${pbF.sort === v ? `<span class="ar">${pbF.dir === 'desc' ? '▼' : '▲'}</span>` : ''}</th>`;
     const G = [['Player', 2], ['Price', 4, 'price'], ['Production', 1, 'prod'], ['Game', 2, 'game']];
     return `<div class="pb-tablewrap"><table class="pb-table u-tbl">${uiCols(G)}
-      <thead>${uiBand(G)}<tr><th class="static" title="Rank in the current sort">#</th>${th('name', 'Quarterback', '', 'Click any column to sort by it; click again to reverse')}${th('proj', 'Proj TD', 'num', 'Projected passing touchdowns')}${th('p', 'Ron', 'num u-fair', 'Our fair price at this line, no vig, with the chance beside it')}<th class="static num" title="Fair price for 1+ passing touchdowns">O0.5</th><th class="static num" title="Fair price for 3+ passing touchdowns">O2.5</th><th class="static num" title="Pass attempts per game">Att/g</th>${th('imp', 'Total', 'num', 'Points his team is implied to score, from the game total and spread')}${th('time', 'Game', '', 'The game, sorted by kickoff')}</tr></thead>
+      <thead>${uiBand(G)}<tr><th class="static" title="Rank in the current sort">#</th>${th('name', 'Quarterback', '', 'Click any column to sort by it; click again to reverse')}${th('proj', 'Proj TD', 'num', 'Projected passing touchdowns')}${th('p', 'Ron', 'num u-fair', 'Our fair price at this line, no vig, with the chance beside it')}${RonLive.th((v, l, t) => th(v, l, 'num', t))}<th class="static num" title="Fair price for 1+ passing touchdowns">O0.5</th><th class="static num" title="Fair price for 3+ passing touchdowns">O2.5</th><th class="static num" title="Pass attempts per game">Att/g</th>${th('imp', 'Total', 'num', 'Points his team is implied to score, from the game total and spread')}${th('time', 'Game', '', 'The game, sorted by kickoff')}</tr></thead>
       <tbody>${rows.map((r, i) => `<tr onclick="openPick('${r.pid}')"${parAttr(pbLeg(r))}>
         <td class="num">${r.rank ?? i + 1}</td>
         <td class="nm">${r.name}</td>
         <td class="num">${(r.pass?.proj ?? 0).toFixed(2)}</td>
-        ${uiFair(pbShown(r), parSideGet('picks') === 'under' ? 'u1.5' : 'o1.5')}
+        ${uiFair(pbShown(r), parSideGet('picks') === 'under' ? 'u1.5' : 'o1.5')}${RonLive.on ? RonLive.cells(...pbLive(r)) : ''}
         <td class="num" style="color:var(--dim)">${Odds.inline(r.pass?.p?.['1'])}</td>
         <td class="num" style="color:var(--dim)">${Odds.inline(r.pass?.p?.['3'])}</td>
         <td class="num">${(r.pass?.attPg ?? 0).toFixed(0)}</td>
@@ -3968,7 +3974,7 @@
     if (pbMkt().qbOnly) return bar + '<div class="empty">The passing-TD market is its own Poisson model — pick an anytime market to see factors.</div>';
     const G = [['Player', 3], ['Price', 1, 'price'], ['Situational', 4, 'sit'], ['Production', 5, 'prod'], ['Game', 2, 'game']];
     return `${card}${bar}<div class="pb-tablewrap"><table class="pb-table pbx-table u-tbl">${uiCols(G)}
-      <thead>${uiBand(G)}<tr><th class="static" title="Rank in the current sort">#</th>${th('name', 'Player', '', 'Click any column to sort by it; click again to reverse')}${th('pos', 'Pos', '', 'Position')}${th('p', 'Ron', 'num u-fair', 'Our fair price to score, no vig, with the chance beside it')}
+      <thead>${uiBand(G)}<tr><th class="static" title="Rank in the current sort">#</th>${th('name', 'Player', '', 'Click any column to sort by it; click again to reverse')}${th('pos', 'Pos', '', 'Position')}${th('p', 'Ron', 'num u-fair', 'Our fair price to score, no vig, with the chance beside it')}${RonLive.th((v, l, t) => th(v, l, 'num', t))}
         ${th('role', 'Role ×', 'num', 'Who he is: touches, snaps, TD share, red zone (and goal-line carries for a QB). The NFL version of MLB Power.')}
         ${th('trend', 'Trend ×', 'num', 'His last three games vs his usual touches — a role growing (green) or shrinking (red).')}
         ${th('spot', 'Spot ×', 'num', 'This game: his team\'s implied total and teammates ruled out. Mostly the team total — opposing defense tested as a null.')}
@@ -3978,7 +3984,7 @@
         <td class="num">${r.rank ?? i + 1}</td>
         ${td('name', `${r.name}${f.newAbsence ? ' <span class="pb-flag">ROLE OPEN</span>' : ''}`, 'nm')}
         ${td('pos', posBadge(r.pos, r.pid), '')}
-        <td class="od pbx-fair u-fair${pbShown(r) < 0.5 ? ' dog' : ''}${on('p')}" title="${(pbP(r) * 100).toFixed(1)}% to score">${pbOdds(pbShown(r))}<small>${(pbShown(r) * 100).toFixed(pbShown(r) < 0.1 ? 1 : 0)}%</small></td>
+        <td class="od pbx-fair u-fair${pbShown(r) < 0.5 ? ' dog' : ''}${on('p')}" title="${(pbP(r) * 100).toFixed(1)}% to score">${pbOdds(pbShown(r))}<small>${(pbShown(r) * 100).toFixed(pbShown(r) < 0.1 ? 1 : 0)}%</small></td>${RonLive.on ? RonLive.cells(...pbLive(r)) : ''}
         ${td('role', pbFxCell(r, 'role'))}${td('trend', pbFxCell(r, 'trend'))}${td('spot', pbFxCell(r, 'spot'))}${td('lift', pbFxCell(r, 'lift'), 'num pbx-div')}
         ${td('touch', (f.touches ?? 0).toFixed(1), 'num', pbInk(pbPc('touch', q => q.f?.touches ?? 0, r)))}${td('touch3', (f.touch3 ?? 0).toFixed(1), 'num', pbInk(pbPc('touch3', q => q.f?.touch3 ?? 0, r)))}${td('snap3', Math.round((f.snap3 ?? 0) * 100) + '%', 'num', pbInk(pbPc('snap3', q => q.f?.snap3 ?? 0, r)))}
         ${td('tds', Math.round((f.tdShare ?? 0) * 100) + '%', 'num', pbInk(pbPc('tds', q => q.f?.tdShare ?? 0, r)))}${td('rz', (f.rz ?? 0).toFixed(1), 'num', pbInk(pbPc('rz', q => q.f?.rz ?? 0, r)))}${td('imp', (f.implied ?? 0).toFixed(1), 'num', pbInk(pbPc('imp', q => q.f?.implied ?? 0, r)))}
@@ -4383,6 +4389,7 @@
   }
 
   function renderPicks() {
+    RonLive.start('nfl', () => renderPicks());
     renderPicksFilters();
     if (pbSub === 'results') return renderPicksResults();
     const el = document.getElementById('picks-content');
@@ -4456,7 +4463,7 @@
       <div class="lb-toolbar">
         <div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']]
           .map(([v, l]) => `<button class="view-btn${pbView() === v ? ' active' : ''}" onclick="setPbF('view','${v}')">${l}</button>`).join('')}</div>
-        ${RonChrome.freshHtml()}${parSideToggleHtml('picks', !pbMkt().qbOnly, 'renderPicks()')}${RonShare.button('setPbF')}
+        ${RonChrome.freshHtml()}${RonLive.evToggle('renderPicks()')}${parSideToggleHtml('picks', !pbMkt().qbOnly, 'renderPicks()')}${RonShare.button('setPbF')}
       </div>
       ${body}`;
   }
@@ -6397,6 +6404,7 @@
     }
     document.body.style.overflow = 'hidden';
     loadPlayersLog(); ensureLiveLog();
+    RonLive.start('nfl', () => plOpen.pid && plRender());
     plRender();
   }
   function plKey(e) {
@@ -6454,47 +6462,52 @@
     const see = (r) => { if (!who && r) { who = { name: r.name, pos: r.pos, team: r.team, opp: r.opp, home: r.home }; gameId = r.gameId; } return r; };
     // The board carries the whole week, played games included, so a market has
     // to say whether it is still a bet or already a result.
-    const add = (lab, line, p, open, leg, res) => { if (p > 0 && p < 1) rows.push({ lab, line, p, open, leg, res: res || '' }); };
+    // ol: the odds board's market for this row ({ mkt }, or { fam, at(L) } to price an O/U at the books' line)
+    const add = (lab, line, p, open, leg, res, ol) => { if (p > 0 && p < 1) rows.push({ lab, line, p, open, leg, res: res || '', ol }); };
 
     const raw = (nflData?.picks?.picks || []).find(x => x.pid === pid);
     if (raw) {
       const r = see(pbEnrich(raw, pbGameMap()));
       const base = { n: r.name, t: r.team, g: parGame(r), i: pid };
-      for (const [m, lab, p, line, kind] of [['td1', 'Anytime TD', r.p, '', '1'], ['td2', '2+ TD', r.p2, '', '2'],
-                                             ['tdf', 'First TD', r.pFirst, '', '3'], ['tdl', 'Last TD', r.pLast, '', '4'],
-                                             ['ptd', 'Passing TD', r.pPass, 'o1.5', '5']])
+      for (const [m, lab, p, line, kind, mkt] of [['td1', 'Anytime TD', r.p, '', '1', 'any'], ['td2', '2+ TD', r.p2, '', '2', 'td2'],
+                                             ['tdf', 'First TD', r.pFirst, '', '3', 'first'], ['tdl', 'Last TD', r.pLast, '', '4', 'last'],
+                                             ['ptd', 'Passing TD', r.pPass, 'o1.5', '5', 'pass2']])
         add(lab, line, p, `openPick('${pid}')`,
-            { ...base, k: `${m}|${pid}`, m, s: m === 'ptd' ? 'Over 1.5 pass TD' : lab, p }, liveChip(kind, r, 1.5));
+            { ...base, k: `${m}|${pid}`, m, s: m === 'ptd' ? 'Over 1.5 pass TD' : lab, p }, liveChip(kind, r, 1.5), { mkt });
     }
     for (const m of ['pass', 'rush', 'rec', 'rr']) {
       const r = (nflData?.yards?.[m] || []).find(x => x.pid === pid);
       if (!r) continue;
       see(r);
       const L = ydPick(r), p = ydPOver(r.m, L, r.mu, r.tq);
-      add(PLW_YD[m], 'o' + L, p, `openYds('${pid}','${m}')`,
-          { k: `y${m}|${pid}|${L}`, n: r.name, t: r.team, g: parGame(r), m: 'y' + m,
-            s: `Over ${L} ${PLW_YD[m].toLowerCase()}`, p, i: pid }, liveChip('yds', r, L));
+      const leg = (L, p) => ({ k: `y${m}|${pid}|${L}`, n: r.name, t: r.team, g: parGame(r), m: 'y' + m,
+                               s: `Over ${L} ${PLW_YD[m].toLowerCase()}`, p, i: pid });
+      add(PLW_YD[m], 'o' + L, p, `openYds('${pid}','${m}')`, leg(L, p), liveChip('yds', r, L),
+          { fam: 'y' + m, at: (l) => { const q = ydPOver(r.m, l, r.mu, r.tq); return { p: q, leg: leg(l, q) }; } });
     }
     const rc = (nflData?.receptions || []).find(x => x.pid === pid);
     if (rc) {
       see(rc);
       const { L, p } = rcPick(rc);
-      add('Receptions', 'o' + L, p, `openRec('${pid}')`,
-          { k: `rec|${pid}|${L}`, n: rc.name, t: rc.team, g: parGame(rc), m: 'rec', s: `Over ${L} receptions`, p, i: pid }, liveChip('rec', rc, L));
+      const leg = (L, p) => ({ k: `rec|${pid}|${L}`, n: rc.name, t: rc.team, g: parGame(rc), m: 'rec', s: `Over ${L} receptions`, p, i: pid });
+      add('Receptions', 'o' + L, p, `openRec('${pid}')`, leg(L, p), liveChip('rec', rc, L),
+          { fam: 'rec', at: (l) => { const q = rc.p[l] ?? rc.p[String(l)]; return { p: q, leg: leg(l, q) }; } });
     }
     const cp = (nflData?.completions || []).find(x => x.pid === pid);
     if (cp) {
       see(cp);
       const { L, p } = cpPick(cp);
-      add('Completions', 'o' + L, p, `openCmp('${pid}')`,
-          { k: `cmp|${pid}|${L}`, n: cp.name, t: cp.team, g: parGame(cp), m: 'cmp', s: `Over ${L} completions`, p, i: pid }, liveChip('cmp', cp, L));
+      const leg = (L, p) => ({ k: `cmp|${pid}|${L}`, n: cp.name, t: cp.team, g: parGame(cp), m: 'cmp', s: `Over ${L} completions`, p, i: pid });
+      add('Completions', 'o' + L, p, `openCmp('${pid}')`, leg(L, p), liveChip('cmp', cp, L),
+          { fam: 'cmp', at: (l) => { const q = cp.p[l] ?? cp.p[String(l)]; return { p: q, leg: leg(l, q) }; } });
     }
     const it = (nflData?.interceptions || []).find(x => x.pid === pid);
     if (it) {
       see(it);
       const L = (nflData.interceptionModel?.lines || [0.5])[0], p = inP(it, L);
-      add('Interceptions', 'o' + L, p, `openInt('${pid}')`,
-          { k: `int|${pid}|${L}`, n: it.name, t: it.team, g: parGame(it), m: 'int', s: `Over ${L} interceptions`, p, i: pid }, liveChip('int', it, L));
+      const leg = (L, p) => ({ k: `int|${pid}|${L}`, n: it.name, t: it.team, g: parGame(it), m: 'int', s: `Over ${L} interceptions`, p, i: pid });
+      add('Interceptions', 'o' + L, p, `openInt('${pid}')`, leg(L, p), liveChip('int', it, L),
+          { fam: 'int', at: (l) => { const q = inP(it, l); return { p: q, leg: leg(l, q) }; } });
     }
     const kk = (typeof kkAll === 'function' ? kkAll() : []).find(x => x.pid === pid);
     if (kk) {
@@ -6505,17 +6518,21 @@
         const was = kkF.mkt; kkF.mkt = mkt;
         const res = liveChip('kick', kk, L);
         kkF.mkt = was;
-        add(M.lab, 'o' + L, p, `openLc('${M.kind}','${pid}')`,
-            { k: `k${mkt}|${pid}|${L}`, n: kk.name, t: kk.team, g: parGame(kk), m: 'k' + mkt,
-              s: `Over ${L} ${M.unit}`, p, i: pid }, res);
+        const leg = (L, p) => ({ k: `k${mkt}|${pid}|${L}`, n: kk.name, t: kk.team, g: parGame(kk), m: 'k' + mkt,
+                                 s: `Over ${L} ${M.unit}`, p, i: pid });
+        add(M.lab, 'o' + L, p, `openLc('${M.kind}','${pid}')`, leg(L, p), res,
+            { fam: 'k' + mkt, at: (l) => { const q = kkOver(mkt, l, kk.mu[mkt]); return { p: q, leg: leg(l, q) }; } });
       }
     }
-    return { who, rows, state: gameId ? plGameState(gameId) : 'pre' };
+    const state = gameId ? plGameState(gameId) : 'pre';
+    // on Ron's machine with the odds server: before kickoff, each market at the books' line
+    const row = who && { name: who.name, team: who.team, pos: who.pos };
+    return { who, row, state, rows: RonLive.on && row && state === 'pre' ? rows.map(r => RonLive.lineUp(row, r)) : rows };
   }
 
   /** The tab body: one row per market, priced, with a + straight into the slip. */
   function plWeekPanel(pid) {
-    const { who, rows, state } = plWeek(pid);
+    const { who, row, rows, state } = plWeek(pid);
     if (!rows.length)
       return `<div class="plm-body"><div class="empty">Nothing priced for him on this slate — he's off the board, on bye, or ruled out.</div></div>`;
     const keys = new Set(PARLAY.legs.map(l => l.k));
@@ -6546,6 +6563,7 @@
           ${done
             ? `<span class="plw-res">${r.res || '<span class="plw-dash">—</span>'}</span>`
             : `<button class="plw-add${on ? ' on' : ''}" onclick="plwAdd('${pid}',${i})" aria-label="${on ? 'Remove from parlay' : 'Add to parlay'}" title="${on ? 'In your parlay' : 'Add to parlay'}">${on ? '✓' : '+'}</button>`}
+          ${r.olm ? RonLive.card(row, r.olm, r.p, 'yes') : ''}
         </div>`;
       }).join('')}
     </div>${note ? `<p class="plw-note">${note}</p>` : ''}</div>`;
@@ -7031,6 +7049,14 @@ let pairStacks = false;
         [['calm / indoor', 0, 8], ['8–15 mph', 8, 15], ['15–20 mph', 15, 20], ['20+ mph', 20, 99]], r => r.wind)}`;
   }
 
+  // ── Market odds on the stat boards (odds-live.js, Ron's machine only) ──
+  // A row's parlay leg names its market, line and side, so the odds come off the leg. On the board's
+  // even-money line setting, each row moves to the books' line: at(r, L) prices ours there.
+  function olRows(rows, leg, at, auto, pk = 'p') {
+    if (!RonLive.on) return rows;
+    if (auto) rows = rows.map(r => { const y = RonLive.legLine(leg(r), (L) => at(r, L)); return y ? { ...r, L: y.L, pO: y.p, [pk]: parSidePrice(y.p, r.side) } : r; });
+    return RonLive.evOnly ? rows.filter(r => RonLive.keepLeg(leg(r))) : rows;
+  }
   function renderReceptions() {
     const el = document.getElementById('receptions-content'); if (!el) return;
     if (!nflData) { el.innerHTML = '<div class="empty">Loading…</div>'; return; }
@@ -7052,7 +7078,9 @@ let pairStacks = false;
         + `<details class="lr-bt"${window.lrBtOpen ? ' open' : ''} ontoggle="window.lrBtOpen = this.open"><summary>2025 backtest — every past week replayed</summary>${renderRecResults()}</details>`;
       return;
     }
-    const rows = uiSorted(rcRows(), rcF.sort, RC_SORT);
+    RonLive.start('nfl', () => renderReceptions());
+    if (RonLive.on) RC_SORT.ev = ['Best EV', r => RonLive.legEvB(rcLeg(r))];
+    const rows = uiSorted(olRows(rcRows(), rcLeg, (r, L) => { const x = (nflData.receptions || []).find(q => q.pid === r.pid); return x?.p[L] ?? x?.p[String(L)]; }, rcF.line === 'auto', 'p'), rcF.sort, RC_SORT);
     RonShare.set('setRc', () => ({ title: 'Receptions', sub: `${WK_LABEL(w)} · ${rcF.line === 'auto' ? 'each at his best line' : parSideGet('rec') + ' ' + rcF.line}`,
       rows: rows.map(r => shareRow(r, r.p, parSideLine(r), `${r.mu.toFixed(1)} proj`)) }));
     const controls = rcTabs() + `
@@ -7070,7 +7098,7 @@ let pairStacks = false;
     const meta = `<div class="pb-head"><span class="pb-week">${WK_LABEL(w)}</span><span class="pb-meta">${rows.length} of ${R.length} pass-catchers${(() => {
       const ws = Object.values(nflData.wind || {}); const hi = ws.filter(v => v >= 15).length;
       return ws.length ? ` · wind forecast on ${ws.length} games${hi ? `, ${hi} at 15+ mph` : ''}` : '';
-    })()}</span></div>${dayBar()}${uiView('setRc', rcF.view, parSideToggleHtml('rec', false, 'renderReceptions()', { both: true }))}`;
+    })()}</span></div>${dayBar()}${uiView('setRc', rcF.view, RonLive.evToggle('renderReceptions()') + parSideToggleHtml('rec', false, 'renderReceptions()', { both: true }))}`;
 
     if (!rows.length) {
       el.innerHTML = controls + dayBar() + `<div class="empty">Nothing matches that filter.</div>`;
@@ -7081,14 +7109,14 @@ let pairStacks = false;
     if (rcF.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Production', 2, 'prod'], ['Game', 1, 'game']];
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>
+        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}
           <th class="num" title="Share of his offense's snaps, last three games">Snap</th><th class="num" title="Share of his team's targets, last three games">Tgt</th><th>Game</th></tr></thead>
         <tbody>${rows.map((r, i) => `
           <tr onclick="openRec('${r.pid}')"${parAttr(rcLeg(r))}>
             <td class="num dim">${r.rank}</td>
             <td><b>${r.name}</b> <span class="dim">${r.pos}</span></td>
             <td class="num"><b>${r.mu.toFixed(2)}</b></td>
-            ${uiFair(r.p, parSideLine(r))}
+            ${uiFair(r.p, parSideLine(r))}${RonLive.on ? RonLive.legCells(rcLeg(r)) : ''}
             <td class="num dim">${Math.round((r.f.snapL3 || 0) * 100)}%</td>
             <td class="num dim">${r.f.thinRole ? '—' : Math.round((r.f.shareL3 || 0) * 100) + '%'}</td>
             <td class="dim">${r.team} ${r.home ? 'vs' : '@'} ${r.opp}</td>
@@ -7120,10 +7148,10 @@ let pairStacks = false;
             <span class="pb-f" title="Share of his team's targets over his last three games"><b>${Math.round((r.f.shareL3 || 0) * 100)}%</b> tgt</span>
             <span class="pb-f" title="His team's pass attempts per game"><b>${(r.f.teamPass || 0).toFixed(0)}</b> att</span>`}
           </div>
-          <div class="pb-price">
+          ${(RonLive.on && RonLive.legHead(rcLeg(r))) || `<div class="pb-price">
             <span class="pb-odds${r.p < 0.5 ? ' dog' : ''}">${pbOdds(r.p)}</span>
             <span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.p)}</span>
-          </div>
+          </div>${RonLive.legCard(rcLeg(r))}`}
         </div>`).join('')}</div>`;
     }
     el.innerHTML = controls + meta + body;
@@ -7311,8 +7339,10 @@ let pairStacks = false;
     }
     const R = nflData.completions || [];
     if (!R.length) { el.innerHTML = tabs + '<div class="empty">No projections yet — they fill in once the slate has lines.</div>'; return; }
-    const CP_SORT = { proj: ['Projection', r => r.mu], odds: ['Shortest price', r => r.p], att: ['Attempts', r => r.f.attPrior], rate: ['Completion %', r => r.f.rate] };
-    const rows = uiSorted(cpRows(), cpF.sort, CP_SORT);
+    RonLive.start('nfl', () => renderCompletions());
+    const CP_SORT = { proj: ['Projection', r => r.mu], odds: ['Shortest price', r => r.p], att: ['Attempts', r => r.f.attPrior], rate: ['Completion %', r => r.f.rate],
+      ...(RonLive.on ? { ev: ['Best EV', r => RonLive.legEvB(cpLeg(r))] } : {}) };
+    const rows = uiSorted(olRows(cpRows(), cpLeg, (r, L) => { const x = (nflData.completions || []).find(q => q.pid === r.pid); return x?.p[L] ?? x?.p[String(L)]; }, cpF.line === 'auto', 'p'), cpF.sort, CP_SORT);
     RonShare.set('setCp', () => ({ title: 'Completions', sub: WK_LABEL(firstUpcomingWeek()),
       rows: rows.map(r => shareRow(r, r.p, parSideLine(r), `${r.mu.toFixed(1)} proj`)) }));
     const controls = tabs + `
@@ -7333,9 +7363,9 @@ let pairStacks = false;
     let body;
     if (cpF.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Production', 2, 'prod'], ['Game', 1, 'game']];
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>QB</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num">Att</th><th class="num">Cmp%</th><th>Game</th></tr></thead><tbody>${rows.map((r, i) => `
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>QB</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num">Att</th><th class="num">Cmp%</th><th>Game</th></tr></thead><tbody>${rows.map((r, i) => `
         <tr onclick="openCmp('${r.pid}')"${parAttr(cpLeg(r))}><td class="num dim">${r.rank}</td><td><b>${r.name}</b></td>
-          <td class="num"><b>${r.mu.toFixed(1)}</b></td>${uiFair(r.p, parSideLine(r))}<td class="num dim">${r.f.attPrior.toFixed(0)}</td><td class="num dim">${(r.f.rate * 100).toFixed(0)}%</td>
+          <td class="num"><b>${r.mu.toFixed(1)}</b></td>${uiFair(r.p, parSideLine(r))}${RonLive.on ? RonLive.legCells(cpLeg(r)) : ''}<td class="num dim">${r.f.attPrior.toFixed(0)}</td><td class="num dim">${(r.f.rate * 100).toFixed(0)}%</td>
           <td class="dim">${r.team} ${r.home ? 'vs' : '@'} ${r.opp}</td></tr>`).join('')}</tbody></table></div>`;
     } else if (cpF.view === 'compact') {
       body = `<div class="rc-compact">${rows.map((r, i) => `
@@ -7356,10 +7386,10 @@ let pairStacks = false;
             <span class="pb-f" title="Attempts per start"><b>${r.f.attPrior.toFixed(0)}</b> att</span>
             <span class="pb-f" title="Completion rate"><b>${(r.f.rate * 100).toFixed(0)}%</b></span>
           </div>
-          <div class="pb-price"><span class="pb-odds${r.p < 0.5 ? ' dog' : ''}">${pbOdds(r.p)}</span><span class="pb-pct">${uiSd(parSideLine(r))}</span></div>
+          ${(RonLive.on && RonLive.legHead(cpLeg(r))) || `<div class="pb-price"><span class="pb-odds${r.p < 0.5 ? ' dog' : ''}">${pbOdds(r.p)}</span><span class="pb-pct">${uiSd(parSideLine(r))}</span></div>${RonLive.legCard(cpLeg(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = controls + uiView('setCp', cpF.view, parSideToggleHtml('cmp', false, 'renderCompletions()', { both: true })) + body;
+    el.innerHTML = controls + uiView('setCp', cpF.view, RonLive.evToggle('renderCompletions()') + parSideToggleHtml('cmp', false, 'renderCompletions()', { both: true })) + body;
   }
 
   // Results the way the MLB tools do it: one week, every starter, what hit.
@@ -7443,8 +7473,10 @@ let pairStacks = false;
     }
     const R = nflData.interceptions || [];
     if (!R.length) { el.innerHTML = tabs + '<div class="empty">No prices yet — they fill in once the slate has lines.</div>'; return; }
-    const IN_SORT = { most: ['Most likely', r => r.p], spread: ['Spread', r => r.f.fav], def: ["Defense's INT rate", r => r.f.defInt], bad: ['Bad balls', r => r.f.bad] };
-    const rows = uiSorted(inRows(), inF.sort, IN_SORT);
+    RonLive.start('nfl', () => renderInterceptions());
+    const IN_SORT = { most: ['Most likely', r => r.p], spread: ['Spread', r => r.f.fav], def: ["Defense's INT rate", r => r.f.defInt], bad: ['Bad balls', r => r.f.bad],
+      ...(RonLive.on ? { ev: ['Best EV', r => RonLive.legEvB(inLeg(r))] } : {}) };
+    const rows = uiSorted(olRows(inRows(), inLeg, null, false, 'p'), inF.sort, IN_SORT);
     RonShare.set('setIn', () => ({ title: 'Interceptions', sub: WK_LABEL(firstUpcomingWeek()),
       rows: rows.map(r => shareRow(r, r.p, parSideLine(r))) }));
     const lines = nflData.interceptionModel?.lines || [0.5, 1.5];
@@ -7464,9 +7496,9 @@ let pairStacks = false;
     let body;
     if (inF.view === 'table') {
       const G = [['Player', 2], ['Price', 1, 'price'], ['Situational', 2, 'sit'], ['Production', 1, 'prod'], ['Game', 1, 'game']];
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>QB</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num" title="Point spread for his team: trailing teams throw riskier passes">Spread</th><th class="num" title="Share of passes this defense intercepts">Opp INT%</th><th class="num" title="Share of his passes intercepted or broken up">Bad balls</th><th>Game</th></tr></thead><tbody>${rows.map(r => `
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>QB</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num" title="Point spread for his team: trailing teams throw riskier passes">Spread</th><th class="num" title="Share of passes this defense intercepts">Opp INT%</th><th class="num" title="Share of his passes intercepted or broken up">Bad balls</th><th>Game</th></tr></thead><tbody>${rows.map(r => `
         <tr onclick="openInt('${r.pid}')"${parAttr(inLeg(r))}><td class="num dim">${r.rank}</td><td><b>${r.name}</b></td>
-          ${uiFair(r.p, parSideLine(r))}<td class="num dim">${spreadTxt(r.f.fav)}</td><td class="num dim">${(r.f.defInt * 100).toFixed(1)}%</td><td class="num dim">${(r.f.bad * 100).toFixed(1)}%</td>
+          ${uiFair(r.p, parSideLine(r))}${RonLive.on ? RonLive.legCells(inLeg(r)) : ''}<td class="num dim">${spreadTxt(r.f.fav)}</td><td class="num dim">${(r.f.defInt * 100).toFixed(1)}%</td><td class="num dim">${(r.f.bad * 100).toFixed(1)}%</td>
           <td class="dim">${r.team} ${r.home ? 'vs' : '@'} ${r.opp}</td></tr>`).join('')}</tbody></table></div>`;
     } else if (inF.view === 'compact') {
       body = `<div class="rc-compact">${rows.map(r => `
@@ -7487,10 +7519,10 @@ let pairStacks = false;
             <span class="pb-f" title="Share of his passes intercepted or broken up, last two seasons (shrunk toward league average)"><b>${(r.f.bad * 100).toFixed(1)}%</b> bad</span>
             <span class="pb-f" title="Share of passes this defense intercepts, last two seasons"><b>${(r.f.defInt * 100).toFixed(1)}%</b> opp INT</span>
           </div>
-          <div class="pb-price"><span class="pb-odds${r.p < 0.5 ? ' dog' : ''}">${pbOdds(r.p)}</span><span class="pb-pct">${r.side === 'under' ? `under ${r.L} · o ${Odds.inline(r.pO)}` : `over ${r.L} · u ${under(r)}`}</span></div>
+          ${(RonLive.on && RonLive.legHead(inLeg(r))) || `<div class="pb-price"><span class="pb-odds${r.p < 0.5 ? ' dog' : ''}">${pbOdds(r.p)}</span><span class="pb-pct">${r.side === 'under' ? `under ${r.L} · o ${Odds.inline(r.pO)}` : `over ${r.L} · u ${under(r)}`}</span></div>${RonLive.legCard(inLeg(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = controls + uiView('setIn', inF.view, parSideToggleHtml('int', false, 'renderInterceptions()', { both: true })) + body;
+    el.innerHTML = controls + uiView('setIn', inF.view, RonLive.evToggle('renderInterceptions()') + parSideToggleHtml('int', false, 'renderInterceptions()', { both: true })) + body;
   }
 
   // ── Kickers ─────────────────────────────────────────────────────────────
@@ -7585,8 +7617,10 @@ let pairStacks = false;
       return;
     }
     if (!(nflData.kickers || []).length) { el.innerHTML = tabs + '<div class="empty">No prices yet — they fill in once the slate has lines.</div>'; return; }
-    const KK_SORT = { proj: ['Projection', r => parseFloat(kkProj(r))], most: ['Most likely over', r => r.pp], imp: ['Team total', r => r.f.implied], spread: ['Spread', r => r.f.fav] };
-    const rows = uiSorted(kkRows(), kkF.sort, KK_SORT);
+    RonLive.start('nfl', () => renderKickers());
+    const KK_SORT = { proj: ['Projection', r => parseFloat(kkProj(r))], most: ['Most likely over', r => r.pp], imp: ['Team total', r => r.f.implied], spread: ['Spread', r => r.f.fav],
+      ...(RonLive.on ? { ev: ['Best EV', r => RonLive.legEvB(kkLeg(r))] } : {}) };
+    const rows = uiSorted(olRows(kkRows(), kkLeg, (r, L) => kkP(r, kkF.mkt, L), kkF.line === 'even', 'pp'), kkF.sort, KK_SORT);
     RonShare.set('setKk', () => ({ title: KK_MKTS[kkF.mkt].lab, sub: WK_LABEL(firstUpcomingWeek()),
       rows: rows.map(r => shareRow(r, r.pp, parSideLine(r), `${kkProj(r)} proj`)) }));
     const controls = tabs + `
@@ -7605,9 +7639,9 @@ let pairStacks = false;
     let body;
     if (kkF.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Situational', 3, 'sit'], ['Game', 1, 'game']];
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>Kicker</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num">Team total</th><th class="num">Spread</th><th class="num">Weather</th><th>Game</th></tr></thead><tbody>${rows.map(r => `
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>Kicker</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num">Team total</th><th class="num">Spread</th><th class="num">Weather</th><th>Game</th></tr></thead><tbody>${rows.map(r => `
         <tr onclick="openKick('${r.pid}')"${parAttr(kkLeg(r))}><td class="num dim">${r.rank}</td><td><b>${r.name}</b></td>
-          <td class="num"><b>${kkProj(r)}</b></td>${uiFair(r.pp, parSideLine(r))}
+          <td class="num"><b>${kkProj(r)}</b></td>${uiFair(r.pp, parSideLine(r))}${RonLive.on ? RonLive.legCells(kkLeg(r)) : ''}
           <td class="num dim">${r.f.implied.toFixed(1)}</td><td class="num dim">${spreadTxt(r.f.fav)}</td><td class="num dim">${kkWx(r.f)}</td>
           <td class="dim">${r.team} ${r.home ? 'vs' : '@'} ${r.opp}</td></tr>`).join('')}</tbody></table></div>`;
     } else if (kkF.view === 'compact') {
@@ -7629,10 +7663,10 @@ let pairStacks = false;
             <span class="pb-f" title="Point spread — favorites kick more field goals"><b>${spreadTxt(r.f.fav)}</b></span>
             <span class="pb-f" title="Forecast at kickoff — cold and wind cost field goals"><b>${kkWx(r.f)}</b></span>
           </div>
-          <div class="pb-price"><span class="pb-odds${r.pp < 0.5 ? ' dog' : ''}">${pbOdds(r.pp)}</span><span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pp)} · proj ${kkProj(r)}</span></div>
+          ${(RonLive.on && RonLive.legHead(kkLeg(r))) || `<div class="pb-price"><span class="pb-odds${r.pp < 0.5 ? ' dog' : ''}">${pbOdds(r.pp)}</span><span class="pb-pct">${uiSd(parSideLine(r))} · ${Odds.pct(r.pp)} · proj ${kkProj(r)}</span></div>${RonLive.legCard(kkLeg(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = controls + uiView('setKk', kkF.view, parSideToggleHtml('kick', false, 'renderKickers()', { both: true })) + body;
+    el.innerHTML = controls + uiView('setKk', kkF.view, RonLive.evToggle('renderKickers()') + parSideToggleHtml('kick', false, 'renderKickers()', { both: true })) + body;
   }
   window.openKick = (pid) => openLc(KK_MKTS[kkF.mkt].kind, pid);
   window.lcKind = (kind) => { const r = lcRow(); lc.kind = kind; if (r) lc.line = lcPick(lcRow(), lcPmf(lcRow())); lcRender(); };
@@ -7761,8 +7795,10 @@ let pairStacks = false;
     const mktChips = `<div class="pbf-chips" style="margin-bottom:0.6rem">${YD_MKTS.map(([v, l]) => uiChip('setYd', 'mkt', v, l, ydF.mkt)).join('')}</div>`;
     if (ydF.tab === 'results') { el.innerHTML = tabs + mktChips + liveResults('yds', 'setLr'); return; }
     if (!nflData.yards) { el.innerHTML = tabs + '<div class="empty">No projections yet — they fill in once the slate has lines.</div>'; return; }
-    const YD_SORT = { high: ['Most yards', r => r.med], odds: ['Shortest price', r => r.p], avg: ['Average', r => r.f.avg], l3: ['Last 3', r => r.f.l3] };
-    const rows = uiSorted(ydRows(), ydF.sort, YD_SORT);
+    RonLive.start('nfl', () => renderYards());
+    const YD_SORT = { high: ['Most yards', r => r.med], odds: ['Shortest price', r => r.p], avg: ['Average', r => r.f.avg], l3: ['Last 3', r => r.f.l3],
+      ...(RonLive.on ? { ev: ['Best EV', r => RonLive.legEvB(ydLeg(r))] } : {}) };
+    const rows = uiSorted(olRows(ydRows(), ydLeg, (r, L) => ydPOver(r.m, L, r.mu, r.tq), true, 'p'), ydF.sort, YD_SORT);
     RonShare.set('setYd', () => ({ title: `${YD_MKTS.find(x => x[0] === ydF.mkt)[1]} yards`, sub: WK_LABEL(firstUpcomingWeek()),
       rows: rows.map(r => shareRow(r, r.p, parSideLine(r), `${r.med.toFixed(0)} median`)) }));
     const posList = YD_POS[ydF.mkt];
@@ -7782,9 +7818,9 @@ let pairStacks = false;
     let body;
     if (ydF.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Production', 2, 'prod'], ['Game', 1, 'game']];
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num">Median</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num">Avg</th><th class="num">Last 3</th><th>Game</th></tr></thead><tbody>${rows.map(r => `
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num">Median</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num">Avg</th><th class="num">Last 3</th><th>Game</th></tr></thead><tbody>${rows.map(r => `
         <tr onclick="openYds('${r.pid}','${r.m}')"${parAttr(ydLeg(r))}><td class="num dim">${r.rank}</td><td><b>${r.name}</b> <span class="dim">${r.pos}</span></td>
-          <td class="num"><b>${r.med.toFixed(0)}</b></td>${uiFair(r.p, parSideLine(r))}<td class="num dim">${r.f.avg != null ? r.f.avg.toFixed(0) : '—'}</td><td class="num dim">${r.f.l3 != null ? r.f.l3.toFixed(0) : '—'}</td>
+          <td class="num"><b>${r.med.toFixed(0)}</b></td>${uiFair(r.p, parSideLine(r))}${RonLive.on ? RonLive.legCells(ydLeg(r)) : ''}<td class="num dim">${r.f.avg != null ? r.f.avg.toFixed(0) : '—'}</td><td class="num dim">${r.f.l3 != null ? r.f.l3.toFixed(0) : '—'}</td>
           <td class="dim">${r.team} ${r.home ? 'vs' : '@'} ${r.opp}</td></tr>`).join('')}</tbody></table></div>`;
     } else if (ydF.view === 'compact') {
       body = `<div class="rc-compact">${rows.map(r => `
@@ -7801,10 +7837,10 @@ let pairStacks = false;
               ${liveChip('yds', r, r.med)}${roleTag(r.f)}${r.f.thinRole ? '<span class="rc-wind" title="No NFL history — priced from his depth-chart snap share against what rookies at his position and snap tier produced">rookie baseline</span>' : ''}${r.f.thin ? '<span class="rc-wind" title="Fewer than 3 recent starts — his numbers lean on a league-average QB">limited history</span>' : ''}${r.pos === 'QB' ? qbTag(r) : ''}${r.f.recent ? `<span class="rc-wind" title="Under 2 targets a game over two seasons, but ${r.f.tgtL3} a game over his last three: priced off the measured shortfall for this group (they land ~25% under the main model) with its wider spread">recent role</span>` : ''}</div>
           </div>
           <div class="pb-facts">${ydFacts(r).map(([v, l, t]) => `<span class="pb-f" title="${t}"><b>${v}</b> ${l}</span>`).join('')}</div>
-          <div class="pb-price"><span class="pb-odds" style="color:var(--text-strong)">${r.med.toFixed(0)}</span><span class="pb-pct">median · ${parSideLine(r)} ${Odds.inline(r.p)}</span></div>
+          ${(RonLive.on && RonLive.legHead(ydLeg(r))) || `<div class="pb-price"><span class="pb-odds" style="color:var(--text-strong)">${r.med.toFixed(0)}</span><span class="pb-pct">median · ${parSideLine(r)} ${Odds.inline(r.p)}</span></div>${RonLive.legCard(ydLeg(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = controls + uiView('setYd', ydF.view, parSideToggleHtml('yds', false, 'renderYards()', { both: true })) + body;
+    el.innerHTML = controls + uiView('setYd', ydF.view, RonLive.evToggle('renderYards()') + parSideToggleHtml('yds', false, 'renderYards()', { both: true })) + body;
   }
 
   // ── Yards player card ───────────────────────────────────────────────────
@@ -7922,19 +7958,24 @@ let pairStacks = false;
     return out.map(([ic, v, l, t]) => `<div class="ydk" title="${t}"><span class="ydk-ic">${ic}</span><b>${v}</b><span>${l}</span></div>`).join('');
   }
 
+  // the odds build: the books' main line, each rung's best price, the market panel (odds-live.js)
+  const ydOdds = (r) => RonLive.on && RonLive.ladder
+    ? RonLive.ladder({ name: r.name, team: r.team, pos: r.pos }, 'y' + r.m, { pick: ydPick(r), line: ydm.line, over: (x) => ydPOver(r.m, x, r.mu, r.tq) }) : {};
   function ydSide(r) {
     const L = ydm.line;
     const p = ydPOver(r.m, L, r.mu, r.tq);
-    const pick = ydPick(r);
+    const pick = ydPick(r), od = ydOdds(r);
     const rungs = ydLadder(ydF.mkt, pick);
     if (!rungs.some(x => Math.abs(x - L) < 0.01)) rungs.push(L), rungs.sort((a, b) => a - b);   // a line reached by the arrow keys
+    if (od.mark != null && !rungs.some(x => Math.abs(x - od.mark) < 0.01)) rungs.push(od.mark), rungs.sort((a, b) => a - b);
     const ladder = rungs.map(x => {
-      const px = ydPOver(r.m, x, r.mu, r.tq);
-      return `<button class="ydl-row${Math.abs(x - L) < 0.01 ? ' on' : ''}" onclick="ydSetLine(${x})" aria-pressed="${Math.abs(x - L) < 0.01}">
-        <span class="ydl-ln">${x}${Math.abs(x - pick) < 0.01 ? '<small>even</small>' : ''}</span>
+      const px = ydPOver(r.m, x, r.mu, r.tq), ron = Math.abs(x - pick) < 0.01;
+      const bo = od.price ? od.price(x, 'yes') : '', bu = od.price ? od.price(x, 'no') : '';
+      return `<button class="ydl-row${Math.abs(x - L) < 0.01 ? ' on' : ''}${ron ? ' ron' : ''}${bo || bu ? ' bk' : ''}" onclick="ydSetLine(${x})" aria-pressed="${Math.abs(x - L) < 0.01}">
+        <span class="ydl-ln">${x}${ron ? '<small class="ydl-ron" title="Our line: closest to even money on our numbers">Ron</small>' : ''}${od.mark != null && Math.abs(x - od.mark) < 0.01 ? '<small class="ydl-mk" title="The books\' main line">mkt</small>' : ''}</span>
         <span class="ydl-pc">${Math.round(px * 100)}%</span>
-        <span class="ydl-od ${px >= 0.5 ? 'odfav' : 'oddog'}">${pbOdds(px)}</span>
-        <span class="ydl-un">${pbOdds(1 - px)}</span></button>`;
+        <span class="ydl-od ${px >= 0.5 ? 'odfav' : 'oddog'}">${pbOdds(px)}${bo ? `<span class="ydl-bk">${bo}</span>` : ''}</span>
+        <span class="ydl-un">${pbOdds(1 - px)}${bu ? `<span class="ydl-bk">${bu}</span>` : ''}</span></button>`;
     }).join('');
     return {
       probs: `<div class="ydp"><span>Probability of going over ${L}</span><b>${Math.round(p * 100)}%</b><i><em style="width:${(p * 100).toFixed(1)}%"></em></i></div>
@@ -7983,6 +8024,7 @@ let pairStacks = false;
             </div>
             <div class="yd-add mob">${ydAddBtn()}</div>
           </section>
+          <div class="ol-lm-box" id="ydm-mkt">${ydOdds(r).panel || ''}</div>
           <section class="ydm-panel ydm-keys"><h4>Key metrics</h4><div class="ydk-row">${ydMetrics(r)}</div></section>
         </div>
         <aside class="ydm-panel ydm-side"><div class="ydm-side-in">
@@ -8042,7 +8084,7 @@ let pairStacks = false;
     const r = ydRow(); if (!r) return;
     const side = ydSide(r);
     const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
-    set('ydm-probs', side.probs); set('ydm-ladder', side.ladder); set('ydm-ladder-m', side.ladder);
+    set('ydm-probs', side.probs); set('ydm-ladder', side.ladder); set('ydm-ladder-m', side.ladder); set('ydm-mkt', ydOdds(r).panel || '');
     document.querySelectorAll('.yd-add').forEach(el => { el.innerHTML = ydAddBtn(); });
     ydCenterRung();
     const wrap = document.querySelector('#yd-back .ydc-wrap'); if (wrap) wrap.innerHTML = ydChart(r, ydDist(r));
@@ -8170,9 +8212,13 @@ let pairStacks = false;
   }
 
   // the chart, the ladder and centring it: /ladder.js
-  function lcChart(r, pmf) { return RonLadder.chart(pmf, lc.line, { unit: LC[lc.kind].unit }); }
+  // the odds build: the books' main line marked, each rung's best price, the market panel (odds-live.js)
+  const LC_FAM = { rec: 'rec', cmp: 'cmp', int: 'int', kfg: 'kfgm', kpat: 'kpatm', kpts: 'kpts' };
+  const lcOdds = (r, pmf) => RonLive.on && RonLive.ladder && LC_FAM[lc.kind]
+    ? RonLive.ladder({ name: r.name, team: r.team, pos: r.pos }, LC_FAM[lc.kind], { pick: lcPick(r, pmf), line: lc.line, over: (x) => lcOver(pmf, x) }) : {};
+  function lcChart(r, pmf) { return RonLadder.chart(pmf, lc.line, { unit: LC[lc.kind].unit, mark: lcOdds(r, pmf).mark }); }
 
-  function lcSide(r, pmf) { return RonLadder.side(pmf, { line: lc.line, pick: lcPick(r, pmf), range: LC[lc.kind].lines, even: LC[lc.kind].fixed == null }); }
+  function lcSide(r, pmf) { const o = lcOdds(r, pmf); return RonLadder.side(pmf, { line: lc.line, pick: lcPick(r, pmf), range: LC[lc.kind].lines, even: LC[lc.kind].fixed == null, mark: o.mark, price: o.price }); }
 
   // The card prices every rung on the ladder, not just the board's default
   // line, so it is the one place a parlay leg can be built at any number.
@@ -8289,6 +8335,7 @@ let pairStacks = false;
             <div class="ydl-mob-wrap"><div class="ydl ydl-mob" id="lc-ladder-m">${side.ladder}</div></div>
             <div class="lc-add mob">${lcAddBtn()}</div>
           </section>
+          <div class="ol-lm-box" id="lc-mkt">${lcOdds(r, pmf).panel || ''}</div>
           <section class="ydm-panel ydm-keys"><h4>Key metrics</h4><div class="ydk-row">${metrics}</div></section>
         </div>
         <aside class="ydm-panel ydm-side"><div class="ydm-side-in">
@@ -8339,7 +8386,7 @@ let pairStacks = false;
     const r = lcRow(); if (!r) return;
     const pmf = lcPmf(r), side = lcSide(r, pmf);
     const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
-    set('lc-chart', lcChart(r, pmf)); set('lc-probs', side.probs); set('lc-ladder', side.ladder); set('lc-ladder-m', side.ladder);
+    set('lc-chart', lcChart(r, pmf)); set('lc-probs', side.probs); set('lc-ladder', side.ladder); set('lc-ladder-m', side.ladder); set('lc-mkt', lcOdds(r, pmf).panel || '');
     document.querySelectorAll('.lc-add').forEach(el => { el.innerHTML = lcAddBtn(); });
     lcCenter();
   }

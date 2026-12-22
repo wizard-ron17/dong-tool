@@ -127,6 +127,11 @@
   .bx td.par-pick, .bx-c.par-pick { box-shadow: inset 0 0 0 1.5px var(--accent); }
   body.par-mode .bx td[data-leg] { padding-left: 0.6rem; }
   body.par-mode .bx td[data-leg]::after { display: none; }
+  .bx-view { display: inline-flex; gap: 0; margin: 0.2rem 0 0.7rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .bx-view button { font: 700 0.72rem var(--font-b); letter-spacing: 0.04em; text-transform: uppercase; padding: 0.4rem 0.85rem; border: 0; background: var(--surface1); color: var(--muted); cursor: pointer; }
+  .bx-view button + button { border-left: 1px solid var(--border); }
+  .bx-view button.on { background: var(--accent); color: #04120a; }
+  .bx-view button span { display: inline-block; min-width: 1.1rem; margin-left: 0.3rem; padding: 0 0.3rem; border-radius: 9px; background: color-mix(in srgb, currentColor 16%, transparent); }
   .bx-note { font-size: 0.7rem; color: var(--dim); margin-top: 0.7rem; line-height: 1.5; }
   @media (max-width: 600px) {
     .bx { font-size: 0.74rem; }
@@ -141,6 +146,8 @@
   const wide = () => window.matchMedia('(min-width: 1000px)').matches;
   let S = null;           // { el, opts, gid }
 
+  // the odds server's first prices land after the box is drawn: draw it again then
+  window.RonLive?.start(null, () => refresh());
   function render(el, opts) {
     if (!el) return;
     const keep = S && S.opts.key === opts.key ? S.gid : null;
@@ -207,17 +214,19 @@
     const hit = fin && (col.yes ? c.got >= 1 : c.got > c.line);
     const tone = c.p >= 0.5 ? 'odfav' : 'oddog';
     const attr = `${c.leg && state === 'pre' && window.parAttr ? parAttr(c.leg) : ''}${c.open ? ` onclick="${esc(c.open)}"` : ''}`;
+    // on Ron's machine with the odds server (odds-live.js): a +EV cell is tinted, its edge on a tag that opens the market
+    const ol = state === 'pre' && c.leg && window.RonLive?.on ? RonLive.boxCell(c.leg) : { cls: '', html: '' };
     const title = col.yes ? `${col.title || col.lab}: fair ${Odds.am(c.p)} (${Odds.pct(c.p)})` : `${col.title || col.lab}: projected ${(+c.proj).toFixed(c.dp ?? 1)}, over ${c.line} fair ${Odds.am(c.p)} (${Odds.pct(c.p)})`;
     if (col.yes) {
       // a sub-1% price is noise in a box (a +47000 double-double off the bench): a dash, the price in the tooltip
       if (!fin && c.p != null && c.p < 0.01) return `<td class="bx-c none" title="${esc(title)}"${attr}><b>—</b><small>&lt;1%</small></td>`;
       const big = fin ? (c.got >= 1 ? (c.got > 1 ? `✓ ${c.got}` : '✓') : '✗') : Odds.am(c.p);
       const small = c.small ?? (fin ? `was ${Odds.am(c.p)}` : Odds.pct(c.p));
-      return `<td class="bx-c${fin ? (hit ? ' hit' : ' miss') : ''}" title="${esc(title)}"${attr}><b>${big}</b><small>${small}</small>${fin ? '' : liveHtml(c)}</td>`;
+      return `<td class="bx-c${fin ? (hit ? ' hit' : ' miss') : ''}${ol.cls}" title="${esc(title)}"${attr}><b>${big}</b><small>${small}</small>${fin ? '' : liveHtml(c)}${ol.html}</td>`;
     }
     const big = fin ? c.got : (+c.proj).toFixed(c.dp ?? 1);
     const small = fin ? `${(+c.proj).toFixed(c.dp ?? 1)} · o${c.line}` : `o${c.line} <i class="${tone}">${Odds.am(c.p)}</i>`;
-    return `<td class="bx-c${fin ? (hit ? ' hit' : ' miss') : ''}" title="${esc(title)}"${attr}><b>${big}</b><small>${small}</small>${fin ? '' : liveHtml(c)}</td>`;
+    return `<td class="bx-c${fin ? (hit ? ' hit' : ' miss') : ''}${ol.cls}" title="${esc(title)}"${attr}><b>${big}</b><small>${small}</small>${fin ? '' : liveHtml(c)}${ol.html}</td>`;
   }
   const sortVal = (r, col) => { const c = r.cells[col.k]; return !c ? -1 : c.info ? (c.sort ?? parseFloat(c.big)) : col.yes ? (c.p ?? -1) : +c.proj; };
   function box(spec) {
@@ -252,8 +261,19 @@
       return body ? `<div class="bx-team">${t.logo || ''}${esc(t.abbr)}${t.sub ? `<small>${t.sub}</small>` : ''}</div>${body}` : '';
     }).join('');
     if (!teams) return `<div class="empty" style="padding:2rem 0">${spec.empty || 'Nothing priced for this game yet.'}</div>`;
-    return sum + teams + (spec.note ? `<p class="bx-note">${spec.note}</p>` : '');
+    const note = spec.note ? `<p class="bx-note">${spec.note}</p>` : '';
+    // before the game, with the odds server: a switch at the top of the box between the box score and this
+    // game's +EV prices (best first), remembered across games
+    if (state !== 'pre' || !window.RonLive?.on) return sum + teams + note;
+    const items = [];
+    for (const t of spec.teams) for (const g of t.groups) for (const r of g.rows) if (!r.void) for (const col of g.cols) { const c = r.cells[col.k]; if (c?.leg) items.push({ leg: c.leg, name: r.name }); }
+    const ev = RonLive.boxList(items), v = boxView === 'ev' ? 'ev' : 'box';
+    const sw = `<div class="bx-view">${[['box', 'Box score'], ['ev', `+EV prices <span>${ev.n}</span>`]].map(([k, l]) =>
+      `<button class="${v === k ? 'on' : ''}" onclick="RonSlate.boxView('${k}')">${l}</button>`).join('')}</div>`;
+    return sum + sw + (v === 'ev' ? ev.html || '<div class="empty" style="padding:2rem 0">No +EV prices for this game right now.</div>' : teams + note);
   }
 
-  window.RonSlate = { render, select, active, refresh, current, box, sortBy, onSort, railItem };
+  let boxView = (() => { try { return localStorage.getItem('ronBoxView') || 'box'; } catch (e) { return 'box'; } })();
+  function setBoxView(k) { boxView = k; try { localStorage.setItem('ronBoxView', k); } catch (e) {} refresh(); }
+  window.RonSlate = { render, select, active, refresh, current, box, sortBy, onSort, railItem, boxView: setBoxView };
 })();

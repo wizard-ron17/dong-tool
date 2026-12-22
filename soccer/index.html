@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Goal Tool</title>
 <script src="/odds.js?v=2"></script>
+<script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
 <script src="/modal.js"></script>
@@ -1159,10 +1160,12 @@
   function setGoalsF(k, v) { gF[k] = v; renderGoals(); }
   const goalGames = () => [...new Map((D.goals?.rows || []).map(r => [r.gid, r])).values()].sort((a, b) => a.start.localeCompare(b.start));
   const gameLbl = (r) => `${r.home ? r.opp : r.team} @ ${r.home ? r.team : r.opp}`;
+  // his row on the local odds board (odds-live.js): anytime goal, Yes
+  const glLive = (r) => [{ name: r.name, team: r.team, start: r.start }, 'any', r.p, 'yes'];
   function goalRows() {
-    const S = { p: (r) => r.p, em: (r) => r.em, sh90: (r) => r.sh90, imp: (r) => r.imp ?? 0 }[gF.sort] || ((r) => r.p);
+    const S = { p: (r) => r.p, em: (r) => r.em, sh90: (r) => r.sh90, imp: (r) => r.imp ?? 0, ev: (r) => RonLive.evB(...glLive(r)) }[gF.sort] || ((r) => r.p);
     return dayScope(D.goals?.rows || []).filter(r => (r.p >= GOAL_MIN || gF.q) && (gF.game === 'all' || r.gid === gF.game)
-        && (gF.pos === 'ALL' || r.pos === gF.pos) && matchQ(r, gF.q))
+        && (gF.pos === 'ALL' || r.pos === gF.pos) && matchQ(r, gF.q) && (!RonLive.evOnly || RonLive.keep(...glLive(r))))
       .sort((a, b) => S(b) - S(a) || b.p - a.p).map((r, i) => ({ ...r, rank: i + 1 }));
   }
   const xiTag = (r) => r.xi ? `<span class="pb-flag gl-xi${r.xi === 'XI' ? '' : ' bench'}">${r.xi === 'XI' ? 'XI' : 'BENCH'}</span>` : '';
@@ -1172,11 +1175,12 @@
     line: `${r.team} ${r.home ? 'vs' : '@'} ${r.opp} · ${r.em.toFixed(0)}' expected` });
   function renderGoals() {
     const el = dataGate('goals-content'); if (!el) return;
+    RonLive.start('soccer', () => renderGoals());
     const G = D.goals;
     if (!G?.rows?.length) { el.innerHTML = '<div class="empty">No games to price yet. The board fills in once the next games are on the schedule.</div>'; return; }
     const games = dayGames();
     if (gF.game !== 'all' && !games.some(g => g.gid === gF.game)) gF.game = 'all';
-    const GL_SORT = { p: ['Shortest price', r => r.p], em: ['Expected minutes', r => r.em], sh90: ['Shots / 90', r => r.sh90], g90: ['Goals / 90', r => r.g90], imp: ['Team goals', r => r.imp], pk: ['Penalties', r => r.pk || null] };
+    const GL_SORT = { p: ['Shortest price', r => r.p], em: ['Expected minutes', r => r.em], sh90: ['Shots / 90', r => r.sh90], g90: ['Goals / 90', r => r.g90], imp: ['Team goals', r => r.imp], pk: ['Penalties', r => r.pk || null], ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...glLive(r))] } : {}) };
     const rows = uiSorted(goalRows(), gF.sort, GL_SORT);
     RonShare.set('setGoalsF', () => ({ title: 'Anytime goal', sub: `${dayLabel(G.from)}${G.to && G.to !== G.from ? ' – ' + dayLabel(G.to) : ''} · fair odds`, rows: rows.map(shareGoal) }));
     const changed = (gF.game !== 'all') + (gF.pos !== 'ALL') + (gF.sort !== 'p');
@@ -1186,7 +1190,7 @@
       ...(gF.view === 'table' ? [] : [['Sort', uiSort('setGoalsF', gF.sort, GL_SORT)]]),
     ], changed) + uiSearch('goals-search', 'setGoalsF', gF.q, 'Search a player, team or position…');
     const ad = activeDay();
-    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${gF.q ? '' : ` at ${Math.round(GOAL_MIN * 100)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · anytime goal if he plays, fair odds, no vig</div>` + uiView('setGoalsF', gF.view);
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${gF.q ? '' : ` at ${Math.round(GOAL_MIN * 100)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · anytime goal if he plays, fair odds, no vig ${RonLive.evToggle('renderGoals()')}</div>` + uiView('setGoalsF', gF.view);
     if (!rows.length) { el.innerHTML = dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
     const open = (r) => `openGoalCard('${r.pid}','${r.gid}')`;
     const started = (r) => new Date(r.start) <= new Date();
@@ -1198,12 +1202,12 @@
     if (gF.view === 'table') {
       const G = [['Player', 2], ['Price', 1, 'price'], ['Situational', 1, 'sit'], ['Production', 4, 'prod'], ['Game', 1, 'game']];
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num" title="Goals the line expects from his team">Team</th><th class="num" title="Expected minutes">Min</th><th class="num">SH/90</th><th class="num">G/90</th><th class="num" title="His share of his team's penalties">Pens</th><th>Game</th></tr></thead>
+        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num" title="Goals the line expects from his team">Team</th><th class="num" title="Expected minutes">Min</th><th class="num">SH/90</th><th class="num">G/90</th><th class="num" title="His share of his team's penalties">Pens</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `
           <tr onclick="${open(r)}"${started(r) ? ' class="dim"' : ''}>
             <td class="num dim">${r.rank}</td>
             <td><b>${esc(r.name)}</b> <span class="dim">${esc(r.pos || '')}</span> ${xiTag(r)}</td>
-            ${uiFair(r.p)}
+            ${uiFair(r.p)}${RonLive.on ? RonLive.cells(...glLive(r)) : ''}
             <td class="num dim">${r.imp != null ? r.imp.toFixed(2) : '—'}</td>
             <td class="num dim">${r.em.toFixed(0)}'</td>
             <td class="num dim">${r.sh90.toFixed(2)}</td>
@@ -1220,10 +1224,10 @@
             <div class="pb-line">${logoImg(r.team, 'pb-logo')} ${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} ${gameTime(r.start)}${r.noLine ? ' · <i>no line yet</i>' : ''}</div>
           </div>
           <div class="pb-facts">${facts(r)}</div>
-          <div class="pb-price">
+          ${RonLive.on ? RonLive.head(...glLive(r)) : `<div class="pb-price">
             <span class="pb-odds${r.p < 0.5 ? ' dog' : ''}">${Odds.am(r.p)}</span>
             <span class="pb-pct">to score · ${Odds.pct(r.p)}</span>
-          </div>
+          </div>${RonLive.card(...glLive(r))}`}
         </div>`).join('')}</div>`;
     }
     const M = G.model;
@@ -1353,6 +1357,8 @@
     const S = { mu: (r) => r.S.mu, odds: (r) => r.pAt, ps: (r) => r.S.ps, opp: (r) => r.osha ?? 0 }[sF.sort] || ((r) => r.S.mu);
     return rows.sort((a, b) => S(b) - S(a) || b.S.mu - a.S.mu).map((r, i) => ({ ...r, rank: i + 1 }));
   }
+  // each row's market on the local odds board (odds-live.js): [row, board key, our chance of the over, side]
+  const shLive = (r) => [{ name: r.name, team: r.team, start: r.start, pos: r.pos }, `${sF.kind}@${r.L}`, pOver(r.S.pmf, r.L), sF.side === 'under' ? 'no' : 'yes'];
   const roleTxt = (S) => S.ps >= 0.97 ? 'starting' : S.ps <= 0.01 && S.pb > 0 ? 'on the bench' : `${Math.round(S.ps * 100)}% to start`;
   function renderShots() {
     const el = dataGate('shots-content'); if (!el) return;
@@ -1360,8 +1366,18 @@
     if (!G?.rows?.some(r => r[k])) { el.innerHTML = '<div class="empty">No games to price yet. The board fills in once the next games are on the schedule.</div>'; return; }
     const games = dayGames();
     if (sF.game !== 'all' && !games.some(g => g.gid === sF.game)) sF.game = 'all';
-    const SH_SORT = { mu: ['Projection', r => r.S.mu], odds: ['Shortest price', r => r.pAt], ps: ['Most likely to start', r => r.S.ps], opp: ['Softest opponent', r => r.osha], r90: ['Shots / 90', r => r.S.r90] };
-    const rows = uiSorted(shotRows(), sF.sort, SH_SORT);
+    RonLive.start('soccer', () => renderShots());
+    const SH_SORT = { mu: ['Projection', r => r.S.mu], odds: ['Shortest price', r => r.pAt], ps: ['Most likely to start', r => r.S.ps], opp: ['Softest opponent', r => r.osha], r90: ['Shots / 90', r => r.S.r90],
+      ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...shLive(r))] } : {}) };
+    let rows = shotRows();
+    // with the odds server: on Best line each row moves to the books' line, then +EV only, then the cards' sort (Best EV among them)
+    if (RonLive.on && sF.line === 'auto') rows = rows.map(r => {
+      const x = RonLive.lineUp(shLive(r)[0], { line: 'o' + r.L, p: pOver(r.S.pmf, r.L), ol: { fam: k, at: (L) => ({ p: pOver(r.S.pmf, L) }) } });
+      if (x.line === 'o' + r.L) return r;
+      const L = +x.line.slice(1); return { ...r, L, pAt: sF.side === 'under' ? 1 - x.p : x.p };
+    });
+    if (RonLive.evOnly) rows = rows.filter(r => RonLive.keep(...shLive(r)));
+    rows = uiSorted(rows, sF.sort, SH_SORT);
     RonShare.set('setShotsF', () => ({ title: C.lab, sub: `Next game · ${sF.side} · fair odds`, rows: rows.map(r => ({ ...shareGoal(r), p: r.pAt, tag: `${sF.side === 'under' ? 'u' : 'o'}${r.L}`,
       line: `${r.team} ${r.home ? 'vs' : '@'} ${r.opp} · ${r.S.mu.toFixed(1)} proj` })) }));
     const changed = (sF.line !== 'auto') + (sF.side !== 'over') + (sF.game !== 'all') + (sF.pos !== 'ALL') + (sF.sort !== 'mu');
@@ -1374,7 +1390,7 @@
       ...(sF.view === 'table' ? [] : [['Sort', uiSort('setShotsF', sF.sort, SH_SORT)]]),
     ], changed) + uiSearch('shots-search', 'setShotsF', sF.q, 'Search a player, team or position…');
     const ad = activeDay();
-    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players · ${C.unit}, ${sF.line === 'auto' ? 'his line closest to even' : 'o' + sF.line} · ${sF.side} · if he plays, fair odds, no vig</div>` + uiView('setShotsF', sF.view);
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players · ${C.unit}, ${sF.line === 'auto' ? 'his line closest to even' : 'o' + sF.line} · ${sF.side} · if he plays, fair odds, no vig</div>` + uiView('setShotsF', sF.view, RonLive.evToggle('renderShots()'));
     if (!rows.length) { el.innerHTML = tabs + dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
     const open = (r) => `openShotCard('${k}','${r.pid}')`;
     const started = (r) => new Date(r.start) <= new Date();
@@ -1383,13 +1399,13 @@
     if (sF.view === 'table') {
       const G = [['Player', 2], ['Price', 2, 'price'], ['Situational', 1, 'sit'], ['Production', 2, 'prod'], ['Game', 1, 'game']];
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th><th class="num" title="Shots a game the opponent allows (its last 20)">Opp allows</th><th class="num" title="His chance to start">Start</th><th class="num">${k === 'sh' ? 'SH' : 'SOT'}/90</th><th>Game</th></tr></thead>
+        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num" title="Shots a game the opponent allows (its last 20)">Opp allows</th><th class="num" title="His chance to start">Start</th><th class="num">${k === 'sh' ? 'SH' : 'SOT'}/90</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `
           <tr onclick="${open(r)}"${started(r) ? ' class="dim"' : ''}>
             <td class="num dim">${r.rank}</td>
             <td><b>${esc(r.name)}</b> <span class="dim">${esc(r.pos || '')}</span> ${xiTag(r)}</td>
             <td class="num"><b>${r.S.mu.toFixed(2)}</b></td>
-            ${uiFair(r.pAt, side(r))}
+            ${uiFair(r.pAt, side(r))}${RonLive.on ? RonLive.cells(...shLive(r)) : ''}
             <td class="num dim">${r.osha != null ? r.osha.toFixed(1) : '—'}</td>
             <td class="num dim">${Math.round(r.S.ps * 100)}%</td>
             <td class="num dim">${r.S.r90.toFixed(2)}</td>
@@ -1409,10 +1425,10 @@
             <span class="pb-f" title="${k === 'sh' ? 'Shots' : 'On target'} per 90, shrunk toward his position's"><b>${r.S.r90.toFixed(1)}</b> /90</span>
             <span class="pb-f" title="Shots a game the opponent allows (its last 20)"><b>${r.osha != null ? r.osha.toFixed(1) : '—'}</b> OPP</span>
           </div>
-          <div class="pb-price">
+          ${RonLive.on ? RonLive.head(...shLive(r)) : `<div class="pb-price">
             <span class="pb-odds${r.pAt < 0.5 ? ' dog' : ''}">${Odds.am(r.pAt)}</span>
             <span class="pb-pct">${side(r)} · ${Odds.pct(r.pAt)}</span>
-          </div>
+          </div>${RonLive.card(...shLive(r))}`}
         </div>`).join('')}</div>`;
     }
     const W = G.shotsModel?.[k];
@@ -1439,7 +1455,9 @@
   function scRender() {
     const r = scRow(); if (!r) return;
     const k = sc.kind, C = SK[k], S = r[k], pmf = S.pmf, top = pmf.length - 1, deck = sc.deck, at = deck.findIndex(x => x.pid === r.pid);
-    const side = RonLadder.side(pmf, { line: sc.line, pick: evenLine(pmf, C.lines), range: [0.5, top - 0.5], set: 'scSetLine' });
+    // the odds build: the books' main line marked, each rung's best price, the market panel (odds-live.js)
+    const od = RonLive.on && RonLive.ladder ? RonLive.ladder({ name: r.name, team: r.team, start: r.start }, k, { pick: evenLine(pmf, C.lines), line: sc.line, over: (x) => RonLadder.over(pmf, x) }) : {};
+    const side = RonLadder.side(pmf, { line: sc.line, pick: evenLine(pmf, C.lines), range: [0.5, top - 0.5], set: 'scSetLine', mark: od.mark, price: od.price });
     const ico = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
     const metric = (path, v, l) => `<div class="ydk"><span class="ydk-ic">${ico(path)}</span><b>${v}</b><span>${l}</span></div>`;
     const I = { clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/>',
@@ -1467,11 +1485,12 @@
           <section class="ydm-panel">
             <div class="ydm-chart-head"><div><h3>${C.title}</h3><p>${C.blurb}</p></div></div>
             <div class="ydm-chart-row">
-              <div class="ydc-wrap">${RonLadder.chart(pmf, sc.line, { unit: C.unit, plus: true })}</div>
+              <div class="ydc-wrap">${RonLadder.chart(pmf, sc.line, { unit: C.unit, plus: true, mark: od.mark })}</div>
               <div class="ydm-probs">${side.probs}</div>
             </div>
             <div class="ydl-mob-wrap"><div class="ydl ydl-mob" id="lc-ladder-m">${side.ladder}</div></div>
           </section>
+          ${od.panel || ''}
           <section class="ydm-panel ydm-keys"><h4>Key metrics</h4><div class="ydk-row">${metrics}</div></section>
         </div>
         <aside class="ydm-panel ydm-side"><div class="ydm-side-in">

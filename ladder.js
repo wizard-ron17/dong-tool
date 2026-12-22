@@ -66,6 +66,15 @@
   .ydl-head span:nth-child(2) { text-align: center; }
   .ydl { display: grid; gap: 0.38rem; }
   .ydl-row { background: var(--surface0); border: 1px solid var(--border); border-radius: 8px; padding: 0.62rem 0.8rem; color: var(--text); font-family: var(--font-d); font-size: 1.02rem; cursor: pointer; position: relative; text-align: left; transition: border-color 0.12s, background 0.12s; }
+  .ydc-mkt { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: 0.7; }
+  .ydc-mktlbl { fill: var(--text); font-size: 13px; font-weight: 700; font-family: var(--font-d); opacity: 0.85; }
+  .ydl-ln small.ydl-ron { color: var(--bg, #fff); background: var(--accent); border-radius: 4px; padding: 0.05rem 0.3rem; letter-spacing: 0.04em; }
+  .ydl-row.ron:not(.on) { border-left: 3px solid var(--accent); padding-left: calc(0.8rem - 2px); }
+  .ydl-row.bk .ydl-od, .ydl-row.bk .ydl-un { min-width: 0; }
+  .ydl-bk { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 0.25rem; margin-top: 0.15rem; font-size: 0.72rem; font-weight: 600; line-height: 1.25; }
+  .ydl-bk > * { white-space: nowrap; }
+  .ydl-bk .ol-lg { width: 13px; height: 13px; margin-right: 0; vertical-align: 0; }
+  .ydl-ln small.ydl-mk { color: var(--text); border: 1px solid var(--line, rgba(127,127,127,0.4)); border-radius: 4px; padding: 0 0.25rem; }
   .ydl-ln small { margin-left: 0.4rem; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   .ydl-un { text-align: right; color: var(--silver); font-size: 0.92rem; }
   .ydl-row:hover { border-color: var(--border2); }
@@ -94,6 +103,9 @@
     .ydl-mob .ydl-row.on::before { display: none; }
     .ydl-mob .ydl-ln { font-size: 0.98rem; line-height: 1.15; }
     .ydl-mob .ydl-ln small { display: none; }
+    .ydl-mob .ydl-ln small.ydl-mk, .ydl-mob .ydl-ln small.ydl-ron { display: inline; margin-left: 0.2rem; }
+    .ydl-mob .ydl-row.ron:not(.on) { border-left-width: 1px; border-color: var(--accent); padding-left: 0.2rem; }
+    .ydl-mob .ydl-bk { justify-content: center; font-size: 0.62rem; }
     .ydl-mob .ydl-row.on .ydl-ln::after { content: ''; }
     .ydl-mob .ydl-pc { display: none; }
     .ydl-mob .ydl-od { font-size: 0.82rem; line-height: 1.2; text-align: center; }
@@ -145,7 +157,7 @@
    *   trimTail  drop a near-empty right tail (< 0.2% in total) instead of drawing it
    *   plus      the pmf's last bucket holds the whole tail: label it "N+"
    */
-  function chart(pmf, line, { unit = '', trimTail = false, plus = true } = {}) {
+  function chart(pmf, line, { unit = '', trimTail = false, plus = true, mark = null } = {}) {
     const W = 560, H = 270, Lm = 46, Rr = 14, T = 40, B = 34;
     // A saves curve has nothing below ~10; start the axis where the mass does.
     let k0 = 0;
@@ -174,7 +186,10 @@
     // label at the foot of the line, on the side away from the median tag
     const lx = X(Math.floor(line) + 1 - k0), away = lx <= mx ? -1 : 1;
     const lineMark = `<line x1="${lx}" x2="${lx}" y1="${T}" y2="${H - B}" class="ydc-line"/><text x="${lx + away * 6}" y="${H - B - 8}" class="ydc-linelbl" text-anchor="${away < 0 ? 'end' : 'start'}">o${line}</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="ydc" role="img" aria-label="Distribution of ${unit}">${grid}${bars}${lineMark}</svg>
+    // mark: another line drawn thin and dashed with its own label (the odds build's market line), off when it's the selected one
+    const mxL = mark != null && Math.abs(mark - line) > 0.01 && mark >= k0 - 0.5 && mark <= kEnd + 0.5 ? X(Math.floor(mark) + 1 - k0) : null;
+    const markLine = mxL == null ? '' : `<line x1="${mxL}" x2="${mxL}" y1="${T - 14}" y2="${H - B}" class="ydc-mkt"/><text x="${mxL}" y="${T - 18}" class="ydc-mktlbl" text-anchor="middle">Mkt ${mark}</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="ydc" role="img" aria-label="Distribution of ${unit}">${grid}${bars}${markLine}${lineMark}</svg>
     <div class="ydc-tag" style="left:${(mx / W * 100).toFixed(2)}%;top:${Math.max(0, (my / H * 100) - 3).toFixed(2)}%"><span>Median</span><b>${med + k0}</b></div>`;
   }
 
@@ -183,8 +198,10 @@
    *   line   the selected line;  pick  his closest-to-even line (tagged "even")
    *   range  [lowest, highest] line offered;  set  the page's line setter's name
    *   even   false on a market with fixed lines, where "even" means nothing
+   *   mark   the market's main line (odds build): it always gets a rung, tagged "mkt"
+   *   price  (line, 'yes' | 'no') => html: the best book's price at that rung (odds build), under our fair
    */
-  function side(pmf, { line: L, pick, range: [lo, hi], set = 'lcSetLine', even = true }) {
+  function side(pmf, { line: L, pick, range: [lo, hi], set = 'lcSetLine', even = true, mark = null, price = null }) {
     const p = over(pmf, L);
     let first = Math.max(lo, pick - 3);
     let last = Math.min(hi, first + 7);
@@ -197,13 +214,18 @@
     // nobody bets; drop anything past 97/3 unless it leaves under four
     const sane = rungs.filter(x => { const px = over(pmf, x); return (px > 0.03 && px < 0.97) || Math.abs(x - L) < 0.01; });
     if (sane.length >= 4) rungs = sane;
+    // mark (the market's line) always gets its rung, even outside the window
+    const hasMark = mark != null && mark >= lo && mark <= hi;
+    if (hasMark && !rungs.some(x => Math.abs(x - mark) < 0.01)) rungs = [...rungs, mark].sort((a, b) => a - b);
     const ladder = rungs.map(x => {
       const px = over(pmf, x), on = Math.abs(x - L) < 0.01;
-      return `<button class="ydl-row${on ? ' on' : ''}" onclick="${set}(${x})" aria-pressed="${on}">
-      <span class="ydl-ln">${x}${even && Math.abs(x - pick) < 0.01 ? '<small>even</small>' : ''}</span>
+      // our closest-to-even line is "Ron's line": a filled tag and an edge on the row, not a muted word
+      const ron = even && Math.abs(x - pick) < 0.01, bo = price ? price(x, 'yes') : '', bu = price ? price(x, 'no') : '';
+      return `<button class="ydl-row${on ? ' on' : ''}${ron ? ' ron' : ''}${bo || bu ? ' bk' : ''}" onclick="${set}(${x})" aria-pressed="${on}">
+      <span class="ydl-ln">${x}${ron ? '<small class="ydl-ron" title="Our line: closest to even money on our numbers">Ron</small>' : ''}${hasMark && Math.abs(x - mark) < 0.01 ? '<small class="ydl-mk" title="The books\' main line">mkt</small>' : ''}</span>
       <span class="ydl-pc">${Math.round(px * 100)}%</span>
-      <span class="ydl-od ${px >= 0.5 ? 'odfav' : 'oddog'}">${Odds.am(px)}</span>
-      <span class="ydl-un">${Odds.am(1 - px)}</span></button>`;
+      <span class="ydl-od ${px >= 0.5 ? 'odfav' : 'oddog'}">${Odds.am(px)}${bo ? `<span class="ydl-bk">${bo}</span>` : ''}</span>
+      <span class="ydl-un">${Odds.am(1 - px)}${bu ? `<span class="ydl-bk">${bu}</span>` : ''}</span></button>`;
     }).join('');
     return {
       probs: `<div class="ydp"><span>Probability of going over ${L}</span><b>${Math.round(p * 100)}%</b><i><em style="width:${(p * 100).toFixed(1)}%"></em></i></div>

@@ -24,7 +24,7 @@
   // book, the price you got and the stake — only you know those).
   const amNum = (p) => { const s = am(p); return s === '—' ? null : parseInt(s, 10); };
   const bookAm = (s) => { const m = String(s || '').trim().match(/^([+-]?\d{3,5})$/); return m ? parseInt(m[1], 10) : null; };
-  function trackerText(legs, p, { corr = false, book = '', boost = 0, mkt = null, bookName = '', bookPrice = '' } = {}) {
+  function trackerText(legs, p, { corr = false, book = '', boost = 0, mkt = null, bookName = '', bookPrice = '', extra = null } = {}) {
     const sports = [...new Set(legs.map(l => String(l.sp || '').toUpperCase()).filter(Boolean))];
     const games = [...new Set(legs.map(l => String(l.g || '').replace('@', ' @ ')).filter(Boolean))];
     const one = legs.length === 1;
@@ -40,6 +40,8 @@
       ...(mkt > 0 && mkt < 1 ? { fairMkt: amNum(mkt) } : {}),
       note: `Ron's Tools fair ${am(p)} (${pct(p)})${corr === true || corr === 'sgp' ? ', correlation-priced' : ''}`,
     };
+    // the odds build's per-leg fairs (RonLive.slipTrackCopy): market and blend fairs, and each leg with its own
+    if (extra) { const { fairRon, ...rest } = extra; Object.assign(bet, rest); }
     // A profit boost on the book's price: the tracker logs the boosted odds, with the
     // price before it and the boost %
     if (boost > 0 && bet.odds != null) {

@@ -397,6 +397,7 @@
     const t = td.textContent.replace(/\u2212/g, '-').trim();
     if (!t || /^[—–-]$/.test(t)) return null;
     const am = t.match(/^([+-]\d{3,5})(?![\d.])/); if (am) return amP(+am[1]);
+    const pc = t.match(/^(\d{1,3}(?:\.\d+)?)%/); if (pc) return +pc[1] / 100;   // a prediction market's price (43.5%): its chance, like American odds above
     const n = t.match(/^[×x]?\s*([+-]?\d*\.?\d+)/); if (n) return +n[1];
     return t.toLowerCase();
   }
@@ -408,19 +409,27 @@
     });
     const body = t.tBodies[0]; if (!body) return;
     // a row with fewer cells (Fantasy's open breakdown) travels with the row above it
-    const groups = [];
-    for (const tr of [...body.rows]) (tr.cells.length < h.cells.length && groups.length ? groups[groups.length - 1] : groups[groups.push([]) - 1]).push(tr);
+    // a section header row (class u-sec: Ron's Plays' Open table, one per game) starts its own section, and rows
+    // sort within their section, so a sort never strands a game's picks under another game's header
+    const secs = [{ head: null, groups: [] }];
+    for (const tr of [...body.rows]) {
+      if (tr.classList.contains('u-sec')) { secs.push({ head: tr, groups: [] }); continue; }
+      const gs = secs[secs.length - 1].groups;
+      (tr.cells.length < h.cells.length && gs.length ? gs[gs.length - 1] : gs[gs.push([]) - 1]).push(tr);
+    }
+    const groups = secs.flatMap(s => s.groups);
     const rk = rankCol(h, body);
     if (rk) for (const [tr] of groups) if (tr.cells[0].dataset.sv == null) tr.cells[0].dataset.sv = tr.cells[0].textContent.trim() || 0;
     if (!st) return;
-    groups.sort((a, b) => {
+    const cmp = (a, b) => {
       const x = val(a[0].cells[st.i]), y = val(b[0].cells[st.i]);
       if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
       if (typeof x !== typeof y) return typeof x === 'number' ? -1 : 1;
       return (x < y ? -1 : x > y ? 1 : 0) * st.d;
-    });
-    body.append(...groups.flat());
-    if (rk) groups.forEach(([tr], i) => { tr.cells[0].textContent = i + 1; });
+    };
+    for (const s of secs) s.groups.sort(cmp);
+    body.append(...secs.flatMap(s => [...(s.head ? [s.head] : []), ...s.groups.flat()]));
+    if (rk) secs.flatMap(s => s.groups).forEach(([tr], i) => { tr.cells[0].textContent = i + 1; });
   }
   let q = 0;
   function scan() {

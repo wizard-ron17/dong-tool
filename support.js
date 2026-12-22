@@ -1,10 +1,10 @@
-// Support Ron: the footer's "Support Ron" link opens this small card: a link to Ron's Ko-fi (PayPal, in a new tab) and the
-// 4Cx referral. Loaded on first use by chrome.js (RonChrome.support()) and the picker's footer; opens on a RonModal
+// Support Ron: the footer's "Support Ron" link opens this small card: a link to Ron's Ko-fi (PayPal, in a new tab). (The 4Cx
+// referral came off 12/22: 4Cx shuts down 12/31.) Loaded on first use by chrome.js (RonChrome.support()) and the picker's footer; opens on a RonModal
 // (modal.js, loaded here if the page lacks it). Neutral pitch: support for a free site, never tied to winning.
 // (11/02: Ko-fi's checkout embedded in the card was too much; a plain link.)
 (function () {
   if (window.RonSupport) return;
-  const KOFI = 'tipron', REF = 'https://4cx.io/sign-up/ron17';
+  const KOFI = 'tipron';
   const CSS = `
   #sup-back { position: fixed; inset: 0; z-index: 600; display: flex; align-items: center; justify-content: center; padding: 1.5rem 0.9rem; overflow-y: auto;
     background: rgba(2,5,10,0.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
@@ -26,8 +26,6 @@
   .sup-row svg { flex: none; width: 20px; height: 20px; margin-top: 0.1rem; color: var(--accent, var(--green, #33d07c)); }
   .sup-row b { display: block; font-size: 0.92rem; color: var(--text-strong, #fff); }
   .sup-row span { display: block; color: var(--muted, #8a94a6); }
-  .sup-row i b { display: inline; font-size: inherit; color: var(--text, #e8edf5); }
-  .sup-row i { display: block; margin-top: 0.25rem; font-style: normal; font-size: 0.72rem; color: var(--muted, #8a94a6); }
   .sup a { color: var(--accent, var(--green, #33d07c)); text-decoration: none; font-weight: 600; }
   .sup a:hover { text-decoration: underline; text-underline-offset: 2px; }
   @media (max-width: 480px) { .sup { padding: 1.1rem 0.9rem 0.95rem; } }`;
@@ -44,10 +42,7 @@
       dlg.innerHTML = `<button class="sup-x" onclick="RonModal.close('sup-back')" aria-label="Close">&times;</button>
         <div class="sup-t">Support <em>Ron</em></div>
         <div class="sup-s">Ron's Tools is free, with no ads and no paywall. Tips help cover the data and the builds. Thank you.</div>
-        <a class="sup-row" href="${page}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2.5v2M12 2.5v2"/></svg><div><b>Leave a tip on Ko-fi</b><span>ko-fi.com/${KOFI} · PayPal</span></div></a>
-        <div class="sup-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg><div><b><a href="${REF}" target="_blank" rel="sponsored noopener">Sign up for 4Cx</a>: we both get $25</b>
-          The exchange I bet on: zero fees, American odds. A sweepstakes book, so check it's open in your state.
-          <i>Referral link: use code <b>ron17</b> and we both get $25 when you buy a $25+ package. The boards don't favour any book.</i></div></div>`;
+        <a class="sup-row" href="${page}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2.5v2M12 2.5v2"/></svg><div><b>Leave a tip on Ko-fi</b><span>ko-fi.com/${KOFI} · PayPal</span></div></a>`;
       dlg.querySelector('.sup-x').focus();
     });
   }

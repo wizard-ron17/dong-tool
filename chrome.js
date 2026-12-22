@@ -169,6 +169,8 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   // ── Markup ────────────────────────────────────────────────────────────────
   function navHtml(c) {
     const dis = c.navDisabled ? ' disabled' : '';
+    // a page that isn't a sport (Ron's Plays) brings its own buttons: [[nav, icon, label]], the first one lit
+    if (c.nav) return c.nav.map(([nav, icon, label], i) => `<button class="nav-btn${i ? '' : ' active'}" data-nav="${nav}" onclick="switchNav('${nav}')">${icon}<span>${label}</span></button>`).join('');
     return NAV.map(([nav, icon, label]) => nav
       ? `<button class="nav-btn${nav === 'home' ? ' active' : ''}" data-nav="${nav}" onclick="switchNav('${nav}')"${nav === 'home' ? '' : dis}>${icon}<span>${label}</span></button>`
       : `<button class="nav-btn" id="nav-tools-btn" onclick="toggleNavTools(event)"${dis}>${icon}<span>${label}</span><span class="nav-caret">▶</span></button>`).join('');
@@ -389,7 +391,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
   }
 
-  // ── Support Ron (/support.js): Ko-fi tips and the 4Cx referral, loaded on first use ──
+  // ── Support Ron (/support.js): Ko-fi tips, loaded on first use ──
   let supportP = null;
   function support() {
     supportP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/support.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
