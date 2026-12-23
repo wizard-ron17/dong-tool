@@ -2020,7 +2020,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
         ${fair('Blend', r.blend, `${Math.round(r.w * 100)}% ours`, `Ron's fair and the market's mixed in log-odds, ${Math.round(r.w * 100)}% ours: the weight our model earned in this market on closing lines (${r.trust})`)}
         ${fair('Market', r.cons, `${r.nf} books${r.lad ? ' · ladder' : ''}`, r.lad ? ladTip(r) : `Every book holding both sides, devigged, the median of ${r.nf}`)}
       </div>
-      ${!LOCAL ? '' : `<div class="rp-hist-row"><button class="rp-hist" onclick="RonLive.history({ sp: '${r.sp}', g: ${esc(JSON.stringify(r.g.id))}, p: ${esc(JSON.stringify(r.pid))}, m: ${esc(JSON.stringify(r.mkt))}, side: '${r.side}', start: '${r.g.start}', n: ${esc(JSON.stringify(r.n))}, title: ${esc(JSON.stringify(`${r.n} · ${LBL[r.sp][r.fam] || r.fam}${r.yn ? '' : ' ' + r.L}`))} })" title="Every book's price on this line since it opened, with our fair, the market's and the blend">Line history</button></div>`}
+      ${`<div class="rp-hist-row"><button class="rp-hist" onclick="RonLive.history({ sp: '${r.sp}', g: ${esc(JSON.stringify(r.g.id))}, p: ${esc(JSON.stringify(r.pid))}, m: ${esc(JSON.stringify(r.mkt))}, side: '${r.side}', start: '${r.g.start}', n: ${esc(JSON.stringify(r.n))}, title: ${esc(JSON.stringify(`${r.n} · ${LBL[r.sp][r.fam] || r.fam}${r.yn ? '' : ' ' + r.L}`))} })" title="Every book's price on this line since it opened, with our fair, the market's and the blend">Line history</button></div>`}
       <div class="rp-books-t"><div class="rp-scroll"><table><thead><tr><th>Book</th><th class="num">Price</th><th class="num rp-lead">EV Blend</th><th class="num">EV Ron</th><th class="num">EV Mkt</th><th class="num">Limit</th></tr></thead>
         <tbody id="rp-rows">${pickRows()}</tbody></table></div>
         <div class="rp-foot">${LOCAL ? 'Tap a book to track it there, or Bet ↗ to open the bet at that book.' : 'Bet ↗ opens the bet at that book.'} Exchange prices are shown after their fees.${r.px.some(x => x.old) ? ' Dimmed: exchange quotes over an hour old, never counted as the best price.' : ''}</div></div>${rungsHtml(r)}
@@ -2245,7 +2245,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   // league marks and book icons come from the server (/api/plays/faces). The tables stay below as Every row.
   // line history (history.js via RonLive.history): a logged or graded pick, matched by name; its pick time marked on the chart
   const RHL = []; let rhGen = 0;
-  const rhBtn = (p) => `<button class="rp-hist" onclick="event.stopPropagation();rhOpen(${RHL.push(p) - 1})" title="Every book's price on this line from when it opened to the close, with our fair, the market's and the blend">History</button>`;
+  const rhBtn = (p) => !LOCAL ? '' : `<button class="rp-hist" onclick="event.stopPropagation();rhOpen(${RHL.push(p) - 1})" title="Every book's price on this line from when it opened to the close, with our fair, the market's and the blend">History</button>`;
   function rhOpen(i) {
     const p = RHL[i]; if (!p) return;
     const yes = p.side === 'Over' || p.side === 'Yes';

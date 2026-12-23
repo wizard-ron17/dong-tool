@@ -434,9 +434,8 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     const dlg = document.querySelector('#ol-mkt-back [role="dialog"]'); if (!dlg || !openArgs) return;
     const a = openArgs, v = view(rowOf(a), a[3], a[4], a[5], a[7]);
     const x = (html) => `<button class="pm-x" onclick="RonModal.close('ol-mkt-back')" aria-label="Close">×</button>${html}`;
-    // line history reads the Mac's archive: Ron's machine only
-    if (!local) mTab = 'px';
-    const tabs = !local ? '' : `<div class="ol-tabs" role="tablist"><button role="tab" class="${mTab === 'px' ? 'on' : ''}" onclick="RonLive.tab('px')">Prices</button><button role="tab" class="${mTab === 'hist' ? 'on' : ''}" onclick="RonLive.tab('hist')">History</button></div>`;
+    // (12/23) the History tab shows publicly too: history.js reads the snapshot's history there
+    const tabs = `<div class="ol-tabs" role="tablist"><button role="tab" class="${mTab === 'px' ? 'on' : ''}" onclick="RonLive.tab('px')">Prices</button><button role="tab" class="${mTab === 'hist' ? 'on' : ''}" onclick="RonLive.tab('hist')">History</button></div>`;
     if (mTab === 'hist') {
       // drawn once per open: the live poll leaves the chart (and its hover) alone
       if (dlg.dataset.tab === 'hist') return;
@@ -1051,7 +1050,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     document.head.appendChild(s);
   }
 
-  window.RonLive = { tab: setTab, history: (spec) => local && loadHist().then(() => window.RonHistory?.open(spec)), historyBet: (bet) => local && loadHist().then(() => window.RonHistory?.openBet(bet)), start, th, cells, card, ev, keep, keepLeg, evM, evB, mktP, blendP, bestP, lineUp, mainLine, rung, ladder, head, evToggle, setEvOnly, setEvMode, paint, open, badLogo: (d) => badLogo.add(d),
+  window.RonLive = { tab: setTab, history: (spec) => (local || !(spec.by || spec.at)) && loadHist().then(() => window.RonHistory?.open(spec)), historyBet: (bet) => local && loadHist().then(() => window.RonHistory?.openBet(bet)), start, th, cells, card, ev, keep, keepLeg, evM, evB, mktP, blendP, bestP, lineUp, mainLine, rung, ladder, head, evToggle, setEvOnly, setEvMode, paint, open, badLogo: (d) => badLogo.add(d),
     legCells, betLink, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList,
     get on() { return !!B; }, get evOnly() { return !!B && evOnly; } };
   {
