@@ -18,8 +18,9 @@
 //   christmas  12/24-12/26 (Ron 12/24, from his mockup): a snowy night behind the page, a lit Christmas tree with a star,
 //              ornaments and lights over a pile of presents on the left; a log cabin with lights on the eaves, a wreath and lit
 //              windows, and a snowman in a top hat and scarf on the right; snowy hills, pines and far houses across the middle;
-//              snow falling behind the cards the whole visit; navy cards with a green accent, a snow cap and a string of lights
-//              on each home card; every tool's own logo wears a Santa hat; Santa's sleigh crosses the top once per visit
+//              snow falling behind the cards the whole visit; navy cards with a green accent; the home cards frozen (Ron 12/24):
+//              a deep lumpy pile of snow on each top with icicles under it, an icy rim and glow, frost in two corners,
+//              a string of lights under the snow, and the news bar iced to match; every tool's own logo wears a Santa hat; Santa's sleigh crosses the top once per visit
 (function () {
   if (window.RonHoliday) return;
   const HOLIDAYS = [
@@ -585,7 +586,37 @@
     })();
     // snow caps on the home cards, a string of lights under them (an SVG tile, repeated)
     const enc = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
-    const CAP = enc('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 20" preserveAspectRatio="none"><path d="M0 15V6Q10 0 20 4Q30 1 40 4Q50 0 60 3Q70 0 80 4Q90 1 100 3Q110 0 120 6V15Q114 16 110 15Q107 20 103 15Q88 17 72 15Q69 20 66 15Q50 17 36 15Q33 20 29 15Q14 17 0 15Z" fill="#f4f8ff"/><path d="M0 13Q30 16 60 13T120 13" stroke="#c9d8f2" stroke-width="2" fill="none" opacity=".8"/><path d="M0 6Q10 0 20 4Q30 1 40 4Q50 0 60 3Q70 0 80 4Q90 1 100 3Q110 0 120 6" stroke="#fff" stroke-width="1.6" fill="none"/></svg>');
+    // a pile of snow for a card's top (Ron 12/24: "how snow piles up on container tops"): lumpy, deepest in the middle, rounded
+    // over both ends, a few icicles under it. 600 wide, stretched to the card; drawn twice (two seeds) so neighbours differ
+    const pile = (seed) => {
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, W = 600, B = 30;     // B: the card's top edge
+      const top = (x) => 22 - 17 * Math.pow(Math.sin(Math.PI * x / W), 0.6);
+      let d = `M0 ${B + 7}Q-2 ${B - 2} 8 ${top(8).toFixed(1)}`;
+      for (let x = 8; x < W - 8;) { const step = 22 + rnd() * 34, nx = Math.min(W - 8, x + step), bump = 3 + rnd() * 6;
+        d += `Q${((x + nx) / 2).toFixed(1)} ${(Math.min(top(x), top(nx)) - bump).toFixed(1)} ${nx.toFixed(1)} ${(top(nx) + rnd() * 1.5).toFixed(1)}`; x = nx; }
+      d += `Q${W + 2} ${B - 2} ${W} ${B + 7}`;
+      // the underside: hugs the edge, with a few soft drips
+      for (let x = W; x > 0;) { const nx = Math.max(0, x - (40 + rnd() * 60)), drip = rnd() < 0.35 ? 4 + rnd() * 4 : 1 + rnd() * 1.5;
+        d += `Q${((x + nx) / 2).toFixed(1)} ${(B + 3 + drip).toFixed(1)} ${nx.toFixed(1)} ${B + 3}`; x = nx; }
+      let ice = '';
+      for (let x = 30 + rnd() * 40; x < W - 30; x += 55 + rnd() * 80) { const L = 5 + rnd() * 9, w = 2.5 + rnd() * 2;
+        ice += `<path d="M${(x - w).toFixed(1)} ${B + 3}L${x.toFixed(1)} ${(B + 3 + L).toFixed(1)}L${(x + w).toFixed(1)} ${B + 3}Z"/>`; }
+      return enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 46" preserveAspectRatio="none">`
+        + `<g fill="#bfe0ff" fill-opacity=".85">${ice}</g><path d="${d}Z" fill="#f5f9ff"/>`
+        + `<path d="${d}Z" fill="none" stroke="#cfe0f7" stroke-width="1.2"/><path d="M14 ${B + 1}Q300 ${B + 4} 586 ${B + 1}" stroke="#d4e2f6" stroke-width="3" fill="none" opacity=".9"/></svg>`);
+    };
+    const CAP = pile(7), CAP2 = pile(31);
+    // frost creeping in from a corner: thin branching crystals, low contrast
+    const frost = (corner, color, op) => {
+      let seed = corner === 'bl' ? 5 : 23; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; let p = '';
+      const [ox, oy, a0] = corner === 'bl' ? [0, 120, -Math.PI / 2] : [120, 0, Math.PI / 2];
+      const br = (x, y, a, len, depth) => { if (depth > 3 || len < 6) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+        p += `M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        for (let k = 1; k <= 3; k++) { const t = k / 4, bx = x + (x2 - x) * t, by = y + (y2 - y) * t; br(bx, by, a - 0.9, len * 0.38, depth + 1); br(bx, by, a + 0.9, len * 0.38, depth + 1); } };
+      for (let i = 0; i < 6; i++) br(ox, oy, a0 + (i / 5) * Math.PI / 2 + (rnd() - 0.5) * 0.2, 40 + rnd() * 70, 0);
+      return enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="${p}" stroke="${color}" stroke-opacity="${op}" stroke-width=".8" fill="none" stroke-linecap="round"/></svg>`);
+    };
+    const FROST = [frost('bl', '#dcefff', 0.26), frost('tr', '#dcefff', 0.2)], FROST_L = [frost('bl', '#6f9bd6', 0.32), frost('tr', '#6f9bd6', 0.24)];
     const STRING = enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 16" preserveAspectRatio="none"><path d="M0 2Q15 8 30 2T60 2T90 2T120 2" stroke="#2b3a30" stroke-width="1.2" fill="none"/>`
       + [[15, '#ff4d5e'], [45, '#ffd25e'], [75, '#3fd17a'], [105, '#5ab4ff']].map(([x, c]) => `<circle cx="${x}" cy="10" r="5.5" fill="${c}" opacity=".3"/><ellipse cx="${x}" cy="10" rx="2.6" ry="3.6" fill="${c}"/><rect x="${x - 1.6}" y="4.6" width="3.2" height="2.4" fill="#3a4250"/>`).join('') + '</svg>');
     const css = `
@@ -630,8 +661,23 @@
       .hol-jack-title { display: inline-block; width: 0.95em; margin-left: 0.2em; vertical-align: 0.05em; }
       /* the home cards: snow on top, a string of lights hung under it */
       ${H} #home-content .hm-card { position: relative; }
-      ${H} #home-content .hm-card::before { content: ''; position: absolute; left: -3px; right: -3px; top: -11px; height: 20px; pointer-events: none; z-index: 2;
-        background: url("${CAP}") repeat-x 0 0 / 120px 20px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+      ${H} #home-content .hm-card::before { content: ''; position: absolute; left: -9px; right: -9px; top: -30px; height: 46px; pointer-events: none; z-index: 2;
+        background: url("${CAP}") no-repeat 0 0 / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.28)); }
+      /* room for the piles: they rise ~22px over a card's top edge */
+      ${H} #home-content .hm-card { margin-top: 12px; } ${H} .nt { margin-bottom: 10px; }
+      ${LIGHT} #home-content .hm-card::before { filter: drop-shadow(0 1px 0 #93afd8) drop-shadow(0 3px 4px rgba(60,100,170,.28)); }
+      @media (max-width: 760px) { ${H} #home-content .hm-card::before { left: 0; right: 0; } }   /* cards meet the screen edge: no overhang, no sideways scroll */
+      ${H} #home-content .hm-card:nth-child(even)::before { background-image: url("${CAP2}"); }
+      /* frozen: an icy rim with a cold glow, a frosty sheen along the top, frost crystals in two corners */
+      ${DARK} #home-content .hm-card, ${DARK} .nt { border-color: rgba(150,200,255,0.42);
+        box-shadow: 0 0 0 1px rgba(150,200,255,0.10), 0 0 22px -6px rgba(110,170,255,0.45), inset 0 1px 0 rgba(255,255,255,0.14), inset 0 18px 26px -20px rgba(200,230,255,0.40); }
+      ${DARK} #home-content .hm-card:hover { border-color: rgba(185,220,255,0.75); box-shadow: 0 0 0 1px rgba(170,215,255,0.25), 0 0 30px -4px rgba(120,180,255,0.6), inset 0 18px 26px -20px rgba(200,230,255,0.5); }
+      ${LIGHT} #home-content .hm-card, ${LIGHT} .nt { border-color: rgba(90,140,210,0.45); box-shadow: 0 0 18px -6px rgba(90,150,230,0.45), inset 0 16px 22px -18px rgba(120,170,235,0.35); }
+      ${H} #home-content .hm-card { background-image: url("${FROST[0]}"), url("${FROST[1]}"), radial-gradient(160px 90px at 0 100%, rgba(190,225,255,0.10), transparent 70%),
+          radial-gradient(160px 90px at 100% 0, rgba(190,225,255,0.08), transparent 70%), linear-gradient(180deg, color-mix(in srgb, #9fd0ff 7%, var(--surface0)), var(--surface0) 60px);
+        background-repeat: no-repeat; background-position: 0 100%, 100% 0; background-size: 96px 96px, 76px 76px, auto, auto, auto; }
+      ${LIGHT} #home-content .hm-card { background-image: url("${FROST_L[0]}"), url("${FROST_L[1]}"), radial-gradient(160px 90px at 0 100%, rgba(120,170,235,0.10), transparent 70%),
+          radial-gradient(160px 90px at 100% 0, rgba(120,170,235,0.08), transparent 70%), linear-gradient(180deg, color-mix(in srgb, #9fd0ff 12%, var(--surface0)), var(--surface0) 60px); }
       ${H} #home-content .hm-card::after { content: ''; position: absolute; left: 22px; right: 22px; top: 5px; height: 13px; pointer-events: none; z-index: 2;
         background: url("${STRING}") repeat-x 0 0 / 96px 13px; opacity: .9; }
       .xm-sleigh { position: fixed; left: 0; top: 0; width: 230px; height: 70px; pointer-events: none; z-index: 2147483000; color: #e9eefc; opacity: .92; }
