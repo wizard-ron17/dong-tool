@@ -1323,8 +1323,8 @@
   const inOdds = (o, lane) => { const r = oddsRange(lane); return !r || (o >= r[0] && o <= r[1]) || (r[0] < 0 && o < 0 && o >= r[0]); };
   // the short lists (lists.mjs): [label, subtitle]; the stake beside each listed play is the server's
   const LIST_L = { grind10: ['Grind 10%+', "Ron's books, staked"], fun10: ['Fun 10%+', 'longshots, ¼u each'] };
-  const LIST_TIP = { grind10: "Grind plays at your books whose edge clears 10% on both our fair and the market's, at a price that has been up 30+ minutes. A play joins the day's list the first time it clears and stays on it: about 12 a day, at most 15, one per player and two per game. Staked 1/8 Kelly on that edge, 3u at most (1u = 1% of bankroll), set when it joined.",
-    fun10: "Fun plays at your books picked the same way: about 5 a day, at most 5. A quarter unit each: they hit about 1 in 10, so cold runs are normal." };
+  const LIST_TIP = { grind10: "Grind plays at " + (LOCAL ? "your" : "Ron's") + " books (any you've turned off are hidden) whose edge clears 10% on both our fair and the market's, at a price that has been up 30+ minutes. A play joins the day's list the first time it clears and stays on it: about 12 a day, at most 15, one per player and two per game. Staked 1/8 Kelly on that edge, 3u at most (1u = 1% of bankroll), set when it joined.",
+    fun10: "Fun plays at " + (LOCAL ? "your" : "Ron's") + " books (any you've turned off are hidden), picked the same way: about 5 a day, at most 5. A quarter unit each: they hit about 1 in 10, so cold runs are normal." };
   const etDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const lsChip = (r) => LIST_L[F.lane] && r.list ? `<span class="rp-stake" title="${F.lane === 'grind10' ? '1/8 Kelly on the agreed edge, 3u at most' : 'Flat ¼ unit'}, set when it joined at ${bookName(r.list.at.b)} ${r.list.at.o > 0 ? '+' : ''}${r.list.at.o} · agreed edge now ${pctS(r.list.ag, 1)}">${r.list.stake.toFixed(r.list.stake < 1 ? 2 : 1)}u</span>` : '';
   const F = (() => { const d = { lo: { grind: { odds: ODDS_DEF.grind }, fun: { odds: ODDS_DEF.fun } }, lane: 'grind', bet: 'single', legs: 3, games: 'diff', boost: 0, rep: 3, hide: [], psk: 'ev', psd: -1, pg: 0, depth: 3, lqmin: 3, lqmax: 0, held: 'all', sport: 'all', when: 'today', books: null, open: false, q: '', view: innerWidth < 700 ? 'cards' : 'table', sk: 'ev', sd: -1 };
@@ -1478,8 +1478,10 @@
   const SIZED = new Set(['novig', 'kalshi', 'prophetx', '4cx', 'betopenly', 'cdna']);
   const liqOk = (x) => !SIZED.has(x.b) || x.x == null || ((x.x >= (F.lqmin || 0)) && (!F.lqmax || x.x <= F.lqmax));
   const liqS = (v) => v == null ? '' : v < 1 ? '$' + v.toFixed(2) : '$' + Math.round(v);
+  const listOff = new Set();   // listed plays hidden because their book is off in your books
   function compute(noList) {
     const mine = new Set(F.books || defaultBooks()), best = new Map();
+    if (!noList) listOff.clear();
     for (const r of D.rows) {
       if (F.sport !== 'all' && r.sp !== F.sport) continue;
       if (!inWindow(r.g.start)) continue;
@@ -1492,6 +1494,9 @@
       // out), so the board's own book and odds filters don't reshape them; the pick is the listed book's price
       const LM = !noList && LIST_L[F.lane];
       if (LM && r.list?.l !== F.lane) continue;
+      // 12/24: a listed play at a book you've turned off is hidden (a user's books "didn't save": the lists showed his
+      // off books). The list itself is unchanged; the line under the board counts what your books leave out.
+      if (LM && F.books && !mine.has(r.list.b)) { listOff.add(`${r.g.id}|${r.vk}|${r.n}|${r.side}|${r.L ?? ''}`); continue; }
       const at = LM ? r.px.filter(x => x.b === r.list.b) : at0(lane);
       if (!at.length) continue;
       const top = at[0];                                         // px comes longest first
@@ -1694,7 +1699,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     // every filter but the lane, so each lane tile counts what tapping it shows (11/11: Fun said 7 over 3 rows; the
     // others were under the depth or already bet)
     const q = F.q.trim().toLowerCase();
-    // a list (Grind 10%+ / Fun 10%+) is fixed by the server: only the search and the held filter narrow it, here and in its count
+    // a list (Grind 10%+ / Fun 10%+) is fixed by the server: only your books, the search and the held filter narrow it, here and in its count
     const qOk = (r) => !q || r.n.toLowerCase().includes(q) || (r.t || '').toLowerCase() === q || [r.g.aa, r.g.ha].some(t => (t || '').toLowerCase() === q) || (LBL[r.sp][r.fam] || '').toLowerCase().includes(q);
     const heldOk = (r) => F.held === 'all' || !r.held || (F.held === 'nobet' && r.held.k !== 'bet');
     const base = all.filter(r => LIST_L[F.lane] ? qOk(r) && heldOk(r) : (!F.out || r.outlier) && r.nf >= F.depth && heldOk(r)
@@ -1703,7 +1708,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const nb = !LIST_L[F.lane] ? base : compute(true).filter(r => (!F.out || r.outlier) && r.nf >= F.depth && heldOk(r)
       && (!F.stl || F.stl === 'all' || !stlOf(r).length || (F.stl === 'long' && !(r.top?.o >= 300))) && qOk(r));
     const n = { grind: nb.filter(r => r.lane === 'grind').length, fun: nb.filter(r => r.lane === 'fun').length };
-    for (const l of Object.keys(LIST_L)) n[l] = D.rows.filter(r => r.list?.l === l && (F.sport === 'all' || r.sp === F.sport) && inWindow(r.g.start) && qOk(r) && heldOk(r)).length;
+    for (const l of Object.keys(LIST_L)) n[l] = D.rows.filter(r => r.list?.l === l && (!F.books || F.books.includes(r.list.b)) && (F.sport === 'all' || r.sp === F.sport) && inWindow(r.g.start) && qOk(r) && heldOk(r)).length;
     let rows = base.filter(r => F.lane === 'all' || LIST_L[F.lane] || r.lane === F.lane);
     const k = SORT[F.sk] || SORT.ev;
     rows.sort((a, b) => { const x = k(a), y = k(b); return x < y ? -F.sd : x > y ? F.sd : b.ev - a.ev; });
@@ -1776,8 +1781,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const kinds = `<div class="view-switch rpp-kind" role="group" aria-label="Straights or parlays">${[['single', 'Straights'], ['parlay', 'Parlays']].map(([v, l]) =>
       `<button class="view-btn${F.bet === v ? ' active' : ''}" onclick="setF('bet','${v}')">${l}</button>`).join('')}</div>`;
     if (F.bet === 'parlay') { el.innerHTML = kinds + lanes + controls + parlaysHtml(rows); return; }
-    const meta = `<div class="result-meta"><b>${rows.length} picks</b> · EV over 3% against our fair and ${F.depth}+ books' · ${LIST_L[F.lane] ? `${(() => { const t = etDay(new Date().toISOString()), c = D.lists?.[F.lane]?.[t] || 0; return `${c} listed today, ${rows.filter(r => etDay(r.g.start) === t).length} still up`; })()} · edge 10%+ on both fairs, up 30m+` : F.lane === 'all' ? `Grind ${oddsLbl('grind')}, Fun ${oddsLbl('fun')}` : oddsLbl(F.lane)} · ${LIST_L[F.lane] ? 'your books' : F.books ? `your ${F.books.length} book${F.books.length > 1 ? 's' : ''}` : 'every book'}${Object.keys(LBL.sp).filter(modelOld).map(sp => ` · ${LBL.sp[sp]} model ${ageS(modelMin(sp))} old`).join('')}</div>` + uiView('setF', F.view);
-    if (!rows.length) { el.innerHTML = kinds + lanes + controls + meta + `<div class="empty">${LIST_L[F.lane] ? `Nothing on ${LIST_L[F.lane][0]} right now: a play joins once its edge clears 10% on both fairs at a price up 30 minutes at one of your books.` : `Nothing clears both fairs ${F.lane === 'all' ? '' : 'in this lane '}right now${F.books ? ' at your books' : ''}.`}</div>`; return; }
+    const meta = `<div class="result-meta"><b>${rows.length} picks</b> · EV over 3% against our fair and ${F.depth}+ books' · ${LIST_L[F.lane] ? `${(() => { const t = etDay(new Date().toISOString()), c = D.lists?.[F.lane]?.[t] || 0; return `${c} listed today, ${rows.filter(r => etDay(r.g.start) === t).length} still up`; })()}${listOff.size ? ` · ${listOff.size} at books you've turned off` : ''} · edge 10%+ on both fairs, up 30m+` : F.lane === 'all' ? `Grind ${oddsLbl('grind')}, Fun ${oddsLbl('fun')}` : oddsLbl(F.lane)} · ${LIST_L[F.lane] ? (LOCAL ? 'your books' : (F.books ? "Ron's books that are also yours" : "Ron's books")) : F.books ? `your ${F.books.length} book${F.books.length > 1 ? 's' : ''}` : 'every book'}${Object.keys(LBL.sp).filter(modelOld).map(sp => ` · ${LBL.sp[sp]} model ${ageS(modelMin(sp))} old`).join('')}</div>` + uiView('setF', F.view);
+    if (!rows.length) { el.innerHTML = kinds + lanes + controls + meta + `<div class="empty">${LIST_L[F.lane] ? `Nothing on ${LIST_L[F.lane][0]} right now: a play joins once its edge clears 10% on both fairs at a price up 30 minutes at one of ${LOCAL ? 'your' : "Ron's"} books${!LOCAL && listOff.size ? `; ${listOff.size} listed today ${listOff.size > 1 ? 'are' : 'is'} at books you've turned off` : ''}.` : `Nothing clears both fairs ${F.lane === 'all' ? '' : 'in this lane '}right now${F.books ? ' at your books' : ''}.`}</div>`; return; }
     const th = (key, label, tip, cls = 'num') => `<th class="${cls}" onclick="sortBy('${key}')" style="cursor:pointer" title="${esc(tip)}">${label}${F.sk === key ? (F.sd < 0 ? ' ▾' : ' ▴') : ''}</th>`;
     let body;
     if (F.view === 'table') {
