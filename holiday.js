@@ -15,11 +15,17 @@
 //              a corn shock and pumpkins on the left; a turkey in a pilgrim hat by a split-rail fence on the right; rolling
 //              hills and a fence line across the middle; amber accent on plum-brown cards; a turkey for each tool's logo;
 //              a flurry of leaves drifts down once per visit
+//   christmas  12/24-12/26 (Ron 12/24, from his mockup): a snowy night behind the page, a lit Christmas tree with a star,
+//              ornaments and lights over a pile of presents on the left; a log cabin with lights on the eaves, a wreath and lit
+//              windows, and a snowman in a top hat and scarf on the right; snowy hills, pines and far houses across the middle;
+//              snow falling behind the cards the whole visit; navy cards with a green accent, a snow cap and a string of lights
+//              on each home card; every tool's own logo wears a Santa hat; Santa's sleigh crosses the top once per visit
 (function () {
   if (window.RonHoliday) return;
   const HOLIDAYS = [
     { key: 'halloween', date: '10-31' },
     { key: 'neon', date: '11-19', year: 2026 },
+    { key: 'christmas', date: '12-25' },
     // the fourth Thursday of November
     { key: 'thanksgiving', date: (y) => { const dow = new Date(Date.UTC(y, 10, 1)).getUTCDay(); return `11-${1 + (4 - dow + 7) % 7 + 21}`; } },
   ];
@@ -474,6 +480,193 @@
       setTimeout(() => box.remove(), last + 200);
     };
     const go = () => { deco(); setTimeout(leaves, 500); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    window.addEventListener('load', deco);
+  }
+  if (on.key === 'christmas') {
+    const H = 'html[data-holiday="christmas"]', DARK = `${H}:not([data-theme="light"])`, LIGHT = `${H}[data-theme="light"]`;
+    const BULB = ['#ff4d5e', '#ffd25e', '#3fd17a', '#5ab4ff', '#ff9a3c'];
+    // a Santa hat, worn by each tool's own logo (the logo stays: Ron's mockup has the football in the hat)
+    const HAT = '<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M8 40Q12 10 36 5Q54 2 60 22Q50 14 42 16Q49 26 50 40Z" fill="#d6262f"/>'
+      + '<path d="M36 5Q46 4 52 10Q44 8 38 12Z" fill="#ff5a63" opacity=".55"/><circle cx="58" cy="26" r="6.5" fill="#fff"/>'
+      + '<rect x="3" y="37" width="52" height="12" rx="6" fill="#fff"/><path d="M8 43h42" stroke="#dfe6f0" stroke-width="2" stroke-linecap="round"/></svg>';
+    const snowflake = (x, y, r, o = 0.8) => `<g transform="translate(${x} ${y})" stroke="var(--xm-flake)" stroke-width="${Math.max(1.2, r / 9)}" stroke-linecap="round" opacity="${o}" fill="none">`
+      + [0, 60, 120].map(a => `<g transform="rotate(${a})"><path d="M0 ${-r}V${r}"/><path d="M${-r * 0.28} ${-r * 0.72}L0 ${-r * 0.5}L${r * 0.28} ${-r * 0.72}M${-r * 0.28} ${r * 0.72}L0 ${r * 0.5}L${r * 0.28} ${r * 0.72}"/></g>`).join('') + '</g>';
+    // a string of lights along a sagging wire: points [[x, y], ...], a bulb every `step`
+    const lights = (pts, step = 26, tw = true) => {
+      let wire = `M${pts[0][0]} ${pts[0][1]}`, bulbs = '', k = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], mx = (x0 + x1) / 2, my = Math.max(y0, y1) + 14;
+        wire += `Q${mx} ${my} ${x1} ${y1}`;
+        const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
+        for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * mx + t * t * x1, y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * my + t * t * y1;
+          const c = BULB[k % BULB.length];
+          bulbs += `<g class="${tw ? 'xm-tw xm-tw' + (k % 3) : ''}"><circle cx="${x.toFixed(1)}" cy="${(y + 6).toFixed(1)}" r="7" fill="${c}" opacity=".28"/><ellipse cx="${x.toFixed(1)}" cy="${(y + 6).toFixed(1)}" rx="3" ry="4.2" fill="${c}"/></g>`
+            + `<rect x="${(x - 1.8).toFixed(1)}" y="${(y + 0.5).toFixed(1)}" width="3.6" height="2.6" fill="#3a4250"/>`; k++; }
+      }
+      return `<path d="${wire}" stroke="#1d2a22" stroke-width="1.6" fill="none"/>${bulbs}`;
+    };
+    // a wrapped present: x, y its top-left, w x h, box and ribbon colours
+    const gift = (x, y, w, h, box, rib) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${box}"/><rect x="${x - 3}" y="${y - 7}" width="${w + 6}" height="10" rx="2" fill="${box}"/>`
+      + `<rect x="${x - 3}" y="${y - 7}" width="${w + 6}" height="10" rx="2" fill="#000" opacity=".12"/><rect x="${x + w / 2 - 4}" y="${y - 7}" width="8" height="${h + 7}" fill="${rib}"/>`
+      + `<path d="M${x + w / 2} ${y - 7}q-14-14-18-2q4 6 18 2zM${x + w / 2} ${y - 7}q14-14 18-2q-4 6-18 2z" fill="${rib}"/></g>`;
+    // the left edge: a Christmas tree with a lit star, ornaments and strings of lights, presents under it, snow on the ground
+    const TREE = (() => {
+      const cx = 112, tiers = [[300, 400, 60], [360, 490, 88], [440, 590, 114], [530, 700, 140], [630, 800, 162]];   // [top, bottom, half-width]
+      let g = '';
+      for (const [t, b, w] of tiers) {
+        let scal = ''; const n = Math.round(w / 22);
+        for (let i = 0; i < n; i++) { const x0 = cx - w + (2 * w * i) / n, x1 = cx - w + (2 * w * (i + 1)) / n; scal += `Q${((x0 + x1) / 2).toFixed(1)} ${b + 16} ${x1.toFixed(1)} ${b}`; }
+        g += `<path d="M${cx} ${t}L${cx - w} ${b}${scal}Z" fill="var(--xm-tree)"/><path d="M${cx} ${t}L${cx - w} ${b}${scal.split('Q').slice(0, Math.ceil(n / 2) + 1).join('Q')}L${cx} ${b}Z" fill="var(--xm-tree-lit)" opacity=".55"/>`;
+        // snow along the tier's lower edge
+        g += `<path d="M${cx - w + 6} ${b - 2}Q${cx - w * 0.5} ${b + 6} ${cx} ${b - 3}T${cx + w - 6} ${b - 2}" stroke="var(--xm-snow)" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/>`;
+      }
+      // garlands of lights across each tier, then ornaments
+      const garl = tiers.map(([t, b, w]) => lights([[cx - w * 0.82, b - 22], [cx + w * 0.82, b - 46]], 24)).join('');
+      let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const OC = ['#d6262f', '#ffd25e', '#5ab4ff', '#e7e9ef', '#b23bd6'];
+      let orn = '';
+      for (const [t, b, w] of tiers) for (let i = 0; i < 4; i++) { const yy = t + (b - t) * (0.45 + rnd() * 0.45), half = w * (yy - t) / (b - t) * 0.78, x = cx - half + rnd() * half * 2, c = OC[Math.floor(rnd() * OC.length)], r = 7 + rnd() * 4;
+        orn += `<circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}"/><circle cx="${(x - r * 0.35).toFixed(1)}" cy="${(yy - r * 0.35).toFixed(1)}" r="${(r * 0.3).toFixed(1)}" fill="#fff" opacity=".55"/>`; }
+      const star = `<g transform="translate(${cx} 292)"><circle r="58" fill="url(#xm-glow)"/><path d="M0 -30L8.8 -9.3L31 -9.3L13 4.2L19.4 26L0 13L-19.4 26L-13 4.2L-31 -9.3L-8.8 -9.3Z" fill="#ffd25e" stroke="#fff3c4" stroke-width="2" stroke-linejoin="round"/></g>`;
+      return `<rect x="${cx - 16}" y="790" width="32" height="50" fill="#5a3a24"/>${g}${garl}${orn}${star}`;
+    })();
+    const LEFT = `<svg class="hol-side hol-left" viewBox="0 0 420 900" preserveAspectRatio="xMinYMax meet" aria-hidden="true">
+      <defs><radialGradient id="xm-glow"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".75"/><stop offset=".4" stop-color="#ffd25e" stop-opacity=".25"/><stop offset="1" stop-color="#ffd25e" stop-opacity="0"/></radialGradient></defs>
+      ${snowflake(60, 120, 22)}${snowflake(330, 200, 16, .6)}${snowflake(40, 420, 12, .5)}${snowflake(372, 470, 10, .5)}
+      ${TREE}
+      <path fill="var(--xm-snow)" d="M0 905V828Q120 806 250 822T420 834V905Z"/>
+      ${gift(40, 806, 50, 38, '#c8202c', '#ffd25e')}${gift(150, 796, 60, 48, '#1f8a4c', '#e7e9ef')}${gift(100, 826, 44, 28, '#2f6fd6', '#ff4d5e')}${gift(232, 820, 40, 30, '#ffd25e', '#c8202c')}${gift(8, 836, 32, 22, '#b23bd6', '#ffd25e')}
+      <path fill="var(--xm-snow)" d="M0 905V862Q140 848 300 860T420 866V905Z"/>
+    </svg>`;
+    // the right edge: a snowy log cabin with lit windows, a wreath and lights on the eaves; a snowman in front
+    const RIGHT = `<svg class="hol-side hol-right" viewBox="0 0 420 900" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+      ${snowflake(330, 90, 26)}${snowflake(120, 160, 14, .6)}${snowflake(380, 330, 12, .5)}${snowflake(70, 380, 10, .45)}
+      <g>
+        <rect x="350" y="500" width="30" height="80" fill="#6b4a3a"/><rect x="344" y="494" width="42" height="12" rx="3" fill="var(--xm-snow)"/>
+        <path d="M150 640L285 520L420 640V760H150Z" fill="#5a3a24"/>
+        <g stroke="#3e2616" stroke-width="3" opacity=".8"><path d="M150 662H420M150 684H420M150 706H420M150 728H420M150 750H420"/></g>
+        <path d="M128 648L285 508L440 648L426 658L285 534L142 658Z" fill="#2a1a14"/>
+        <path d="M124 650Q160 616 200 590L285 512L372 590Q410 618 444 650Q420 642 400 652Q380 636 358 646Q336 632 318 644Q298 630 278 642Q256 628 236 642Q214 630 194 644Q170 632 150 648Q136 640 124 650Z" fill="var(--xm-snow)"/>
+        ${lights([[146, 660], [214, 660], [285, 660], [356, 660], [424, 660]], 20)}
+        <g fill="#ffcf6a"><rect x="176" y="686" width="44" height="40" rx="2"/><rect x="352" y="686" width="44" height="40" rx="2"/></g>
+        <g stroke="#5a3a24" stroke-width="4"><path d="M198 686V726M176 706H220M374 686V726M352 706H396"/></g>
+        <g fill="#ffe9a8" opacity=".35"><rect x="170" y="680" width="56" height="52" rx="4"/><rect x="346" y="680" width="56" height="52" rx="4"/></g>
+        <rect x="260" y="680" width="50" height="80" rx="3" fill="#3e2616"/>
+        <circle cx="285" cy="706" r="15" fill="none" stroke="#1f8a4c" stroke-width="8"/><circle cx="279" cy="696" r="2.6" fill="#d6262f"/><circle cx="294" cy="701" r="2.6" fill="#d6262f"/><circle cx="283" cy="719" r="2.6" fill="#d6262f"/>
+        <path d="M278 720l7 7 7-7" fill="#d6262f"/>
+      </g>
+      <path fill="var(--xm-snow)" d="M0 905V864Q90 846 170 800Q250 758 420 756V905Z"/>
+      <g transform="translate(228 0)">
+        <g fill="var(--xm-snowman)" stroke="var(--xm-shade)" stroke-width="2"><circle cx="120" cy="806" r="62"/><circle cx="120" cy="722" r="46"/><circle cx="120" cy="652" r="34"/></g>
+        <path d="M120 806m-62 0a62 62 0 0 0 124 0" fill="#000" opacity=".06"/>
+        <g fill="#1b1d24"><circle cx="108" cy="644" r="4"/><circle cx="132" cy="644" r="4"/>
+          <circle cx="104" cy="664" r="2.4"/><circle cx="111" cy="669" r="2.4"/><circle cx="119" cy="671" r="2.4"/><circle cx="127" cy="669" r="2.4"/><circle cx="134" cy="664" r="2.4"/>
+          <circle cx="120" cy="708" r="4.5"/><circle cx="120" cy="728" r="4.5"/><circle cx="120" cy="790" r="5"/></g>
+        <path d="M120 652L94 660L120 658Z" fill="#ff8a2a"/>
+        <ellipse cx="120" cy="620" rx="44" ry="8" fill="#15161c"/><rect x="94" y="568" width="52" height="54" rx="4" fill="#15161c"/><rect x="94" y="606" width="52" height="10" fill="#c8202c"/>
+        <g transform="translate(140 606)"><path d="M0 0q8-10 14-2q-8 6-14 2z" fill="#1f8a4c"/><path d="M0 0q-2-12 8-14q0 10-8 14z" fill="#1f8a4c"/><circle cx="-2" cy="2" r="3" fill="#d6262f"/><circle cx="3" cy="4" r="3" fill="#d6262f"/></g>
+        <path d="M82 690Q120 706 158 690L160 702Q120 718 80 702Z" fill="#d6262f"/><path d="M138 700L150 752L134 754L128 704Z" fill="#c8202c"/>
+        <g stroke="#e7e9ef" stroke-width="3" opacity=".7"><path d="M142 712L146 730M136 708L140 726"/></g>
+        <g stroke="#5a3a24" stroke-width="5" stroke-linecap="round" fill="none"><path d="M76 718L30 690M48 702L38 682M164 718L208 692M190 703L200 684"/></g>
+      </g>
+      <path fill="var(--xm-snow)" d="M0 905V868Q200 852 420 862V905Z"/>
+    </svg>`;
+    // the middle, full width behind the sides: snowy hills, a line of pines and a few far houses with lit windows
+    const MID = (() => {
+      let pines = ''; for (let x = 10, k = 0; x < 1600; x += 22 + (k * 13) % 26, k++) { const h = 34 + (k * 29) % 40, y = 132 + Math.sin(x / 210) * 8; pines += `<path d="M${x} ${y - h}L${x - h * 0.32} ${y}H${x + h * 0.32}Z"/>`; }
+      let homes = ''; for (const [x, y] of [[180, 150], [560, 160], [980, 146], [1380, 156]]) homes += `<g><rect x="${x}" y="${y}" width="44" height="26" fill="var(--xm-far)"/><path d="M${x - 6} ${y}L${x + 22} ${y - 18}L${x + 50} ${y}Z" fill="var(--xm-snow)" opacity=".8"/><rect x="${x + 8}" y="${y + 8}" width="8" height="8" fill="#ffcf6a"/><rect x="${x + 28}" y="${y + 8}" width="8" height="8" fill="#ffcf6a"/></g>`;
+      return `<svg class="xm-mid" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path fill="var(--xm-far)" d="M0 300V140Q220 110 460 132T920 124T1340 134T1600 122V300Z"/>
+        <g fill="var(--xm-pine)">${pines}</g>${homes}
+        <path fill="var(--xm-near)" d="M0 300V196Q260 172 540 192T1080 186T1600 194V300Z"/>
+        <path fill="var(--xm-snow)" d="M0 300V222Q300 208 640 220T1240 214T1600 222V300Z"/>
+      </svg>`;
+    })();
+    // snow caps on the home cards, a string of lights under them (an SVG tile, repeated)
+    const enc = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
+    const CAP = enc('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 20" preserveAspectRatio="none"><path d="M0 15V6Q10 0 20 4Q30 1 40 4Q50 0 60 3Q70 0 80 4Q90 1 100 3Q110 0 120 6V15Q114 16 110 15Q107 20 103 15Q88 17 72 15Q69 20 66 15Q50 17 36 15Q33 20 29 15Q14 17 0 15Z" fill="#f4f8ff"/><path d="M0 13Q30 16 60 13T120 13" stroke="#c9d8f2" stroke-width="2" fill="none" opacity=".8"/><path d="M0 6Q10 0 20 4Q30 1 40 4Q50 0 60 3Q70 0 80 4Q90 1 100 3Q110 0 120 6" stroke="#fff" stroke-width="1.6" fill="none"/></svg>');
+    const STRING = enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 16" preserveAspectRatio="none"><path d="M0 2Q15 8 30 2T60 2T90 2T120 2" stroke="#2b3a30" stroke-width="1.2" fill="none"/>`
+      + [[15, '#ff4d5e'], [45, '#ffd25e'], [75, '#3fd17a'], [105, '#5ab4ff']].map(([x, c]) => `<circle cx="${x}" cy="10" r="5.5" fill="${c}" opacity=".3"/><ellipse cx="${x}" cy="10" rx="2.6" ry="3.6" fill="${c}"/><rect x="${x - 1.6}" y="4.6" width="3.2" height="2.4" fill="#3a4250"/>`).join('') + '</svg>');
+    const css = `
+      ${DARK} { --accent: #3fd17a; --glow: rgba(63,209,122,0.09); --bg: #070d22; --surface0: #0b1430; --surface1: #101b3d; --surface2: #17244d;
+        --border: #22345f; --border2: #31497f; --card: #0a1330; --card2: #101a3a;
+        --xm-snow: #e6eefb; --xm-snowman: #f2f6fd; --xm-shade: #b9c8e4; --xm-flake: #cfe0ff; --xm-tree: #145a34; --xm-tree-lit: #2a8a4e; --xm-far: #1f2f5c; --xm-pine: #0f1c3d; --xm-near: #8fa4cc; }
+      ${LIGHT} { --accent: #13893f; --glow: rgba(19,137,63,0.07); --border: #c9d8f0; --border2: #a9c0e4;
+        --xm-snow: #ffffff; --xm-snowman: #ffffff; --xm-shade: #b5c7e6; --xm-flake: #8fb0e0; --xm-tree: #1a6b3c; --xm-tree-lit: #2f9a58; --xm-far: #c9d8f0; --xm-pine: #7f9cc8; --xm-near: #e3ecfa; }
+      ${DARK} body { background: radial-gradient(1100px 700px at 88% 0%, rgba(90,120,230,0.28), transparent 62%),
+          radial-gradient(900px 600px at 6% 100%, rgba(255,210,94,0.10), transparent 60%), linear-gradient(#0a1233, #16255a 60%, #22386e) fixed; }
+      ${LIGHT} body { background: linear-gradient(#dbe8ff, #f6f9ff) fixed; }
+      ${DARK} { background-color: #22386e; } ${LIGHT} { background-color: #f6f9ff; }
+      ${H} .hol-scene { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+      ${DARK} .hol-scene { background-image: radial-gradient(1.2px 1.2px at 8% 12%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 24% 28%, #fff 50%, transparent 51%),
+          radial-gradient(1.4px 1.4px at 43% 7%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 61% 20%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 77% 36%, #fff 50%, transparent 51%),
+          radial-gradient(1px 1px at 92% 10%, #fff 50%, transparent 51%), radial-gradient(1.1px 1.1px at 52% 40%, #fff 50%, transparent 51%); }
+      ${H} .hol-side { position: absolute; bottom: 0; height: 100vh; width: auto; max-width: 48vw; }
+      ${H} .xm-mid { position: absolute; left: 0; bottom: 0; width: 100%; height: 32vh; }
+      ${LIGHT} .xm-mid { opacity: .7; }
+      ${H} .hol-left { left: 0; } ${H} .hol-right { right: 0; }
+      ${LIGHT} .hol-side { opacity: .62; }
+      @media (max-width: 760px) { ${H} .hol-side { opacity: .4; } }
+      ${H} .wrap { position: relative; z-index: 1; }
+      ${H} .tb-brand h1 em { color: #3fd17a; } ${LIGHT} .tb-brand h1 em { color: #13893f; }
+      /* snowfall behind the cards: two layers of flakes drifting down, endless and cheap (no motion when asked for less) */
+      ${H} .xm-fall { position: absolute; inset: -20px 0 0 0; opacity: .75;
+        background-image: radial-gradient(2px 2px at 20px 30px, #fff 50%, transparent 52%), radial-gradient(1.6px 1.6px at 120px 140px, #fff 50%, transparent 52%), radial-gradient(2.4px 2.4px at 210px 60px, #fff 50%, transparent 52%),
+          radial-gradient(1.4px 1.4px at 70px 220px, #fff 50%, transparent 52%), radial-gradient(2px 2px at 260px 250px, #fff 50%, transparent 52%), radial-gradient(1.5px 1.5px at 160px 20px, #fff 50%, transparent 52%);
+        background-size: 300px 300px; animation: xm-fall 26s linear infinite; }
+      ${H} .xm-fall.b { background-size: 200px 200px; opacity: .45; animation-duration: 40s; filter: blur(.4px); }
+      ${LIGHT} .xm-fall { filter: drop-shadow(0 0 1px rgba(60,90,150,.55)); opacity: .9; }
+      @keyframes xm-fall { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: 40px 300px, -30px 300px, 20px 300px, -20px 300px, 30px 300px, -10px 300px; } }
+      ${H} .xm-fall.b { animation-name: xm-fall-b; }
+      @keyframes xm-fall-b { from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; } to { background-position: -20px 200px, 20px 200px, -10px 200px, 10px 200px, -20px 200px, 10px 200px; } }
+      .xm-tw { animation: xm-tw 2.4s ease-in-out infinite alternate; } .xm-tw1 { animation-delay: -.8s; } .xm-tw2 { animation-delay: -1.6s; }
+      @keyframes xm-tw { from { opacity: 1; } to { opacity: .45; } }
+      @media (prefers-reduced-motion: reduce) { ${H} .xm-fall, .xm-tw { animation: none; } }
+      /* each tool's logo wears a Santa hat; the picker's title gets one beside it */
+      ${H} .brand-home { position: relative; }
+      .xm-hat { position: absolute; width: 1.5em; left: -0.5em; top: -0.78em; transform: rotate(-22deg); pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+      .xm-hat svg, .hol-jack-title { display: block; width: 100%; height: auto; }
+      .hol-jack-title { display: inline-block; width: 0.95em; margin-left: 0.2em; vertical-align: 0.05em; }
+      /* the home cards: snow on top, a string of lights hung under it */
+      ${H} #home-content .hm-card { position: relative; }
+      ${H} #home-content .hm-card::before { content: ''; position: absolute; left: -3px; right: -3px; top: -11px; height: 20px; pointer-events: none; z-index: 2;
+        background: url("${CAP}") repeat-x 0 0 / 120px 20px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.25)); }
+      ${H} #home-content .hm-card::after { content: ''; position: absolute; left: 22px; right: 22px; top: 5px; height: 13px; pointer-events: none; z-index: 2;
+        background: url("${STRING}") repeat-x 0 0 / 96px 13px; opacity: .9; }
+      .xm-sleigh { position: fixed; left: 0; top: 0; width: 230px; height: 70px; pointer-events: none; z-index: 2147483000; color: #e9eefc; opacity: .92; }
+      ${LIGHT} .xm-sleigh { color: #24345e; }
+      .xm-sleigh svg { width: 100%; height: 100%; display: block; }`;
+    const style = document.createElement('style'); style.id = 'holiday-css'; style.textContent = css; document.head.appendChild(style);
+
+    const deco = () => {
+      if (document.body && !document.querySelector('.hol-scene')) document.body.insertAdjacentHTML('afterbegin', `<div class="hol-scene" aria-hidden="true"><div class="xm-fall b"></div>${MID}${LEFT}${RIGHT}<div class="xm-fall"></div></div>`);
+      for (const a of document.querySelectorAll('.brand-home')) if (!a.querySelector('.xm-hat')) a.insertAdjacentHTML('beforeend', `<span class="xm-hat">${HAT}</span>`);
+      const brand = document.querySelector('body > .wrap > .brand');
+      if (brand && !brand.querySelector('.hol-jack-title')) brand.insertAdjacentHTML('beforeend', HAT.replace('<svg ', '<svg class="hol-jack-title" '));
+    };
+    // Santa's sleigh and reindeer cross the top once a visit, the lead one's nose lit
+    const deer = (x) => `<g transform="translate(${x} 0)"><path d="M0 34Q2 24 14 24H34Q42 24 44 18L48 10L52 12L50 22Q54 24 52 30L44 32Q40 36 34 36H14Z"/>`
+      + `<path d="M6 36L0 50M12 36L14 50M30 36L24 50M36 36L42 50" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>`
+      + `<path d="M48 10L44 0M48 10L52 0M46 4L40 2M50 4L56 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></g>`;
+    const SLEIGH = `<svg viewBox="0 0 230 70" aria-hidden="true"><g fill="currentColor">${deer(118)}${deer(170)}
+      <path d="M10 30H70Q84 30 86 18L92 18Q92 40 74 44H24Q12 44 10 30Z"/><path d="M8 52H90Q98 52 100 44" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M22 44V52M74 44V52" stroke="currentColor" stroke-width="3"/>
+      <circle cx="40" cy="18" r="8"/><path d="M30 30Q30 20 40 22Q50 20 50 30Z"/><path d="M34 12L44 4L50 12Z"/><circle cx="51" cy="5" r="2.6"/>
+      <rect x="54" y="14" width="18" height="16" rx="3"/></g>
+      <path d="M86 26Q104 30 124 30M86 26Q130 26 176 30" stroke="currentColor" stroke-width="1.2" fill="none" opacity=".8"/>
+      <circle cx="223" cy="30" r="3.2" fill="#ff4d5e"><animate attributeName="opacity" values="1;.4;1" dur="1s" repeatCount="indefinite"/></circle></svg>`;
+    const sleigh = () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      try { if (!q && sessionStorage.getItem('holBats') === on.key) return; sessionStorage.setItem('holBats', on.key); } catch (e) {}
+      const h = document.createElement('div'); h.className = 'xm-sleigh'; h.innerHTML = SLEIGH; h.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(h);
+      const W = window.innerWidth, y = Math.min(120, window.innerHeight * 0.12), s = W < 600 ? 0.55 : 0.8;
+      const a = h.animate([0, 0.25, 0.5, 0.75, 1].map((t, k) => ({ transform: `translate(${-260 + t * (W + 300)}px, ${y + 40 - t * 50 + Math.sin(t * Math.PI * 3) * 10}px) scale(${s}) rotate(-5deg)`, opacity: k === 0 || k === 4 ? 0 : 0.92 })),
+        { duration: 8000, delay: 700, easing: 'linear', fill: 'both' });
+      a.onfinish = () => h.remove();
+    };
+    const go = () => { deco(); sleigh(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     window.addEventListener('load', deco);
   }
