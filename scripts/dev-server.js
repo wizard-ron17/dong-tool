@@ -34,9 +34,10 @@ http.createServer((req, res) => {
   const filePath = path.join(ROOT, urlPath);
 
   // Guard against path traversal, then serve the file if it really exists.
-  // a folder with its own index.html (/models/) is a page, as on Netlify
+  // a folder with its own index.html (/models/) is a page, as on Netlify. Inside an app too: /plays/tracker/
+  // is Ron's own tracker and bot on the odds branch (12/25: the /plays/ fallback hid it). ?pub keeps the public page.
   const dirIndex = path.join(filePath, 'index.html');
-  if (filePath.startsWith(ROOT) && urlPath !== '/' && !['/mlb/', '/nfl/', '/nhl/', '/nba/', '/soccer/', '/plays/'].some(p => urlPath.startsWith(p) || urlPath === p.slice(0, -1))
+  if (filePath.startsWith(ROOT) && urlPath !== '/' && !['/mlb/', '/nfl/', '/nhl/', '/nba/', '/soccer/', '/plays/'].some(p => urlPath === p || urlPath === p.slice(0, -1)) && !(urlPath.startsWith('/plays/') && /[?&]pub\b/.test(req.url))
       && fs.existsSync(dirIndex) && fs.statSync(filePath).isDirectory()) {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     fs.createReadStream(dirIndex).pipe(res);
