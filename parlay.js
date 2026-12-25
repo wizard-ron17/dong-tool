@@ -776,7 +776,8 @@
       </div>
       <div class="par-outs">
         <a class="par-copy par-gambly" href="${parEsc(parGamblyURL())}" target="_blank" rel="noopener" title="Opens Gambly with this slip typed in: press Enter there and it finds the best price, SGPs included"><img src="https://www.google.com/s2/favicons?domain=gambly.com&amp;sz=64" alt="" width="14" height="14" onerror="this.remove()">Shop on Gambly ↗</a>
-        <button class="par-copy" onclick="parCopyTracker(this)" title="Copies this slip as text for the odds-viewer tracker's Import">Copy for tracker</button>
+        ${window.RonBets ? `<button class="par-copy" onclick="RonBets.trackSlip()" title="Save this bet in your tracker (Ron's Plays → Tracker), in this browser only">Track</button>
+        <button class="par-copy" onclick="parCopyTracker(this)" title="Copies this slip as text">Copy slip</button>` : `<button class="par-copy" onclick="parCopyTracker(this)" title="Copies this slip as text for the odds-viewer tracker's Import">Copy for tracker</button>`}
       </div>`;
     parRenderEv();
     // on Ron's machine with the odds server (odds-live.js): fetch every book's price for new legs

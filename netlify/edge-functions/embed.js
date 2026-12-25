@@ -108,6 +108,8 @@ const PLAYS = { title: "Ron's Plays · Ron's Tools",
   desc: "Every player prop whose best book price beats both our fair and the market's, across NHL, NBA and NFL: the best options without the bad ones." };
 const PLAYS_RECORD = { title: "Ron's Plays Record · Ron's Tools",
   desc: "Every pick Ron's Plays has shown, graded: wins, units, ROI and how each price did against the close." };
+const PLAYS_TRACKER = { title: "Bet Tracker · Ron's Tools",
+  desc: "Log your bets from any pick or parlay: graded from the box score, with your price against the close. Saved in your browser, no account, export any time." };
 function metaFor(pathname) {
   const segs = (pathname || '/').split('/').filter(Boolean);
   if (segs[0] === 'mlb') return ROUTES[segs[1] || ''] || ROUTES['']; // /mlb, /mlb/picks, /mlb/due/results
@@ -116,7 +118,7 @@ function metaFor(pathname) {
   if (segs[0] === 'nba') return NBA_ROUTES[segs[1] || ''] || NBA_ROUTES['']; // /nba, /nba/threes …
   if (segs[0] === 'soccer') return SOCCER_ROUTES[segs[1] || ''] || SOCCER_ROUTES['']; // /soccer, /soccer/recap …
   if (segs[0] === 'models') return MODELS;
-  if (segs[0] === 'plays') return segs[1] === 'record' ? PLAYS_RECORD : PLAYS;
+  if (segs[0] === 'plays') return segs[1] === 'record' ? PLAYS_RECORD : segs[1] === 'tracker' ? PLAYS_TRACKER : PLAYS;
   return LANDING; // "/" and anything else -> the sport picker
 }
 

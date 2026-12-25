@@ -1247,17 +1247,18 @@
   </header>
 <script>
   // On Ron's Mac: the odds server, live, with his tracker and bot. Anywhere else (12/22, the public site): the Mac's snapshot
-  // on raw GitHub (local/publish.mjs), Picks and Record only. ?pub on the Mac shows the public page.
+  // on raw GitHub (local/publish.mjs), and a tracker that lives in the visitor's browser (mybets.js, 12/24). ?pub on the Mac shows the public page.
   window.RP_LOCAL = !/[?&]pub\b/.test(location.search) && /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|[\w-]+\.local)$/.test(location.hostname);
   RonChrome.mount({ sport: "plays", season: "today", credit: "Ron's Plays", source: RP_LOCAL ? "your odds build" : "Ron's odds snapshot",
     nav: [['picks', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>', 'Picks'],
           ['record', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20v-7M12 20V5.5M19 20v-10"/></svg>', 'Record'],
           ['tracker', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>', 'Tracker'],
-          ['bot', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5M9.5 13h.01M14.5 13h.01M9.5 16h5"/></svg>', 'Bot']].filter(([k]) => RP_LOCAL || (k !== 'tracker' && k !== 'bot')) });
+          ['bot', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5M9.5 13h.01M14.5 13h.01M9.5 16h5"/></svg>', 'Bot']].filter(([k]) => RP_LOCAL || k !== 'bot') });
 </script>
 
   <div id="panel-picks" class="panel visible"><div id="picks-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-record" class="panel"><div id="record-content"><div class="empty">Loading…</div></div></div>
+  <div id="panel-tracker" class="panel"><div id="tracker-content"></div></div>
 
   <footer class="site-foot"></footer>
 </div>
@@ -1327,26 +1328,57 @@
     fun10: "Fun plays at " + (LOCAL ? "your" : "Ron's") + " books (any you've turned off are hidden), picked the same way: about 5 a day, at most 5. A quarter unit each: they hit about 1 in 10, so cold runs are normal." };
   const etDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const lsChip = (r) => LIST_L[F.lane] && r.list ? `<span class="rp-stake" title="${F.lane === 'grind10' ? '1/8 Kelly on the agreed edge, 3u at most' : 'Flat ¼ unit'}, set when it joined at ${bookName(r.list.at.b)} ${r.list.at.o > 0 ? '+' : ''}${r.list.at.o} · agreed edge now ${pctS(r.list.ag, 1)}">${r.list.stake.toFixed(r.list.stake < 1 ? 2 : 1)}u</span>` : '';
+  // Filter links (12/24, a user's ask: his filters on every device): ?f= holds what differs from the defaults. It's in the
+  // address only after Copy link or on a page opened from one; from then on it follows every change, so a bookmark keeps up.
+  // LK: the fields a link carries, each with what it may hold (a link is anyone's text: nothing else gets in)
+  const oneOf = (...a) => (v) => a.includes(v), numIn = (lo, hi) => (v) => typeof v === 'number' && v >= lo && v <= hi;
+  const LK = { lane: oneOf('grind', 'fun', 'all', 'grind10', 'fun10'), bet: oneOf('single', 'parlay'), legs: numIn(2, 6), games: oneOf('diff', 'sgp', 'any'), boost: numIn(0, 5), rep: numIn(1, 99), depth: oneOf(3, 5, 10, 20), lqmin: numIn(0, 1e6), lqmax: numIn(0, 1e6),
+    held: oneOf('all', 'nobet', 'new'), sport: oneOf('all', 'nhl', 'nba', 'nfl'), when: oneOf('today', 'all', '1', '3', '6', '24', '48'), stl: oneOf('all', 'long', 'hide'), out: oneOf(0, 1),
+    books: (v) => Array.isArray(v) && v.length <= 60 && v.every(b => /^[a-z0-9_]{2,30}$/.test(b)),
+    lo: (v) => v && ['grind', 'fun'].every(l => !v[l] || (oneOf('tight', 'mid', 'fun', 'wide', 'any', 'custom')(v[l].odds) && ['omin', 'omax'].every(k => v[l][k] == null || /^[+−-]?\d{0,6}$/.test(v[l][k])))) };
+  let linkOn = false, FD = null;
+  function fromLink() {
+    const q = new URLSearchParams(location.search).get('f'); if (!q) return null;
+    try { const j = JSON.parse(q), o = {}; for (const k in LK) if (j[k] !== undefined && LK[k](j[k])) o[k] = j[k];
+      if (o.lo) o.lo = Object.fromEntries(['grind', 'fun'].filter(l => o.lo[l]).map(l => [l, Object.fromEntries(['odds', 'omin', 'omax'].filter(k => o.lo[l][k] != null).map(k => [k, o.lo[l][k]]))]));
+      linkOn = true; return o; } catch (e) { return null; }
+  }
+  function linkQ() {
+    if (!linkOn) return '';
+    const o = {}; for (const k in LK) if (F[k] != null && JSON.stringify(F[k]) !== JSON.stringify(FD[k]) && !(k === 'out' && !F.out) && !(k === 'stl' && F.stl === 'all')) o[k] = F[k];
+    return '?f=' + encodeURIComponent(JSON.stringify(o));
+  }
+  async function copyLink(btn) {
+    linkOn = true; save();
+    const u = location.origin + '/plays/' + linkQ(), t = btn.textContent; let ok = false;
+    try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {}
+    btn.textContent = ok ? 'Copied ✓' : 'It\'s in the address bar'; setTimeout(() => { btn.textContent = t; }, 2000);
+  }
   const F = (() => { const d = { lo: { grind: { odds: ODDS_DEF.grind }, fun: { odds: ODDS_DEF.fun } }, lane: 'grind', bet: 'single', legs: 3, games: 'diff', boost: 0, rep: 3, hide: [], psk: 'ev', psd: -1, pg: 0, depth: 3, lqmin: 3, lqmax: 0, held: 'all', sport: 'all', when: 'today', books: null, open: false, q: '', view: innerWidth < 700 ? 'cards' : 'table', sk: 'ev', sd: -1 };
+    FD = JSON.parse(JSON.stringify(d));
+    const L = fromLink(); if (L) return { ...d, ...L, lo: { grind: { ...d.lo.grind, ...L.lo?.grind }, fun: { ...d.lo.fun, ...L.lo?.fun } } };   // a link is the whole set: what it leaves out is the default
     try { const v = { ...d, ...JSON.parse(localStorage.getItem('rpF') || '{}'), q: '', open: false }; delete v.odds; delete v.omin; delete v.omax;
       v.lo = { grind: { ...d.lo.grind, ...(v.lo?.grind || {}) }, fun: { ...d.lo.fun, ...(v.lo?.fun || {}) } };
       if (v.lane === 'top10' || v.lane === 'fun3') v.lane = v.lane === 'top10' ? 'grind10' : 'fun10';   // the first lists (11/17) became the 10% lists
       return v; } catch (e) { return d; } })();
   // Core (11/10) retired 11/11: its rules were already the defaults (both fairs +EV), a setting (the odds range) or now
   // the server's (an exchange quote an hour+ old can't make a pick). Its Record lane went with it.
-  const save = () => { try { const { q, open, ...keep } = F; localStorage.setItem('rpF', JSON.stringify(keep)); } catch (e) {} };
+  const save = () => { try { const { q, open, ...keep } = F; localStorage.setItem('rpF', JSON.stringify(keep)); } catch (e) {}
+    if (linkOn && activeNav === 'picks') try { history.replaceState(null, '', location.pathname + linkQ()); } catch (e) {} };
 
   // ── Nav ──
-  let activeNav = location.pathname.replace(/\/+$/, '').endsWith('/record') ? 'record' : 'picks';
+  const navOf = () => (location.pathname.match(/\/(record|tracker)\/*$/) || [])[1] || 'picks';
+  const NAV_T = { picks: "Ron's Plays", record: "Record · Ron's Plays", tracker: "Tracker · Ron's Plays" };
+  let activeNav = navOf();
   function switchNav(nav) {
-    if (nav === 'tracker') { location.href = '/plays/tracker/'; return; }   // its own page (11/10)
+    if (nav === 'tracker' && LOCAL) { location.href = '/plays/tracker/'; return; }   // its own page (11/10)
     if (nav === 'bot') { location.href = '/plays/tracker/#bot'; return; }    // the tracker page's Bot panel (11/20)
-    activeNav = nav; RonChrome.show(nav, { title: nav === 'record' ? "Record · Ron's Plays" : "Ron's Plays" });
-    const p = nav === 'record' ? '/plays/record' : '/plays/';
-    if (location.pathname !== p) history.pushState(null, '', p);
+    activeNav = nav; RonChrome.show(nav, { title: NAV_T[nav] });
+    const p = nav === 'picks' ? '/plays/' : '/plays/' + nav;
+    if (location.pathname !== p) history.pushState(null, '', p + (nav === 'picks' ? linkQ() : ''));
     render();
   }
-  window.addEventListener('popstate', () => { activeNav = location.pathname.replace(/\/+$/, '').endsWith('/record') ? 'record' : 'picks'; RonChrome.show(activeNav); render(); });
+  window.addEventListener('popstate', () => { activeNav = navOf(); RonChrome.show(activeNav, { title: NAV_T[activeNav] }); render(); });
 
   // ── Data ──
   async function load() {
@@ -1355,7 +1387,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       // the public snapshot: picks only while it's fresh (the Mac sends one every 5 minutes) and only for games not started
-      if (d.pub) { if (!(Date.now() - d.at < 30 * 60e3)) throw new Error('stale'); d.rows = d.rows.filter(x => Date.parse(x.g.start) > Date.now()); }
+      if (d.pub) { if (!(Date.now() - d.at < 30 * 60e3)) throw new Error('stale'); d.rows = d.rows.filter(x => Date.parse(x.g.start) > Date.now()); window.RonBets?.held(d.rows); }
       D = d; loadErr = null;
       RonChrome.fresh(new Date(D.at).toISOString(), { starts: [...new Set(D.rows.map(x => x.g.start))] });
       const sb = document.getElementById('status-badge'); if (sb) { sb.textContent = 'Live'; sb.className = 'status-badge ready'; }
@@ -1739,6 +1771,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const booksOn = books.filter(bookOn).length;
     const fbody = [
       changed ? `<div class="rf-chg"><span><b>${changed} changed:</b> ${chg.map(esc).join(' · ')}</span><button onclick="setF('reset')">Reset all</button></div>` : '',
+      `<div class="rf-chg rf-lk"><span>Keep these filters: bookmark this link, or open it on another device.</span><button onclick="copyLink(this)">Copy link</button></div>`,
       sec('Picks', [
         row('Sport', seg('sport', [['all', 'All'], ...Object.keys(LBL.sp).map(s => [s, LBL.sp[s]])], F.sport), '', F.sport !== 'all'),
         ...(F.lane === 'all' || LIST_L[F.lane] ? [oddsRow('grind', 'Grind odds'), oddsRow('fun', 'Fun odds')] : [oddsRow(F.lane, 'Odds')]),
@@ -2028,8 +2061,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       ${`<div class="rp-hist-row"><button class="rp-hist" onclick="RonLive.history({ sp: '${r.sp}', g: ${esc(JSON.stringify(r.g.id))}, p: ${esc(JSON.stringify(r.pid))}, m: ${esc(JSON.stringify(r.mkt))}, side: '${r.side}', start: '${r.g.start}', n: ${esc(JSON.stringify(r.n))}, title: ${esc(JSON.stringify(`${r.n} · ${LBL[r.sp][r.fam] || r.fam}${r.yn ? '' : ' ' + r.L}`))} })" title="Every book's price on this line since it opened, with our fair, the market's and the blend">Line history</button></div>`}
       <div class="rp-books-t"><div class="rp-scroll"><table><thead><tr><th>Book</th><th class="num">Price</th><th class="num rp-lead">EV Blend</th><th class="num">EV Ron</th><th class="num">EV Mkt</th><th class="num">Limit</th></tr></thead>
         <tbody id="rp-rows">${pickRows()}</tbody></table></div>
-        <div class="rp-foot">${LOCAL ? 'Tap a book to track it there, or Bet ↗ to open the bet at that book.' : 'Bet ↗ opens the bet at that book.'} Exchange prices are shown after their fees.${r.px.some(x => x.old) ? ' Dimmed: exchange quotes over an hour old, never counted as the best price.' : ''}</div></div>${rungsHtml(r)}
-      ${!LOCAL ? `<div class="rp-track"><div class="rp-acts"><button onclick="pickParlay()" title="Add to the parlay slip">+ Parlay</button></div></div>` : `<div class="rp-track">
+        <div class="rp-foot">${LOCAL ? 'Tap a book to track it there, or Bet ↗ to open the bet at that book.' : 'Tap a book, then Track to log your bet, or Bet ↗ to open it at that book.'} Exchange prices are shown after their fees.${r.px.some(x => x.old) ? ' Dimmed: exchange quotes over an hour old, never counted as the best price.' : ''}</div></div>${rungsHtml(r)}
+      ${!LOCAL ? `<div class="rp-track"><div class="rp-acts"><button class="go" onclick="trackMine()" title="Save this bet in your tracker, in this browser only">Track at ${esc(bookName(cur.b))}</button><button onclick="pickParlay()" title="Add to the parlay slip">+ Parlay</button></div></div>` : `<div class="rp-track">
         <div class="rp-form">
           <label>Odds you got<input id="rp-odds" type="text" inputmode="numeric" value="${amStr((r.px.find(x => x.b === cur.b) || r.top).o)}"></label>
           <label>Stake<input id="rp-stake" type="text" inputmode="decimal" placeholder="$"></label>
@@ -2096,7 +2129,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   function pickAll() { if (!cur) return; cur.all = !cur.all; document.getElementById('rp-rows').innerHTML = pickRows(); }
   function pickBook(b) {
     const x = cur?.r.px.find(y => y.b === b) || cur?.r.pxR?.find(y => y.b === b); if (!x) return;
-    cur.b = b; document.getElementById('rp-odds').value = amStr(x.o);
+    cur.b = b; if (!LOCAL) { document.getElementById('rp-rows').innerHTML = pickRows(); document.querySelector('#rp-pick .rp-acts .go').textContent = `Track at ${bookName(b)}`; return; }
+    document.getElementById('rp-odds').value = amStr(x.o);
     document.getElementById('rp-rows').innerHTML = pickRows(); pickLabel();
   }
   function pickKind(k) { cur.kind = k; document.querySelectorAll('.rp-kind button').forEach(x => x.classList.toggle('on', x.dataset.k === k)); }
@@ -2105,6 +2139,11 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const r = cur?.r; if (!r) return;
     if (!PARLAY.legs.some(l => l.k === leg(r).k)) parToggleLeg(leg(r));
     RonModal.close('rp-pick');
+  }
+  // the public page: into the visitor's own tracker (mybets.js)
+  function trackMine() {
+    const { r, b } = cur || {}, x = r && (r.px.find(y => y.b === b) || r.pxR?.find(y => y.b === b)); if (!x) return;
+    window.RonBets?.trackPick(r, x, b === 'polymarket_us' ? 'Polymarket' : FULL[bookName(b)] || bookName(b), betText(r));
   }
   async function trackPick() {
     const { r, b, kind } = cur || {}; if (!r) return;
@@ -2743,9 +2782,13 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     save(); render();
   }
   function sortBy(k) { F.sd = F.sk === k ? -F.sd : (k === 'time' || k === 'player' ? 1 : -1); F.sk = k; save(); render(); }
-  function render() { activeNav === 'record' ? renderRecord() : renderPicks(); }
+  function render() { activeNav === 'record' ? renderRecord() : activeNav === 'tracker' ? window.RonBets?.panel(document.getElementById('tracker-content')) : renderPicks(); }
 
-  RonChrome.show(activeNav, { title: activeNav === 'record' ? "Record · Ron's Plays" : "Ron's Plays" });
+  RonChrome.show(activeNav, { title: NAV_T[activeNav] });
+  // mybets.js loads on its own time (chrome.js adds it): once it's in, draw its tab and tag the picks you've bet; again
+  // whenever a bet changes
+  const betsIn = () => { const tag = () => { if (D) { RonBets.held(D.rows); if (activeNav === 'picks') render(); } }; RonBets.onChange(tag); tag(); if (activeNav === 'tracker') render(); };
+  if (window.RonBets) betsIn(); else window.addEventListener('ronbets', betsIn, { once: true });
   RonLive.start('plays');            // the blend's graded weights, so the parlay slip's EV Blend matches the board's
   RonChrome.onTheme?.(() => { if (activeNav === 'record') render(); });   // logos and league marks have light and dark cuts
   load(); loadRecord();

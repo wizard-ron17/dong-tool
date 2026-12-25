@@ -312,6 +312,12 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   }
   const slipMkt = (legs) => { if (!Object.keys(S).length || !legs?.length) return null;
     let p = 1; for (const l of legs) { const v = legFairs(l); if (v?.fair == null) return null; p *= v.fair; } return p; };
+  // a leg's own market on the board (mybets.js): the ids its result and close come back under, and its fairs
+  function legRef(l) {
+    const a = legArgs(l), e = a && findE(a[0], a[4]); if (!e) return null;
+    const v = legFairs(l), w = view(...a);
+    return { g: e.g.id, p: e.p.id, m: a[1], side: a[3], start: e.g.start, f: v?.fair ?? null, b: v?.blend ?? null, w: w?.w ?? null };
+  }
   const legCells = (leg) => { const a = B && legArgs(leg); return a ? cells(...a) : B ? cells({ name: '' }, '', 0, 'yes') : ''; };
   const legCard = (leg) => { const a = B && legArgs(leg); return a ? card(...a) : ''; };
   const legEv = (leg) => { const a = B && legArgs(leg); return a ? ev(...a) : -Infinity; };
@@ -1051,7 +1057,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   }
 
   window.RonLive = { tab: setTab, history: (spec) => (local || !(spec.by || spec.at)) && loadHist().then(() => window.RonHistory?.open(spec)), historyBet: (bet) => local && loadHist().then(() => window.RonHistory?.openBet(bet)), start, th, cells, card, ev, keep, keepLeg, evM, evB, mktP, blendP, bestP, lineUp, mainLine, rung, ladder, head, evToggle, setEvOnly, setEvMode, paint, open, badLogo: (d) => badLogo.add(d),
-    legCells, betLink, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList,
+    legCells, legRef, betLink, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList,
     get on() { return !!B; }, get evOnly() { return !!B && evOnly; } };
   {
     // the public snapshot moves every 5 minutes: a look every 2.5 is enough (and each is GitHub's cached copy)

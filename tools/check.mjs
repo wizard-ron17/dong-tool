@@ -35,7 +35,7 @@ const rel = (p) => path.relative(ROOT, p);
 function staticChecks() {
   // scripts parse (node --check is syntax only: no imports run, no network)
   const js = [
-    ...['odds.js', 'sgp.js', 'welcome.js', 'analytics.js'].map(f => path.join(ROOT, f)),
+    ...fs.readdirSync(ROOT).filter(f => f.endsWith('.js')).map(f => path.join(ROOT, f)),
     ...fs.readdirSync(path.join(ROOT, 'scripts')).filter(f => /\.(m?js)$/.test(f)).map(f => path.join(ROOT, 'scripts', f)),
     ...fs.readdirSync(path.join(ROOT, 'netlify/edge-functions')).filter(f => f.endsWith('.js')).map(f => path.join(ROOT, 'netlify/edge-functions', f)),
   ].filter(f => fs.existsSync(f));
@@ -66,7 +66,7 @@ function staticChecks() {
     if (o.bulk != null && !(o.bulkIP > 0)) fail(w, 'a bulk arm needs bulkIP');
   });
   // <style> braces balance in every page
-  for (const f of ['index.html', '404.html', 'mlb/index.html', 'nfl/index.html', 'nhl/index.html', 'nba/index.html', 'soccer/index.html']) {
+  for (const f of ['index.html', '404.html', 'mlb/index.html', 'nfl/index.html', 'nhl/index.html', 'nba/index.html', 'soccer/index.html', 'plays/index.html']) {
     const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue;
     const html = fs.readFileSync(p, 'utf8');
     [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].forEach((m, k) => {
@@ -101,6 +101,7 @@ const ROUTES = [
   ['nhl', '/nhl/'], ['nhl', '/nhl/picks'], ['nhl', '/nhl/points'],
   ['nba', '/nba/'], ['nba', '/nba/threes'], ['nba', '/nba/points'], ['nba', '/nba/recap'], ['nba', '/nba/player/4065648'],
   ['soccer', '/soccer/'], ['soccer', '/soccer/schedule'], ['soccer', '/soccer/recap'], ['soccer', '/soccer/goals'], ['soccer', '/soccer/shots'], ['soccer', '/soccer/stats'],
+  ['plays', '/plays/?pub'], ['plays', '/plays/record?pub'], ['plays', '/plays/tracker?pub'],   // ?pub: the public page (12/24: Plays wasn't checked at all)
 ];
 const VIEWPORTS = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]];
 
@@ -133,7 +134,7 @@ async function browserChecks() {
           page.on('response', r => { if (r.status() >= 400) warn(where, `${r.status()} ${r.url().replace(`http://localhost:${port}`, '').slice(0, 140)}`); });
           try {
             await page.goto(`http://localhost:${port}${route}`, { waitUntil: 'load', timeout: 45000 });
-            await page.waitForTimeout(1500);           // data fetch + first render
+            await page.waitForTimeout(app === 'plays' ? 6000 : 1500);           // data fetch + first render
           } catch (e) { fail(where, 'did not load: ' + e.message.split('\n')[0]); await page.close(); continue; }
           errs.forEach(e => fail(where, 'page error: ' + e.slice(0, 200)));
           const r = await page.evaluate(() => {

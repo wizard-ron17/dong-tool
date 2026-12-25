@@ -25,6 +25,8 @@ try { const bg = new URLSearchParams(location.search).get('bg'); if (bg === 'off
 if (!document.querySelector('script[src^="/scene.js"]')) { const h = document.createElement('script'); h.src = '/scene.js'; h.defer = true; document.head.appendChild(h); }
 // brief.js: a board's small print as pills, a heading and one How it works sheet
 if (!document.querySelector('script[src^="/brief.js"]')) { const h = document.createElement('script'); h.src = '/brief.js'; h.defer = true; document.head.appendChild(h); }
+// mybets.js: a visitor's own bet tracker, kept in their browser (off on Ron's Mac, which has his)
+if (!document.querySelector('script[src^="/mybets.js"]')) { const h = document.createElement('script'); h.src = '/mybets.js'; h.defer = true; document.head.appendChild(h); }
 // home.js: the home cards' icon chips, elevation and glow, the same on every sport
 if (!document.querySelector('script[src^="/home.js"]')) { const h = document.createElement('script'); h.src = '/home.js'; h.defer = true; document.head.appendChild(h); }
 (function () {
