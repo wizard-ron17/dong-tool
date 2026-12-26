@@ -755,12 +755,21 @@
   /** A kickoff's date on the feed's clock (US Eastern), yyyy-mm-dd. */
   const etDay = (iso) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   const todayET = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  // Who has an ESPN headshot (about half the league): the rest get initials without a known-404 request.
+  // Photos: UEFA's, which cover most of Europe in one style, then ESPN's (all of MLS), then the Premier League's own
+  // (soccer/faces.json, scripts/soccer-faces.mjs). HS: who ESPN has one for; the rest get initials without a known-404 request.
+  let FACES = { u: {}, p: {} };
+  dataFetch('faces.json').then(r => r.ok ? r.json() : null).then(j => { if (j?.u) { FACES = j; if (D && D !== 'error') renderPanel(activeNav); } }).catch(() => {});
+  function faceUrl(pid, hs) {
+    const u = FACES.u[pid]; if (u) { const [c, y, id] = u.split('/'); return `https://img.uefa.com/imgml/TP/players/${c}/${y}/324x324/${id}.jpg`; }
+    if (hs ?? HS.get(String(pid))) return `https://a.espncdn.com/i/headshots/soccer/players/full/${esc(pid)}.png`;
+    return FACES.p[pid] ? `https://resources.premierleague.com/premierleague25/photos/players/110x140/${FACES.p[pid]}.png` : null;
+  }
   let HS = new Map();
   function faceHtml(pid, name, hs, cls) {
     const ini = (name || '').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-    if (!pid || !(hs ?? HS.get(String(pid)))) return `<div class="rc-photo rc-noface ${cls || ''}">${esc(ini)}</div>`;
-    return `<img class="rc-photo ${cls || ''}" src="https://a.espncdn.com/i/headshots/soccer/players/full/${esc(pid)}.png" alt="" loading="lazy"
+    const src = pid && faceUrl(pid, hs);
+    if (!src) return `<div class="rc-photo rc-noface ${cls || ''}">${esc(ini)}</div>`;
+    return `<img class="rc-photo ${cls || ''}" src="${src}" alt="" loading="lazy"
       onerror="this.outerHTML='&lt;div class=\\'rc-photo rc-noface ${cls || ''}\\'&gt;${esc(ini)}&lt;/div&gt;'">`;
   }
   const shortName = (n) => { const w = (n || '').split(' '); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(' ')}` : n; };
@@ -1271,7 +1280,7 @@
   }
   const xiTag = (r) => r.xi ? `<span class="pb-flag gl-xi${r.xi === 'XI' ? '' : ' bench'}">${r.xi === 'XI' ? 'XI' : 'BENCH'}</span>` : '';
   const shareGoal = (r) => ({ name: r.name, p: r.p, tag: 'Yes',
-    img: r.hs ? `https://a.espncdn.com/i/headshots/soccer/players/full/${r.pid}.png` : null,
+    img: faceUrl(r.pid, r.hs),
     logo: D?.teams?.[r.team]?.logoDark || D?.teams?.[r.team]?.logo || null,
     line: `${r.team} ${r.home ? 'vs' : '@'} ${r.opp} · ${r.em.toFixed(0)}' expected` });
   function renderGoals() {

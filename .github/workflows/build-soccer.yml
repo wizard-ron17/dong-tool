@@ -48,6 +48,12 @@ jobs:
           LEAGUES: ${{ inputs.leagues }}
         run: node scripts/build-soccer.js $LEAGUES
 
+      # Player photos: refreshed once a week, and never worth failing a build over
+      - name: Player photos
+        if: steps.gate.outputs.run == 'true'
+        continue-on-error: true
+        run: node scripts/soccer-faces.mjs
+
       - name: Commit and push if changed
         if: always() && steps.gate.outputs.run == 'true'   # one league failing doesn't hold back the others
         run: |
