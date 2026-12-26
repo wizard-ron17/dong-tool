@@ -973,7 +973,7 @@
       const cols = [COL_GOAL, { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }, { k: 'em', lab: 'MIN', title: 'Expected minutes' }];
       const teams = [g.away.ab, g.home.ab].map(t => ({ abbr: t, logo: logoImg(t, ''), sub: esc(teamName(t)), groups: [{ name: 'Player', cols,
         rows: G.filter(r => r.team === t).sort((a, b) => b.p - a.p).map(r => ({ name: r.name, pos: r.pos, sub: r.xi === 'XI' ? 'XI' : r.xi === 'bench' ? 'bench' : '', face: faceHtml(r.pid, r.name, r.hs),
-          open: `openGoalCard('${r.pid}','${g.id}')`, cells: { goal: { p: r.p, open: `openGoalCard('${r.pid}','${g.id}')` },
+          open: `openGoalCard('${r.pid}','${g.id}')`, cells: { goal: { p: r.p, look: socLook(r, 'g1', r.p), open: `openGoalCard('${r.pid}','${g.id}')` },
             ...(r.sh ? { sh: shotCell(r, 'sh'), sot: shotCell(r, 'sot') } : {}), em: { info: true, big: `${r.em.toFixed(0)}'`, sort: r.em } } })) }] }));
       return RonSlate.box({ state: g.state === 'in' ? 'live' : 'pre', teams,
         note: 'Our price for every player in the rotation, if he plays (books void a player who doesn\'t): to score, and his projected shots and shots on target with the line closest to even and its fair price. Tap a number for the full ladder, a player for his goal price.',
@@ -1258,7 +1258,8 @@
   const goalGames = () => [...new Map((D.goals?.rows || []).map(r => [r.gid, r])).values()].sort((a, b) => a.start.localeCompare(b.start));
   const gameLbl = (r) => `${r.home ? r.opp : r.team} @ ${r.home ? r.team : r.opp}`;
   // his row on the local odds board (odds-live.js): anytime goal, Yes
-  const glLive = (r) => [{ name: r.name, team: r.team, start: r.start }, 'any', r.p, 'yes'];
+  const olPid = (r) => `${r.gid}|${r.pid}`;                           // the board's game and player ids are ESPN's too
+  const glLive = (r) => [{ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, 'any', r.p, 'yes'];
   function goalRows() {
     const S = { p: (r) => r.p, em: (r) => r.em, sh90: (r) => r.sh90, imp: (r) => r.imp ?? 0, ev: (r) => RonLive.evB(...glLive(r)) }[gF.sort] || ((r) => r.p);
     return dayScope(D.goals?.rows || []).filter(r => (r.p >= GOAL_MIN || gF.q) && (gF.game === 'all' || r.gid === gF.game)
@@ -1287,7 +1288,7 @@
       ...(gF.view === 'table' ? [] : [['Sort', uiSort('setGoalsF', gF.sort, GL_SORT)]]),
     ], changed) + uiSearch('goals-search', 'setGoalsF', gF.q, 'Search a player, team or position…');
     const ad = activeDay();
-    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${gF.q ? '' : ` at ${Math.round(GOAL_MIN * 100)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · anytime goal if he plays, fair odds, no vig ${RonLive.evToggle('renderGoals()')}</div>` + uiView('setGoalsF', gF.view);
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${gF.q ? '' : ` at ${Math.round(GOAL_MIN * 100)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · anytime goal if he plays, fair odds, no vig</div>` + uiView('setGoalsF', gF.view, RonLive.evToggle('renderGoals()'));
     if (!rows.length) { el.innerHTML = dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
     const open = (r) => `openGoalCard('${r.pid}','${r.gid}')`;
     const started = (r) => new Date(r.start) <= new Date();
@@ -1327,7 +1328,7 @@
           </div>${RonLive.card(...glLive(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = dayBar() + controls + meta + body + `<div class="t3-note">Priced off his expected minutes (his last five games for this team), his shots, shots on target and goals per 90 (shrunk toward his position's, so a hot month counts for a little), the goals the line expects from his team, and his share of its penalties. Every price is <b>if he plays</b>: books void a player prop when he doesn't take part, so his chance of sitting is taken out. It's a mix of the two ways he plays: he starts, or comes off the bench. When lineups post, about an hour before kickoff, the role is known: a player outside the matchday squad drops off, the rest are tagged XI or bench, and every price sharpens.${lgTested((d) => { const M = d.goals?.model; return M && `AUC ${M.auc.toFixed(3)} before the lineups${M.aucKnown ? `, ${M.aucKnown.toFixed(3)} once they post` : ''} (${M.seasons[0]}–${M.seasons.at(-1)})`; })}</div>`;
+    el.innerHTML = dayBar() + controls + meta + body + `<div class="t3-note">Priced off his expected minutes (his last five games for this team), his shots, shots on target and goals per 90 (shrunk toward his position's, so a hot month counts for a little), the goals the line expects from his team, and his share of its penalties. Every price is <b>if he plays</b>: books void a player prop when he doesn't take part, so his chance of sitting is taken out. It's a mix of the two ways he plays: he starts, or comes off the bench. When lineups post, about an hour before kickoff, the role is known: a player outside the matchday squad drops off, the rest are tagged XI or bench, and every price sharpens.${lgTested((d) => { const M = d.goals?.model; return M && `AUC ${M.auc.toFixed(3)} before the lineups${M.aucKnown ? `, ${M.aucKnown.toFixed(3)} once they post` : ''} (${M.seasons[0]}–${M.seasons.at(-1)})`; })}${OL_NOTE()}</div>`;
   }
   // ── What moves a goal price: the tornado (as /nhl's goal card) ─────────
   // Each factor is a multiplier on his expected goals against a reference
@@ -1454,7 +1455,7 @@
     return rows.sort((a, b) => S(b) - S(a) || b.S.mu - a.S.mu).map((r, i) => ({ ...r, rank: i + 1 }));
   }
   // each row's market on the local odds board (odds-live.js): [row, board key, our chance of the over, side]
-  const shLive = (r) => [{ name: r.name, team: r.team, start: r.start, pos: r.pos }, `${sF.kind}@${r.L}`, pOver(r.S.pmf, r.L), sF.side === 'under' ? 'no' : 'yes'];
+  const shLive = (r) => [{ name: r.name, team: r.team, start: r.start, pos: r.pos, pid: olPid(r) }, `${sF.kind}@${r.L}`, pOver(r.S.pmf, r.L), sF.side === 'under' ? 'no' : 'yes'];
   const roleTxt = (S) => S.ps >= 0.97 ? 'starting' : S.ps <= 0.01 && S.pb > 0 ? 'on the bench' : `${Math.round(S.ps * 100)}% to start`;
   function renderShots() {
     const el = dataGate('shots-content'); if (!el) return;
@@ -1527,7 +1528,7 @@
           </div>${RonLive.card(...shLive(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. In the European leagues the line's goals for each side, his team's own shooting and his last five games count too; in MLS they made it worse. Once lineups post, about an hour before kickoff, the role is known and the prices move.${lgTested((d) => { const W = d.goals?.shotsModel?.[k], L = k === 'sh' ? '1.5' : '0.5'; return W && `AUC ${(W.auc?.[L] ?? 0).toFixed(3)} at o${L} (${W.seasons[0]}–${W.seasons.at(-1)})`; })} The very top runs a little low: stars start, and shoot, more than it says before the lineups post.</div>`;
+    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. In the European leagues the line's goals for each side, his team's own shooting and his last five games count too; in MLS they made it worse. Once lineups post, about an hour before kickoff, the role is known and the prices move.${lgTested((d) => { const W = d.goals?.shotsModel?.[k], L = k === 'sh' ? '1.5' : '0.5'; return W && `AUC ${(W.auc?.[L] ?? 0).toFixed(3)} at o${L} (${W.seasons[0]}–${W.seasons.at(-1)})`; })} The very top runs a little low: stars start, and shoot, more than it says before the lineups post.${OL_NOTE()}</div>`;
   }
 
   // ── The ladder card (/ladder.js): the distribution, over/under, every line ──
@@ -1551,7 +1552,7 @@
     const r = scRow(); if (!r) return;
     const k = sc.kind, C = SK[k], S = r[k], pmf = S.pmf, top = pmf.length - 1, deck = sc.deck, at = deck.findIndex(x => x.pid === r.pid && x.gid === r.gid);
     // the odds build: the books' main line marked, each rung's best price, the market panel (odds-live.js)
-    const od = RonLive.on && RonLive.ladder ? RonLive.ladder({ name: r.name, team: r.team, start: r.start }, k, { pick: evenLine(pmf, C.lines), line: sc.line, over: (x) => RonLadder.over(pmf, x) }) : {};
+    const od = RonLive.on && RonLive.ladder ? RonLive.ladder({ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, k, { pick: evenLine(pmf, C.lines), line: sc.line, over: (x) => RonLadder.over(pmf, x) }) : {};
     const side = RonLadder.side(pmf, { line: sc.line, pick: evenLine(pmf, C.lines), range: [0.5, top - 0.5], set: 'scSetLine', mark: od.mark, price: od.price });
     const ico = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
     const metric = (path, v, l) => `<div class="ydk"><span class="ydk-ic">${ico(path)}</span><b>${v}</b><span>${l}</span></div>`;
@@ -1611,11 +1612,14 @@
     }
     return out;
   }
+  /** A cell's market on the odds board, in a parlay leg's shape (odds-live.js legOf); soccer has no parlay slip, so it only shows. */
+  const socLook = (r, m, p, L) => ({ sp: 'soccer', m, k: `soccer:${m}|${r.pid}${L != null ? `|${L}` : ''}`, n: r.name, t: r.team, st: r.start, p, L, pid: olPid(r) });
+  const OL_NOTE = () => RonLive.on ? ' <b>At the books:</b> these are sold as Overs only, with large margins, so most prices are well short of fair; the market\'s fair is an estimate from how each book\'s past prices landed.' : '';
   /** Before kickoff: his projection, his line closest to even and its price, off the stored distribution. */
   function shotCell(r, k) {
     const S = r[k]; if (!S) return null;
     const L = evenLine(S.pmf, SK[k].lines);
-    return { proj: S.mu, dp: 1, line: L, p: pOver(S.pmf, L), open: `openShotCard('${k}','${r.pid}','${r.gid}')` };
+    return { proj: S.mu, dp: 1, line: L, p: pOver(S.pmf, L), look: socLook(r, k, pOver(S.pmf, L), L), open: `openShotCard('${k}','${r.pid}','${r.gid}')` };
   }
 
   // Our last pre-kickoff price for every priced player (soccer/goals-history.json): Recap and Schedule grade off it.

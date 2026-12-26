@@ -206,6 +206,7 @@
   // c.live = { p, note } while the game is on: the live fair beside the pregame one ({ out: true } once he can't add to it)
   const liveHtml = (c) => !c.live ? '' : c.live.out ? `<em class="bx-lv" title="Out of the game, or no more chances">live —${c.live.note ? ` <i>${c.live.note}</i>` : ''}</em>`
     : `<em class="bx-lv" title="Live fair: the pregame price re-run on what's left of the game${c.live.note ? ' (' + c.live.note + ')' : ''}. A baseline, not backtested.">live ${Odds.am(c.live.p)}${c.live.note ? ` <i>${c.live.note}</i>` : ''}</em>`;
+  // c.leg = the cell's parlay leg; c.look = the same shape on a sport with no parlay slip (soccer): its odds show, it can't be added
   function cellHtml(c, col, state) {
     if (!c) return '<td class="bx-c none"><b>—</b></td>';
     // an info cell: a number that isn't a price (MLB's pick score), no line, no odds
@@ -215,7 +216,7 @@
     const tone = c.p >= 0.5 ? 'odfav' : 'oddog';
     const attr = `${c.leg && state === 'pre' && window.parAttr ? parAttr(c.leg) : ''}${c.open ? ` onclick="${esc(c.open)}"` : ''}`;
     // on Ron's machine with the odds server (odds-live.js): a +EV cell is tinted, its edge on a tag that opens the market
-    const ol = state === 'pre' && c.leg && window.RonLive?.on ? RonLive.boxCell(c.leg) : { cls: '', html: '' };
+    const ol = state === 'pre' && (c.leg || c.look) && window.RonLive?.on ? RonLive.boxCell(c.leg || c.look) : { cls: '', html: '' };
     const title = col.yes ? `${col.title || col.lab}: fair ${Odds.am(c.p)} (${Odds.pct(c.p)})` : `${col.title || col.lab}: projected ${(+c.proj).toFixed(c.dp ?? 1)}, over ${c.line} fair ${Odds.am(c.p)} (${Odds.pct(c.p)})`;
     if (col.yes) {
       // a sub-1% price is noise in a box (a +47000 double-double off the bench): a dash, the price in the tooltip
@@ -266,7 +267,7 @@
     // game's +EV prices (best first), remembered across games
     if (state !== 'pre' || !window.RonLive?.on) return sum + teams + note;
     const items = [];
-    for (const t of spec.teams) for (const g of t.groups) for (const r of g.rows) if (!r.void) for (const col of g.cols) { const c = r.cells[col.k]; if (c?.leg) items.push({ leg: c.leg, name: r.name }); }
+    for (const t of spec.teams) for (const g of t.groups) for (const r of g.rows) if (!r.void) for (const col of g.cols) { const c = r.cells[col.k]; if (c?.leg || c?.look) items.push({ leg: c.leg || c.look, look: !c.leg, name: r.name }); }
     const ev = RonLive.boxList(items), v = boxView === 'ev' ? 'ev' : 'box';
     const sw = `<div class="bx-view">${[['box', 'Box score'], ['ev', `+EV prices <span>${ev.n}</span>`]].map(([k, l]) =>
       `<button class="${v === k ? 'on' : ''}" onclick="RonSlate.boxView('${k}')">${l}</button>`).join('')}</div>`;
