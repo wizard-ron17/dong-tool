@@ -33,7 +33,7 @@ const BOARDS = {
 };
 
 async function count(sport) {
-  const files = sport === 'soccer' ? ['epl-data', 'laliga-data', 'seriea-data', 'bundesliga-data', 'ligue1-data', 'data'].map(f => `soccer/${f}.json`) : [`${sport}/data.json`];      // one per league
+  const files = sport === 'soccer' ? ['epl-data', 'ucl-data', 'laliga-data', 'seriea-data', 'bundesliga-data', 'ligue1-data', 'data'].map(f => `soccer/${f}.json`) : [`${sport}/data.json`];      // one per league
   const ds = (await Promise.all(files.map(f => fetch(`${DATA_RAW}/${f}`).then(r => r.ok ? r.json() : null).catch(() => null)))).filter(Boolean);
   let n = 0; const who = new Set();
   for (const [rows, fields] of ds.flatMap(d => BOARDS[sport](d))) for (const row of rows || []) {

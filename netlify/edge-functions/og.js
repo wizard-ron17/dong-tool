@@ -31,7 +31,7 @@ const fonts = () => cached('fonts', 864e5, async () => {
   const want = [['Chakra', 'chakra-petch', 700], ['Jakarta', 'plus-jakarta-sans', 700], ['Jakarta', 'plus-jakarta-sans', 500], ['Jakarta', 'plus-jakarta-sans', 600], ['Mono', 'jetbrains-mono', 600]];
   return Promise.all(want.map(async ([name, fam, weight]) => ({ name, weight, style: 'normal', data: await (await fetch(fontUrl(fam, weight))).arrayBuffer() })));
 });
-const SOCCER = { epl: ['epl-data.json', 'Premier League'], laliga: ['laliga-data.json', 'La Liga'], seriea: ['seriea-data.json', 'Serie A'],
+const SOCCER = { epl: ['epl-data.json', 'Premier League'], ucl: ['ucl-data.json', 'Champions League'], laliga: ['laliga-data.json', 'La Liga'], seriea: ['seriea-data.json', 'Serie A'],
   bundesliga: ['bundesliga-data.json', 'Bundesliga'], ligue1: ['ligue1-data.json', 'Ligue 1'], mls: ['data.json', 'MLS'] };      // league -> its file, its name
 /** Soccer: one league's board, or every league's side by side (a league that fails to load is left out). */
 async function soccerData(lg) {

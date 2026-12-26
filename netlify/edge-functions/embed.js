@@ -94,7 +94,7 @@ const NBA_ROUTES = {
 };
 
 // {L} is the league in the link: /soccer/epl/shots says Premier League, /soccer/shots all of them
-const SOCCER_LG = { epl: 'Premier League', laliga: 'La Liga', seriea: 'Serie A', bundesliga: 'Bundesliga', ligue1: 'Ligue 1', mls: 'MLS' };
+const SOCCER_LG = { epl: 'Premier League', ucl: 'Champions League', laliga: 'La Liga', seriea: 'Serie A', bundesliga: 'Bundesliga', ligue1: 'Ligue 1', mls: 'MLS' };
 const SOCCER_ROUTES = {
   '':         { title: "Ron's Goal Tool", desc: "{L} anytime goalscorers, every player priced — plus the schedule with DraftKings' lines and the goals they imply, every goal of the round graded against our price, and the season's scorers and shooters." },
   stats:      { title: "Leaders · Ron's Goal Tool", desc: "{L} season leaders — goals, assists, shots, shots on target and per-90 rates — plus the league's goals-per-game trend." },
@@ -120,7 +120,7 @@ function metaFor(pathname) {
   if (segs[0] === 'nba') return NBA_ROUTES[segs[1] || ''] || NBA_ROUTES['']; // /nba, /nba/threes …
   if (segs[0] === 'soccer') {                                               // /soccer, /soccer/recap, /soccer/epl/shots …
     const lg = SOCCER_LG[segs[1]], R = SOCCER_ROUTES[segs[lg ? 2 : 1] || ''] || SOCCER_ROUTES[''];
-    return { title: lg ? R.title.replace(' · ', ` · ${lg} · `) : R.title, desc: R.desc.replace('{L}', lg || 'European top-five and MLS') };
+    return { title: lg ? R.title.replace(' · ', ` · ${lg} · `) : R.title, desc: R.desc.replace('{L}', lg || 'Champions League, European top-five and MLS') };
   }
   if (segs[0] === 'models') return MODELS;
   if (segs[0] === 'plays') return segs[1] === 'record' ? PLAYS_RECORD : segs[1] === 'tracker' ? PLAYS_TRACKER : PLAYS;
