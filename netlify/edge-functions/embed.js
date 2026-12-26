@@ -34,7 +34,7 @@ const ROUTES = {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // The multi-sport landing + the Tud, Puck, Hoop and Goal Tools live outside the MLB (/mlb) route tree.
-const LANDING = { title: "Ron's Tools", desc: "Pick your sport — MLB home runs, strikeouts and walks; NFL touchdowns and yards; NHL goals, shots, saves and hits; NBA threes, points, rebounds and assists; MLS lines and goals. Every prop priced, with parlays and line movement. Inspired by Green Means Go." };
+const LANDING = { title: "Ron's Tools", desc: "Pick your sport — MLB home runs, strikeouts and walks; NFL touchdowns and yards; NHL goals, shots, saves and hits; NBA threes, points, rebounds and assists; Premier League and MLS goals and shots. Every prop priced, with parlays and line movement. Inspired by Green Means Go." };
 const NFL_ROUTES = {
   '':      { title: "Ron's Tud Tool", desc: "NFL player props, every line priced — anytime touchdowns, yards, receptions, completions, interceptions and kickers — plus fantasy projections, same-game parlays and a touchdown recap with replays." },
   fantasy: { title: "Fantasy · Ron's Tud Tool", desc: "Half-PPR fantasy points for every player on the slate, added up from our own stat projections — receptions, yards, touchdowns, passing and picks." },
@@ -93,13 +93,15 @@ const NBA_ROUTES = {
   schedule:   { title: "Schedule · Ron's Hoop Tool", desc: "Every game with its spread and total, each game's top threes pick, and the matchup." },
 };
 
+// {L} is the league in the link: /soccer/epl/shots says Premier League, /soccer/shots both
+const SOCCER_LG = { epl: 'Premier League', mls: 'MLS' };
 const SOCCER_ROUTES = {
-  '':         { title: "Ron's Goal Tool", desc: "MLS anytime goalscorer, every player priced — plus the schedule with DraftKings' lines and the goals they imply, every goal of the round graded against our price, and the season's scorers and shooters." },
-  stats:      { title: "Leaders · Ron's Goal Tool", desc: "MLS season leaders — goals, assists, shots, shots on target and per-90 rates — plus the league's goals-per-game trend." },
-  recap:      { title: "Recap · Ron's Goal Tool", desc: "Every MLS goal of the round, game by game — scorer, assist, the running score, and our price on him — with the team box and who shot." },
-  shots:      { title: "Shots · Ron's Goal Tool", desc: "Every MLS player's shots and shots on target for his next game, priced at every line — whether he starts, his shooting, and what the opponent allows." },
-  goals:      { title: "Goals · Ron's Goal Tool", desc: "Every MLS player in a rotation priced to score — his minutes, his shooting, his penalties and the goals the line expects from his team." },
-  schedule:   { title: "Schedule · Ron's Goal Tool", desc: "Every MLS game with its three-way moneyline, total and the goals each side is expected to score, plus form and the box score." },
+  '':         { title: "Ron's Goal Tool", desc: "{L} anytime goalscorers, every player priced — plus the schedule with DraftKings' lines and the goals they imply, every goal of the round graded against our price, and the season's scorers and shooters." },
+  stats:      { title: "Leaders · Ron's Goal Tool", desc: "{L} season leaders — goals, assists, shots, shots on target and per-90 rates — plus the league's goals-per-game trend." },
+  recap:      { title: "Recap · Ron's Goal Tool", desc: "Every {L} goal of the round, game by game — scorer, assist, the running score, and our price on him — with the team box and who shot." },
+  shots:      { title: "Shots · Ron's Goal Tool", desc: "Every {L} player's shots and shots on target for his next game, priced at every line — whether he starts, his shooting, and what the opponent allows." },
+  goals:      { title: "Goals · Ron's Goal Tool", desc: "Every {L} player in a rotation priced to score — his minutes, his shooting, his penalties and the goals the line expects from his team." },
+  schedule:   { title: "Schedule · Ron's Goal Tool", desc: "Every {L} game with its three-way moneyline, total and the goals each side is expected to score, plus form and the box score." },
 };
 
 const MODELS = { title: "The Models · Ron's Tools",
@@ -116,7 +118,10 @@ function metaFor(pathname) {
   if (segs[0] === 'nfl') return NFL_ROUTES[segs.slice(1, 3).join('/')] || NFL_ROUTES[segs[1] || ''] || NFL_ROUTES['']; // /nfl, /nfl/pairs, /nfl/yards/rush …
   if (segs[0] === 'nhl') return NHL_ROUTES[segs[1] || ''] || NHL_ROUTES['']; // /nhl, /nhl/recap …
   if (segs[0] === 'nba') return NBA_ROUTES[segs[1] || ''] || NBA_ROUTES['']; // /nba, /nba/threes …
-  if (segs[0] === 'soccer') return SOCCER_ROUTES[segs[1] || ''] || SOCCER_ROUTES['']; // /soccer, /soccer/recap …
+  if (segs[0] === 'soccer') {                                               // /soccer, /soccer/recap, /soccer/epl/shots …
+    const lg = SOCCER_LG[segs[1]], R = SOCCER_ROUTES[segs[lg ? 2 : 1] || ''] || SOCCER_ROUTES[''];
+    return { title: lg ? R.title.replace(' · ', ` · ${lg} · `) : R.title, desc: R.desc.replace('{L}', lg || 'Premier League and MLS') };
+  }
   if (segs[0] === 'models') return MODELS;
   if (segs[0] === 'plays') return segs[1] === 'record' ? PLAYS_RECORD : segs[1] === 'tracker' ? PLAYS_TRACKER : PLAYS;
   return LANDING; // "/" and anything else -> the sport picker
@@ -177,23 +182,24 @@ async function playerMeta(pathname, requestUrl) {
   return { title: `${pl.n} · ${pl.pos} ${pl.tm} · Season stats · Ron's Tud Tool`, desc: `${G} game${G === 1 ? '' : 's'}: ${line}. Game log, every touchdown and its replay.` };
 }
 
-const SPORT = { mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA', soccer: 'MLS' };
+const SPORT = { mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA', soccer: 'Soccer' };
 /** Slack's extra preview rows: the sport, and the tool when the link is to one. */
 function labels(pathname, title) {
   const segs = (pathname || '/').split('/').filter(Boolean), sport = SPORT[segs[0]];
+  if (segs[0] === 'soccer' && SOCCER_LG[segs[1]]) segs.splice(1, 1);
   const tool = (segs.length === 2 || (segs[1] === 'yards' && segs.length === 3)) && title.includes(' · ') ? title.split(' · ')[0] : null;   // a tool page, not a replay or player link
-  const rows = sport ? [['Sport', sport], ...(tool ? [['Tool', tool]] : [])] : [['Sports', 'MLB · NFL · NHL · NBA · MLS']];
+  const rows = sport ? [['Sport', sport], ...(tool ? [['Tool', tool]] : [])] : [['Sports', 'MLB · NFL · NHL · NBA · Soccer']];
   return rows.map(([l, v], i) => `<meta name="twitter:label${i + 1}" content="${esc(l)}">\n<meta name="twitter:data${i + 1}" content="${esc(v)}">`).join('\n');
 }
 
 /** A tool page's live board card (edge-functions/og.js); null keeps the page's own static card. */
 function cardFor(pathname, title, desc) {
-  const segs = (pathname || '/').split('/').filter(Boolean);
+  const segs = (pathname || '/').split('/').filter(Boolean), lg = segs[0] === 'soccer' && SOCCER_LG[segs[1]] ? segs.splice(1, 1)[0] : null;     // a league link's tool is its next part
   const sub = segs[0] === 'nfl' && segs[1] === 'yards' && segs.length === 3 && ['pass', 'rush', 'rec', 'rr'].includes(segs[2]);   // /nfl/yards/<market>
   if (!(segs.length === 2 || sub) || !SPORT[segs[0]] || !/^[a-z-]+$/.test(segs[1])) return null;
   const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });   // a new URL each day, so crawlers re-fetch
   const q = new URLSearchParams({ d: day, t: title.split(' · ')[0], s: desc });
-  return `${SITE}/og/${segs[0]}/${sub ? `yards-${segs[2]}` : segs[1]}.png?${q}`;
+  return `${SITE}/og/${segs[0]}/${sub ? `yards-${segs[2]}` : (lg ? lg + '-' : '') + segs[1]}.png?${q}`;
 }
 
 function inject(html, title, desc, url, pathname = '/') {

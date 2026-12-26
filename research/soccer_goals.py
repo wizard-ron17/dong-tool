@@ -29,12 +29,13 @@ import numpy as np, pandas as pd
 from soccer_fit import poisson_glm, log_loss, roc_auc_score
 from soccer_role import fit_role, role_p
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-d = pd.read_csv(os.path.join(ROOT, 'research/.cache/soccer/goal_rows.csv'))
+from soccer_env import LG, CACHE, OUT
+d = pd.read_csv(os.path.join(CACHE, 'goal_rows.csv'))
 d = d[d.imp.notna()].copy().reset_index(drop=True)
 d['y'] = (d.goals > 0).astype(int)
-SEASONS = sorted(d.season.unique()); TEST = [s for s in SEASONS if s >= 2023]
-ST_MIN, SUB_MIN, CONV, PEN_K = 80.0, 21.0, 0.79, 3.0     # a role's minutes with no history in it; MLS penalty conversion 2022-26
+SEASONS = sorted(d.season.unique()); TEST = SEASONS[1:]
+ST_MIN, SUB_MIN, PEN_K = 80.0, 21.0, 3.0     # a role's minutes with no history in it
+CONV = 0.79 if LG == 'mls' else round(d.pkg.sum() / max(d.pka.sum(), 1), 2)     # penalty conversion: MLS 2022-26, or the league's own rows
 
 def priors(t):
     p = t[t.played == 1]; out = {}
@@ -98,12 +99,12 @@ def score(p, y): p = np.clip(np.asarray(p), 1e-6, 1 - 1e-6); return log_loss(y, 
 
 if __name__ == '__main__':
     best = None
-    for kg in [15, 25, 40]:
+    for kg in ([15, 25, 40] if LG == 'mls' else [25, 40, 60]):
         for ks in [1.5, 3]:
             P = walk({'g': kg, 'sh': ks}); ev = P[P.season > TEST[0]]; ll = score(ev.p, ev.y)[0]
             if best is None or ll < best[0]: best = (ll, {'g': kg, 'sh': ks}, P)
     _, SH, P = best; ev = P[P.season > TEST[0]]; y = ev.y.values
-    print(f"shrink {SH}; walk-forward {TEST[1]}-{TEST[-1]}, {len(ev):,} player-games, {y.sum():,} scorers ({y.mean():.3f}); v1 shipped: log loss 0.17185, AUC 0.8295")
+    print(f"shrink {SH}; walk-forward {TEST[1]}-{TEST[-1]}, {len(ev):,} player-games, {y.sum():,} scorers ({y.mean():.3f})")
     base = ev.groupby('pos').y.transform('mean')
     for name, p in [('position base rate', base), ('pre-lineup', ev.p), ('lineups out', ev.pk)]:
         ll, auc = score(p, y); print(f"  {name:20s} log loss {ll:.5f}  AUC {auc:.4f}  mean {np.mean(p):.4f}")
@@ -121,8 +122,8 @@ if __name__ == '__main__':
                                  'logLossKnown': round(score(ev.pk, y)[0], 5), 'aucKnown': round(score(ev.pk, y)[1], 4), 'seasons': [int(s) for s in TEST[1:]]}}
     print('\nexport', {k: round(v, 3) for k, v in M['coef'].items()}, M['cal'], 'pen', M['pen'])
     if '--no-write' not in sys.argv:
-        json.dump(M, open(os.path.join(ROOT, 'soccer/goals-model.json'), 'w'), indent=1)
-        print('wrote soccer/goals-model.json')
+        json.dump(M, open(OUT('goals-model.json'), 'w'), indent=1)
+        print('wrote', OUT('goals-model.json'))
         # every row priced by the exported model, pre-lineup and with the lineups known, for research/soccer_goals_parity.mjs
         d.assign(p=predict(d, M), pk=predict(d, M, (d.started.values, d.squad.values)))[['gid', 'pid', 'team', 'started', 'squad', 'p', 'pk']] \
-         .to_csv(os.path.join(ROOT, 'research/.cache/soccer/goal_preds.csv'), index=False)
+         .to_csv(os.path.join(CACHE, 'goal_preds.csv'), index=False)

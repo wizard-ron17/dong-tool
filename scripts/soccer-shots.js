@@ -36,7 +36,11 @@ function muRole(f, tf, ctx, M, kind, started, meta) {
   const lrm = Math.log(Math.max(em, 1) / 90), lsh = Math.log(sh90);
   const lsot = Math.log(sot90);
   const x = { lrm, lrm2: lrm * lrm, lsh, lsh2: lsh * lsh, lsot, lsot2: lsot * lsot, lsh_st: lsh * started,
-    losha: Math.log(tf.osha / M.league.tsh), home: ctx.home ? 1 : 0, st: started };
+    losha: Math.log((tf.osha ?? M.league.tsh) / M.league.tsh), home: ctx.home ? 1 : 0, st: started };
+  if (M.league.imp) Object.assign(x, {                       // Europe's extra inputs (research/soccer_shots.py FEATS)
+    limp: Math.log((ctx.imp ?? M.league.imp) / M.league.imp), loimp: Math.log((ctx.oppImp ?? M.league.imp) / M.league.imp), ltsh: Math.log((tf.tsh ?? M.league.tsh) / M.league.tsh),
+    form: Math.log((f.rsh + 4 * sh90) / (f.rmin / 90 + 4)) - lsh, lg: Math.log((f.np + 1.5) / (n90 + 15)),
+    isDEF: +(f.pos === 'DEF'), isFWD: +(f.pos === 'FWD'), isGK: +(f.pos === 'GK') });
   let z = M.coef.b0; for (const [k, b] of Object.entries(M.coef)) if (k !== 'b0') z += b * x[k];
   return { mu: Math.exp(z), sh90, sot90, em };
 }

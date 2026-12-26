@@ -1,0 +1,58 @@
+name: Watch soccer lineups
+
+# The pre-game window in one long run (scripts/pregame-watch.mjs): rebuild every 10 minutes from 80 minutes
+# before each kickoff through the last one, so prices carry the confirmed XI and bench. England kicks off from
+# 7:30am to 3pm ET, MLS into the evening. GitHub drops and delays scheduled runs, so several crons start it;
+# one runs, the rest find nothing left to do. Public repo: Actions minutes are free. Times UTC.
+on:
+  schedule:
+    - cron: '17 9,10,11 * * *'
+    - cron: '17 13,15,17,19 * * *'
+    - cron: '17 21,23 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write      # the run hands on to the next (gh workflow run) when games outlast it
+  issues: write        # build alerts (scripts/build-alert.sh)
+
+concurrency:
+  group: watch-soccer
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Anything to build?
+        id: gate
+        run: node scripts/should-build.mjs soccer schedule >> "$GITHUB_OUTPUT"
+
+      - name: Rebuild through the pre-game window
+        if: steps.gate.outputs.run == 'true'
+        id: watch
+        run: node scripts/pregame-watch.mjs soccer
+
+      - name: Hand on to the next run
+        if: steps.watch.outputs.more == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # rate limit: a healthy chain hands on once per ~5.5h run; 3+ dispatched runs in 3 hours is a loop (11/02), so stop
+        # and alert. Then retried: one GitHub 500 on the dispatch ended the chain (11/02).
+        run: |
+          n=$(gh run list --workflow watch-soccer.yml --event workflow_dispatch --created ">=$(date -u -d '3 hours ago' +%FT%TZ)" --limit 50 --json databaseId --jq length)
+          if [ "$n" -ge 3 ]; then echo "::error::$n dispatched watch-soccer runs in 3 hours: refusing to hand on (loop guard)"; exit 1; fi
+          for i in 1 2 3 4 5; do gh workflow run watch-soccer.yml --ref main && exit 0; sleep 30; done; exit 1
+
+      - name: Alert on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-alert.sh fail "soccer lineup watch"

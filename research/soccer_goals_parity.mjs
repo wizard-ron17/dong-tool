@@ -6,8 +6,9 @@
 import fs from 'node:fs';
 import { goalPrice } from '../scripts/soccer-goals.js';
 
-const M = JSON.parse(fs.readFileSync(new URL('../soccer/goals-model.json', import.meta.url), 'utf8'));
-const csv = (f) => { const [h, ...L] = fs.readFileSync(new URL(`./.cache/soccer/${f}`, import.meta.url), 'utf8').trim().split('\n'); const H = h.split(',');
+const LG = process.argv[2] || 'mls';
+const M = JSON.parse(fs.readFileSync(new URL(`../soccer/${LG === 'mls' ? '' : LG + '-'}goals-model.json`, import.meta.url), 'utf8'));
+const csv = (f) => { const [h, ...L] = fs.readFileSync(new URL(`./.cache/soccer/${LG === 'mls' ? '' : LG + '/'}${f}`, import.meta.url), 'utf8').trim().split('\n'); const H = h.split(',');
   return L.map(l => { const v = l.match(/("[^"]*"|[^,]*)(,|$)/g).map(x => x.replace(/,$/, '')); return Object.fromEntries(H.map((k, i) => [k, v[i]])); }); };
 const py = new Map(csv('goal_preds.csv').map(r => [`${r.gid}|${r.pid}|${r.team}`, r]));
 let n = 0, worst = 0, at = null;

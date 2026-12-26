@@ -15,11 +15,11 @@
 <script src="/slate.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
-<meta name="description" content="MLS anytime goalscorer, every player priced off his minutes, his shooting and the goals the line expects, plus the schedule with lines, every goal of the weekend graded against our price, and the season's scorers and shooters. Inspired by Green Means Go.">
+<meta name="description" content="Premier League and MLS anytime goalscorers, every player priced off his minutes, his shooting and the goals the line expects, plus the schedule with lines, every goal of the weekend graded against our price, and the season's scorers and shooters. Inspired by Green Means Go.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ron's Goal Tool">
 <meta property="og:title" content="Ron's Goal Tool">
-<meta property="og:description" content="MLS anytime goalscorer, every player priced, plus the schedule with the lines and the goals they imply and every goal of the round graded against our price.">
+<meta property="og:description" content="Premier League and MLS anytime goalscorers, every player priced, plus the schedule with the lines and the goals they imply and every goal of the round graded against our price.">
 <meta property="og:url" content="https://dong-tool.netlify.app/soccer">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://dong-tool.netlify.app/icons/og-soccer.png?v=4">
@@ -27,12 +27,12 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ron's Goal Tool — MLS schedule, lines, goals and shots">
+<meta property="og:image:alt" content="Ron's Goal Tool — Premier League and MLS schedule, lines, goals and shots">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://dong-tool.netlify.app/icons/og-soccer.png?v=4">
-<meta name="twitter:image:alt" content="Ron's Goal Tool — MLS schedule, lines, goals and shots">
+<meta name="twitter:image:alt" content="Ron's Goal Tool — Premier League and MLS schedule, lines, goals and shots">
 <meta name="twitter:title" content="Ron's Goal Tool">
-<meta name="twitter:description" content="MLS game by game: lines and implied goals, every goal of the weekend, the season's scorers and shooters.">
+<meta name="twitter:description" content="Premier League and MLS game by game: lines and implied goals, every goal of the weekend, the season's scorers and shooters.">
 <link rel="icon" type="image/x-icon" href="/icons/soccer-favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/soccer-favicon-32.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/soccer-apple-touch-icon.png?v=2">
@@ -476,6 +476,15 @@
   .brand-puck { width: 30px; height: 30px; flex-shrink: 0; }
   :root[data-theme="light"] .brand-puck { filter: drop-shadow(0 0 1px rgba(0,0,0,0.55)); }
   .foot-credit { min-width: 0; }
+  /* the league switcher: one row under the header, shared by every tab */
+  .lg-bar { display: flex; gap: 0.4rem; margin: 0.15rem 0 0.85rem; overflow-x: auto; scrollbar-width: none; }
+  .lg-bar::-webkit-scrollbar { display: none; }
+  .lg-btn { display: inline-flex; align-items: center; gap: 0.4rem; flex-shrink: 0; min-height: 36px; padding: 0.3rem 0.8rem; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); font: 700 0.8rem var(--font-d); cursor: pointer; white-space: nowrap; }
+  .lg-btn:hover { color: var(--text-strong); }
+  .lg-btn.on { color: var(--text-strong); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .lg-btn small { font-weight: 600; font-size: 0.64rem; color: var(--dim); }
+  .lg-logo { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
+  .lg-mark { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 0.15rem; }
 </style>
 <script>
   // Set the theme before first paint to avoid a flash: saved choice wins,
@@ -516,6 +525,7 @@
   ] });
 </script>
 
+  <div id="lg-bar" class="lg-bar" role="group" aria-label="League"></div>
   <div id="panel-home" class="panel visible"><div id="home-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-stats" class="panel"><div id="stats-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-recap" class="panel"><div id="recap-content"><div class="empty">Loading…</div></div></div>
@@ -534,36 +544,73 @@
 
   // ── Theme, sport switcher, tools menu: /chrome.js ─────────────────────────
   // ESPN ships a dark-background cut of every crest; repaint on the flip.
-  RonChrome.onTheme(() => document.querySelectorAll('img[data-team]').forEach(img => { img.src = teamLogo(img.dataset.team); }));
+  RonChrome.onTheme(() => { document.querySelectorAll('img[data-team]').forEach(img => { img.src = teamLogo(img.dataset.team); });
+    document.querySelectorAll('.lg-logo, .lg-mark').forEach(img => { img.src = img.src.replace(/soccer\/500(-dark)?\//, `soccer/${currentTheme() === 'dark' ? '500-dark' : '500'}/`); }); });
 
   // ── Nav + routing ──────────────────────────────────────────────────────
   const SOC_NAVS = ['home', 'stats', 'recap', 'goals', 'shots', 'schedule'];   // tools added here as they ship
   const PAGE_TITLES = { home: "Ron's Goal Tool", stats: "Stats · Ron's Goal Tool", recap: "Recap · Ron's Goal Tool", goals: "Goals · Ron's Goal Tool", shots: "Shots · Ron's Goal Tool", schedule: "Schedule · Ron's Goal Tool" };
   let activeNav = 'home', applyingRoute = false;
+  // ── Leagues ────────────────────────────────────────────────────────────
+  // One switcher for the whole app: every league at once (All), or one. The
+  // address says which (/soccer/shots is All, /soccer/epl/shots one league), and
+  // the last pick is remembered. A league is one line here and one in
+  // scripts/soccer-leagues.js; its files are soccer/<key>-*.json (MLS, the
+  // first, has no prefix). off: the months it doesn't play (0 = January).
+  const LEAGUES = {
+    epl: { name: 'Premier League', short: 'EPL', espn: 'eng.1', logo: 23, off: [5, 6] },
+    mls: { name: 'MLS', short: 'MLS', espn: 'usa.1', logo: 19, off: [11, 0], file: '' },
+  };
+  const lgOff = (k) => LEAGUES[k].off.includes(new Date().getMonth());
+  const LG_KEYS = Object.keys(LEAGUES).sort((a, b) => lgOff(a) - lgOff(b));        // in season first
+  const lgFile = (k, f) => (LEAGUES[k].file ?? k + '-') + f;
+  const lgPic = (k, cls) => `<img class="${cls}" src="https://a.espncdn.com/i/leaguelogos/soccer/${currentTheme() === 'dark' ? '500-dark' : '500'}/${LEAGUES[k].logo}.png" alt="${LEAGUES[k].short}" loading="lazy">`;
+  let lgSel = 'all';
+  try { const v = localStorage.getItem('socLeague'); if (LEAGUES[v]) lgSel = v; } catch (e) { /* storage off */ }
+  const lgOn = () => lgSel === 'all' ? LG_KEYS : [lgSel];
+  /** Season totals don't mix across leagues: Stats shows one, the league in season when All is picked. */
+  const statLg = () => lgSel === 'all' ? LG_KEYS.find(k => ALL[k]) || LG_KEYS[0] : lgSel;
+  /** Which league a row or game is from, shown only when that list really mixes leagues (in: 'goals', 'schedule' or 'recap'). */
+  const lgMark = (k, list = 'goals') => k && D?.mix?.[list] ? lgPic(k, 'lg-mark') : '';
+  function setLeague(k, keep) {
+    if (k !== 'all' && !LEAGUES[k]) return;
+    const change = k !== lgSel; lgSel = k;
+    if (!keep) try { localStorage.setItem('socLeague', k); } catch (e) { /* storage off */ }
+    if (change) { scheduleDate = recapDate = null; dayF.day = null; dayF.started = false; gF.game = sF.game = 'all'; stF.team = 'all'; mergeLeagues(); loadSoccer(); }
+    if (!applyingRoute) { commitRoute(); renderPanel(activeNav); }
+  }
+  function drawLgBar() {
+    const el = document.getElementById('lg-bar'), stats = activeNav === 'stats', on = stats ? statLg() : lgSel;
+    el.innerHTML = (stats ? '' : `<button class="lg-btn${on === 'all' ? ' on' : ''}" aria-pressed="${on === 'all'}" onclick="setLeague('all')">All</button>`)
+      + LG_KEYS.map(k => `<button class="lg-btn${on === k ? ' on' : ''}" aria-pressed="${on === k}" onclick="setLeague('${k}')">${lgPic(k, 'lg-logo')}${LEAGUES[k].name}${lgOff(k) ? ' <small>offseason</small>' : ''}</button>`).join('');
+  }
   function switchNav(nav) {
     activeNav = nav;
     RonChrome.show(nav, { title: PAGE_TITLES[nav] });
     if (!applyingRoute) commitRoute();        // the address first: a panel that fails to draw mustn't strand the nav
     renderPanel(nav);
   }
-  function currentPath() { return activeNav === 'home' ? APP_BASE + '/' : APP_BASE + '/' + activeNav; }
+  function currentPath() { return APP_BASE + (lgSel === 'all' ? '' : '/' + lgSel) + (activeNav === 'home' ? '/' : '/' + activeNav); }
   function commitRoute() { const p = currentPath(); if (location.pathname !== p) history.pushState(null, '', p); }
-  function parsePath() { const rel = location.pathname.startsWith(APP_BASE) ? location.pathname.slice(APP_BASE.length) : location.pathname; return rel.replace(/^\/+|\/+$/g, '').split('/')[0] || 'home'; }
-  function applyRouteState() {
+  function parsePath() { const rel = location.pathname.startsWith(APP_BASE) ? location.pathname.slice(APP_BASE.length) : location.pathname; const s = rel.replace(/^\/+|\/+$/g, '').split('/'), lg = LEAGUES[s[0]] ? s.shift() : null; return { lg, nav: s[0] || 'home' }; }
+  function applyRouteState(fromHistory) {
     applyingRoute = true;
-    const nav = parsePath();
+    const { lg, nav } = parsePath();
+    // a link names its league and shows it without changing yours; one without a league opens on your last pick (back / forward: All)
+    if (lg) setLeague(lg, true); else if (fromHistory === true) setLeague('all', true);
     switchNav(SOC_NAVS.includes(nav) ? nav : 'home');
     history.replaceState(history.state, '', currentPath());
     applyingRoute = false;
   }
-  window.addEventListener('popstate', applyRouteState);
+  window.addEventListener('popstate', () => applyRouteState(true));
 
   function renderPanel(nav) {
+    drawLgBar();
     try { drawPanel(nav); }
     catch (e) {
       console.error(e);
       const el = document.getElementById(nav + '-content');
-      if (el) el.innerHTML = `<div class="empty">Something on this page didn't draw (${esc(e.message)}). The data may be mid-update: <a href="javascript:void(0)" onclick="loadSoccer()">reload it</a>.</div>`;
+      if (el) el.innerHTML = `<div class="empty">Something on this page didn't draw (${esc(e.message)}). The data may be mid-update: <a href="javascript:void(0)" onclick="loadSoccer(true)">reload it</a>.</div>`;
     }
   }
   function drawPanel(nav) {
@@ -598,27 +645,73 @@
     const days = new Set((d.recap || []).map(g => g.date)).size;
     return `${days}d · ${(d.recap || []).length} gm · upd ${timeAgo(d.generated)}`;
   }
-  async function loadSoccer() {
-    setStatus('fetching');
-    try {
-      const r = await dataFetch('data.json', { cache: 'no-store' });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      D = await r.json();
-      D.dates = [...new Set(D.schedule.map(g => g.date))].sort();
-      HS = new Map((D.leaders || []).map(l => [l.pid, l.hs]));
-      for (const r of D.goals?.rows || []) for (const k of ['sh', 'sot']) if (r[k] != null && !Array.isArray(r[k]?.pmf)) delete r[k];
-      const el = document.getElementById('eyebrow-season');
-      if (el && D.season) el.textContent = String(D.season).replace(/\s*MLS$/, '');
-      setStatus('ready', statusSummary(D));
-      RonChrome.fresh(D.generated, { starts: (D.schedule || []).filter(g => g.state !== 'post').map(g => g.start) });
-    } catch (e) { D = 'error'; setStatus('error'); }
+  const ALL = {}, LG_BAD = {}, LG_BUSY = {};     // league -> its data.json; the ones that failed; the ones on their way
+  // A club's letters are unique inside a league, not across them (Torino and Toronto are both TOR). The second league to
+  // arrive with a taken abbreviation carries an invisible mark on it, so the maps keyed by club stay apart and it reads the same.
+  const AB_OWNER = {}, AB_DUP = {};
+  function apart(k, j) {
+    if (j.teams && !AB_DUP[k]) { AB_DUP[k] = new Set(); for (const ab of Object.keys(j.teams)) { AB_OWNER[ab] ??= k; if (AB_OWNER[ab] !== k) AB_DUP[k].add(ab); } }
+    const dup = AB_DUP[k]; if (!dup?.size) return j;
+    const fix = (v) => typeof v === 'string' ? (dup.has(v) ? v + '\u200b' : v) : Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [fix(a), fix(b)])) : v;
+    return fix(j);
+  }
+  /** One file of each league on the page, each fetched once; done() when any lands. */
+  function lgLoad(name, box, busy, done) {
+    const todo = lgOn().filter(k => ALL[k] && !box[k] && !busy[k]);
+    for (const k of todo) {
+      busy[k] = true;
+      dataFetch(lgFile(k, name), { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(j => { box[k] = apart(k, j); })
+        .catch(() => { box[k] = { bad: true }; }).finally(() => { busy[k] = false; done(k); });
+    }
+  }
+  const lgSeason = (s) => String(s || '').match(/^\d{4}(-\d{2})?/)?.[0] || String(s || '');
+  /** What the page draws from: the picked league's data, or every loaded league's side by side, each row and game tagged with its league. */
+  function mergeLeagues() {
+    const ks = lgOn().filter(k => ALL[k]);
+    if (!ks.length) { D = lgOn().every(k => LG_BAD[k]) ? 'error' : null; return; }
+    const X = ks.map(k => ALL[k]), by = (f) => ks.flatMap(k => ALL[k][f] || []), live = X.filter(d => (d.schedule || []).some(g => g.state !== 'post')), aged = (live.length ? live : X).map(d => d.generated).sort();
+    D = { today: X.map(d => d.today).sort().at(-1), season: X[0].season, seasonStart: X[0].seasonStart, nextDay: X.map(d => d.nextDay).filter(Boolean).sort()[0] || null,
+      generated: live.length ? aged[0] : aged.at(-1),           // the oldest league with games to come: what's on the board is at least this fresh
+      teams: Object.assign({}, ...X.map(d => d.teams)),
+      schedule: by('schedule').sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id)),
+      recap: by('recap').sort((a, b) => a.date.localeCompare(b.date) || (a.lg !== b.lg ? LG_KEYS.indexOf(a.lg) - LG_KEYS.indexOf(b.lg) : a.id.localeCompare(b.id))) };
+    const G = X.map(d => d.goals).filter(g => g?.rows?.length);
+    D.goals = G.length ? { from: G.map(g => g.from).filter(Boolean).sort()[0] || null, to: G.map(g => g.to).filter(Boolean).sort().at(-1) || null, rows: G.flatMap(g => g.rows).sort((a, b) => b.p - a.p), shotsModel: G[0].shotsModel } : null;
+    const mixed = (rows) => new Set(rows.map(r => r.lg)).size > 1;
+    D.mix = { goals: mixed(D.goals?.rows || []), schedule: mixed(D.schedule), recap: mixed(D.recap) };
+    D.dates = [...new Set(D.schedule.map(g => g.date))].sort();
+    HS = new Map(X.flatMap(d => (d.leaders || []).map(l => [l.pid, l.hs])));
+    for (const j of Object.values(RXL)) for (const g of Object.values(j.games || {})) for (const p of g.players) if (p[12]) HS.set(p[0], 1);
+    const el = document.getElementById('eyebrow-season'), S = ALL[statLg()];
+    if (el && S?.season) el.textContent = lgSeason(S.season);
+    setStatus('ready', statusSummary(D));
+    RonChrome.fresh(D.generated, { starts: D.schedule.filter(g => g.state !== 'post').map(g => g.start) });
+  }
+  async function loadSoccer(again) {
+    const todo = lgOn().filter(k => (again || !ALL[k]) && !LG_BUSY[k]);
+    if (!todo.length) return;
+    if (!D || D === 'error') setStatus('fetching');
+    await Promise.all(todo.map(async (k) => {
+      LG_BUSY[k] = true;
+      try {
+        const r = await dataFetch(lgFile(k, 'data.json'), { cache: 'no-store' });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const j = apart(k, await r.json());
+        for (const x of [...(j.schedule || []), ...(j.recap || []), ...(j.leaders || []), ...(j.goals?.rows || [])]) x.lg = k;
+        for (const x of j.goals?.rows || []) for (const q of ['sh', 'sot']) if (x[q] != null && !Array.isArray(x[q]?.pmf)) delete x[q];
+        ALL[k] = j; delete LG_BAD[k];
+      } catch (e) { LG_BAD[k] = true; }
+      LG_BUSY[k] = false;
+    }));
+    mergeLeagues();
+    if (D === 'error') setStatus('error');
     renderPanel(activeNav);
     if (D && D !== 'error') socLiveStart();
   }
   function dataGate(id) {
     const el = document.getElementById(id); if (!el) return null;
     if (!D) { el.innerHTML = '<div class="empty">Loading…</div>'; return null; }
-    if (D === 'error') { el.innerHTML = '<div class="empty">Couldn\'t load MLS data. <a href="javascript:void(0)" onclick="loadSoccer()">Retry</a></div>'; return null; }
+    if (D === 'error') { el.innerHTML = '<div class="empty">Couldn\'t load the ' + (lgSel === 'all' ? 'soccer' : LEAGUES[lgSel].name) + ' data. <a href="javascript:void(0)" onclick="loadSoccer(true)">Retry</a></div>'; return null; }
     return el;
   }
 
@@ -673,22 +766,19 @@
   // One day at a time: every goal in order (scorer, assist, the running score),
   // the team box, and who shot. data.json carries the goals and team box;
   // soccer/recap.json the per-player box, loaded the first time it's needed.
-  let RX = null, rxState = 'idle';
+  const RXL = {}, rxBusy = {};
+  /** One game's player box: 'ready', 'loading' or 'error', by its league's file. */
+  const rxOf = (lg) => !RXL[lg] ? 'loading' : RXL[lg].bad ? 'error' : 'ready';
   function loadRecapBox() {
-    if (rxState !== 'idle') return;
-    rxState = 'loading';
-    dataFetch('recap.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
-      .then(j => { RX = j; rxState = 'ready'; for (const g of Object.values(j.games || {})) for (const p of g.players) if (p[12]) HS.set(p[0], 1); })
-      .catch(() => { rxState = 'error'; })
-      .finally(() => { if (activeNav === 'recap') renderRecap(); if (activeNav === 'schedule') RonSlate.refresh(); if (socGid && document.getElementById('gm-back')) openGame(socGid); });
+    lgLoad('recap.json', RXL, rxBusy, (k) => { for (const g of Object.values(RXL[k].games || {})) for (const p of g.players) if (p[12]) HS.set(p[0], 1); if (activeNav === 'recap') renderRecap(); if (activeNav === 'schedule') RonSlate.refresh(); if (socGid && document.getElementById('gm-back')) openGame(socGid); });
   }
   // [pid, name, team, gamePos, starter, min, g, a, sh, sot, yc, rc, headshot]
-  const boxRows = (gid) => (RX?.games?.[gid]?.players || []).map(([pid, name, team, gpos, st, min, g, a, sh, sot, yc, rc, hs]) => ({ pid, name, team, gpos, st, min, g, a, sh, sot, yc, rc, hs }));
+  const boxRows = (gid) => (Object.values(RXL).find(j => j.games?.[gid])?.games[gid].players || []).map(([pid, name, team, gpos, st, min, g, a, sh, sot, yc, rc, hs]) => ({ pid, name, team, gpos, st, min, g, a, sh, sot, yc, rc, hs }));
   const recapDates = () => [...new Set((D.recap || []).map(g => g.date))].sort();
-  /** Match days in rounds: back-to-back days are one round (Saturday + Sunday); a midweek day stands alone. Keyed by the first day. */
+  /** Match days in rounds: back-to-back days are one round (Friday to Monday, or a midweek pair), a new one starting each Tuesday and Friday. Keyed by the first day. */
   function recapRounds() {
     const out = [];
-    for (const d of recapDates()) { const r = out[out.length - 1]; if (r && Date.parse(d) - Date.parse(r[r.length - 1]) <= 864e5) r.push(d); else out.push([d]); }
+    for (const d of recapDates()) { const r = out[out.length - 1]; if (r && Date.parse(d) - Date.parse(r[r.length - 1]) <= 864e5 && ![2, 5].includes(new Date(d + 'T12:00:00Z').getUTCDay())) r.push(d); else out.push([d]); }
     return out;
   }
   const roundLabel = (r, long) => {
@@ -763,8 +853,8 @@
             <div class="rx-sub">${posFam(p.gpos) || 'SUB'} · ${p.min}'${p.g ? ` · ${p.g === 1 ? 'scored' : p.g + ' goals'}` : ''}</div></div>
           <div class="rx-right"><span class="rx-stat">${p.sh}<small> sh</small></span><span class="rx-sub">${p.sot} on target</span>${(() => { const c = loggedShots(ghGame(G.date, G.id)?.[p.pid], p).sh; return c ? `<span class="rx-grade ${p.sh > c.line ? 'hit' : 'miss'}">${p.sh > c.line ? '✓' : '✗'} o${c.line} ${Odds.am(c.p)}</span>` : ''; })()}</div>
         </div>`).join('');
-      const shotsHtml = rxState === 'ready' ? shooters || '<div class="rx-none">No shots logged.</div>'
-        : rxState === 'error' ? '<div class="rx-none">Couldn\'t load the player box.</div>' : '<div class="rx-none">Loading…</div>';
+      const shotsHtml = rxOf(G.lg) === 'ready' ? shooters || '<div class="rx-none">No shots logged.</div>'
+        : rxOf(G.lg) === 'error' ? '<div class="rx-none">Couldn\'t load the player box.</div>' : '<div class="rx-none">Loading…</div>';
       // a round of two days: each day under its own heading
       const day = round.length > 1 && (k === 0 || games[k - 1].date !== G.date)
         ? `<div class="gl-day">${dayLabel(G.date, true)} · ${games.filter(x => x.date === G.date).length} game${games.filter(x => x.date === G.date).length === 1 ? '' : 's'}</div>` : '';
@@ -776,7 +866,7 @@
             ${logoImg(G.away.ab, 'rg-logo')}<span class="${aWin ? 'w' : ''}">${esc(G.away.ab)} ${G.away.score}</span>
             <span style="color:var(--dim)">–</span>
             <span class="${hWin ? 'w' : ''}">${G.home.score} ${esc(G.home.ab)}</span>${logoImg(G.home.ab, 'rg-logo')}
-          </span>${G.len > 90 ? '<span class="rg-end">AET</span>' : ''}${slugTag(G.slug)}${tpHtml}
+          </span>${lgMark(G.lg, 'recap')}${G.len > 90 ? '<span class="rg-end">AET</span>' : ''}${slugTag(G.slug)}${tpHtml}
           <button class="rx-btn" onclick="openGame('${G.id}')">Box score</button>
         </div>
         <div class="rx-grid">
@@ -863,7 +953,7 @@
     gid = String(gid);
     const s = D.schedule.find(g => g.id === gid); if (s) return s;
     const r = (D.recap || []).find(g => g.id === gid); if (!r) return null;
-    return { id: gid, start: null, date: r.date, slug: r.slug, state: 'post', detail: r.len > 90 ? 'AET' : 'FT', home: r.home, away: r.away, lines: null };
+    return { id: gid, lg: r.lg, start: null, date: r.date, slug: r.slug, state: 'post', detail: r.len > 90 ? 'AET' : 'FT', home: r.home, away: r.away, lines: null };
   }
   const COL_GOAL = { k: 'goal', lab: 'Goal', title: 'Anytime goal', yes: true };
   const BX_SOC = [{ k: 'min', lab: 'MIN', title: 'Minutes played' }, { k: 'g', lab: 'G', title: 'Goals' }, { k: 'a', lab: 'A', title: 'Assists' },
@@ -883,7 +973,7 @@
         note: 'Our price for every player in the rotation, if he plays (books void a player who doesn\'t): to score, and his projected shots and shots on target with the line closest to even and its fair price. Tap a number for the full ladder, a player for his goal price.',
         empty: g.state === 'in' ? 'Live: the box fills in at full time.' : 'Prices post once the game is inside the build\'s window, about four days out.' });
     }
-    if (rxState !== 'ready') { loadRecapBox(); return `<div class="empty" style="padding:2rem 0">${rxState === 'error' ? 'Couldn\'t load the player box.' : 'Loading…'}</div>`; }
+    if (rxOf(g.lg) !== 'ready') { loadRecapBox(); return `<div class="empty" style="padding:2rem 0">${rxOf(g.lg) === 'error' ? 'Couldn\'t load the player box.' : 'Loading…'}</div>`; }
     const P = boxRows(g.id), H = ghGame(g.date, g.id) || {};
     const cells = (p) => ({ ...Object.fromEntries(BX_SOC.map(c => [c.k, { info: true, big: c.k === 'min' ? `${p.min}'` : p[c.k], sort: p[c.k] }])),
       ...(ghP(H[p.pid]) != null ? { goal: { p: ghP(H[p.pid]), got: p.g } } : {}), ...loggedShots(H[p.pid], p) });
@@ -894,7 +984,7 @@
         { name: 'Starting XI', cols: [COL_GOAL, ...BX_SOC], rows: mine.filter(p => p.st).sort((a, b) => (FAM_ORDER[posFam(a.gpos)] ?? 9) - (FAM_ORDER[posFam(b.gpos)] ?? 9)).map(row) },
         { name: 'Subs', cols: [COL_GOAL, ...BX_SOC], rows: mine.filter(p => !p.st).sort((a, b) => b.min - a.min).map(row) }] };
     });
-    if (ghState === 'idle' || ghState === 'loading') loadGoalHist();
+    loadGoalHist();
     return RonSlate.box({ state: Object.keys(H).length ? 'post' : 'pre', teams,
       note: 'What each player did, graded against our last prices before kickoff: to score, and over his shots and on-target lines (green: it landed; a long price is meant to miss).',
       empty: 'No player box for this game (it\'s older than the recap\'s four weeks).' });
@@ -951,7 +1041,9 @@
   RonSlate.onSort(() => { if (socGid && document.getElementById('gm-back')) openGame(socGid); });
   /** The split view's rail: the day's games, stacked like a scoreboard. */
   function socRail(games, date) {
-    return [{ label: dayLabel(date), sub: 'expected goals · moneyline', games: games.map(g => {
+    // All: a group per league; one league: the day
+    const gs = lgSel === 'all' ? LG_KEYS.map(k => [k, games.filter(g => g.lg === k)]).filter(x => x[1].length) : [[null, games]];
+    return gs.map(([k, list]) => ({ label: k ? LEAGUES[k].name : dayLabel(date), sub: 'expected goals · moneyline', games: list.map(g => {
       const L = g.lines, final = g.state === 'post', live = g.state === 'in';
       const team = (t, home) => ({ abbr: t.ab, logo: logoImg(t.ab, ''), rec: esc(record(t.ab, t.rec)),
         score: final || live ? t.score ?? 0 : null, lost: final && (home ? g.home.score < g.away.score : g.away.score < g.home.score),
@@ -960,7 +1052,7 @@
         when: final ? esc(g.detail || 'FT') : live ? `Live · ${esc(g.detail || '')}` : gameTime(g.start),
         note: !final && !live && L ? `${L.mlDraw != null ? `Draw ${odds(L.mlDraw)}` : ''}${L.total != null ? ` · O/U ${L.total}` : ''}` : '',
         teams: [team(g.away, false), team(g.home, true)], pick: pickHtml(topPick(g)) };
-    }) }];
+    }) }));
   }
   function renderSchedule() {
     const el = dataGate('schedule-content'); if (!el) return;
@@ -980,20 +1072,21 @@
       <div class="result-meta"><b>${dayLabel(scheduleDate, true)}</b> · ${games.length} game${games.length === 1 ? '' : 's'} · lines are DraftKings' · "g" = the goals the line expects</div>`;
     const next = games.find(g => g.state !== 'post') || games[0];
     RonSlate.render(el, { key: 'soccer', top, pick: next?.id, panel: (gid) => { const g = socGameOf(gid); return g ? socGameHtml(g) : ''; }, rail: socRail(games, scheduleDate),
-      list: `<div class="sc-list">${games.map(gameRow).join('') || '<div class="empty">No games on this date.</div>'}</div>` });
+      list: `<div class="sc-list">${(lgSel === 'all' ? LG_KEYS.map(k => [k, games.filter(g => g.lg === k)]).filter(x => x[1].length)
+        .map(([k, list], i, a) => (a.length > 1 ? `<div class="gl-day">${lgMark(k, 'schedule')} ${LEAGUES[k].name}</div>` : '') + list.map(gameRow).join('')).join('') : games.map(gameRow).join('')) || '<div class="empty">No games on this date.</div>'}</div>` });
   }
   // ── Live: ESPN's scoreboard once a minute while a game is on (the build runs hourly) ──
-  const SOC_SB = 'https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/scoreboard?dates=';
+  const socSb = (lg, d) => `https://site.api.espn.com/apis/site/v2/sports/soccer/${LEAGUES[lg].espn}/scoreboard?dates=${d.replace(/-/g, '')}`;
   let sLiveTimer = null, sLiveBusy = false;
   const socLiveDays = () => { const now = Date.now();
-    return [...new Set((D?.schedule || []).filter(g => g.state !== 'post' && g.start && Date.parse(g.start) - 15 * 60e3 <= now && now - Date.parse(g.start) < 3.5 * 3600e3).map(g => g.date))]; };
+    return [...new Set((D?.schedule || []).filter(g => g.state !== 'post' && g.start && Date.parse(g.start) - 15 * 60e3 <= now && now - Date.parse(g.start) < 3.5 * 3600e3).map(g => `${g.lg}|${g.date}`))]; };
   async function socLiveTick() {
     if (sLiveBusy || document.hidden || !D || D === 'error') return;
     const days = socLiveDays(); if (!days.length) return;
     sLiveBusy = true;
     try {
       for (const d of days) {
-        const j = await (await fetch(SOC_SB + d.replace(/-/g, ''))).json();
+        const j = await (await fetch(socSb(...d.split('|')))).json();
         for (const ev of j.events || []) {
           const c = ev.competitions?.[0], st = c?.status || ev.status || {}, side = Object.fromEntries((c?.competitors || []).map(x => [x.homeAway, x]));
           const g = D.schedule.find(x => x.id === ev.id);
@@ -1026,17 +1119,11 @@
   const ST_SHOW = 150;
   function setStF(k, v) { stF[k] = v; renderStats(); }
   // League: goals per game by day (trend.js), from soccer/league-days.json — a row per regular-season final.
-  let leagueDays = null;           // null = not asked yet, 'loading', 'error', or the file
-  function loadLeagueDays() {
-    if (leagueDays !== null) return;
-    leagueDays = 'loading';
-    dataFetch('league-days.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
-      .then(j => { leagueDays = j; }).catch(() => { leagueDays = 'error'; })
-      .finally(() => { if (activeNav === 'stats') renderStats(); });
-  }
+  const LDL = {}, ldBusy = {};     // league -> its log
+  const loadLeagueDays = () => lgLoad('league-days.json', LDL, ldBusy, () => { if (activeNav === 'stats') renderStats(); });
   function goalSeries(team) {
     const by = new Map();
-    for (const [d, a, h, ga, gh] of Object.values(leagueDays?.games || {})) {
+    for (const [d, a, h, ga, gh] of Object.values(LDL[statLg()]?.games || {})) {
       if (d >= D.today || (team !== 'ALL' && a !== team && h !== team)) continue;
       const p = by.get(d) || { date: d, n: 0, tot: 0 };
       p.n++; p.tot += team === 'ALL' ? ga + gh : h === team ? gh : ga;
@@ -1047,12 +1134,13 @@
   }
   function renderLeague(el, tabs) {
     loadLeagueDays();
+    const S = ALL[statLg()], log = LDL[statLg()];
     el.innerHTML = tabs + '<div id="trend-box"></div>';
     const box = document.getElementById('trend-box');
-    if (leagueDays === null || leagueDays === 'loading') { box.innerHTML = '<div class="empty">Loading…</div>'; return; }
-    RonTrend.render(box, { key: 'soccer', noun: 'Goals', unit: 'goals/game', grain: 'day', series: goalSeries, dec: 2,
-      empty: leagueDays === 'error' ? 'Couldn\'t load the league log.' : `The chart starts with the season's first game (${dayLabel(D.seasonStart, true)}).`,
-      teams: [{ v: 'ALL', name: 'All teams' }, ...Object.keys(D.teams || {}).sort((a, b) => teamName(a).localeCompare(teamName(b))).map(v => ({ v, name: teamName(v) }))],
+    if (!log) { box.innerHTML = '<div class="empty">Loading…</div>'; return; }
+    RonTrend.render(box, { key: 'soccer-' + statLg(), noun: 'Goals', unit: 'goals/game', grain: 'day', series: goalSeries, dec: 2,
+      empty: log.bad ? 'Couldn\'t load the league log.' : `The chart starts with the season's first game (${dayLabel(S.seasonStart, true)}).`,
+      teams: [{ v: 'ALL', name: 'All teams' }, ...Object.keys(S.teams || {}).sort((a, b) => teamName(a).localeCompare(teamName(b))).map(v => ({ v, name: teamName(v) }))],
       note: 'Goals by both teams, per game, regular season (own goals count). With a team picked: that team\'s own goals per game.' });
   }
   function renderStats() {
@@ -1061,8 +1149,9 @@
         <button class="sub-btn${stF.view === 'leaders' ? ' active' : ''}" onclick="setStF('view','leaders')">Leaders</button>
         <button class="sub-btn${stF.view === 'league' ? ' active' : ''}" onclick="setStF('view','league')">League</button>
       </div>`;
+    const S = ALL[statLg()]; if (!S) { el.innerHTML = '<div class="empty">Loading…</div>'; return; }
     if (stF.view === 'league') return renderLeague(el, tabsHtml);
-    const all = D.leaders || [];
+    const all = S.leaders || [];
     const teams = [...new Set(all.map(r => r.team).filter(Boolean))].sort();
     if (stF.team !== 'all' && !teams.includes(stF.team)) stF.team = 'all';
     const [sortLbl, val, rate] = ST_SORT[stF.sort] || ST_SORT.g;
@@ -1084,7 +1173,7 @@
         </div>
         <div class="st-total"><b>${fmt(val(r))}</b><span>${esc(sortLbl)}</span></div></div>`;
     };
-    const lastSeason = D.leadersFrom !== D.season;
+    const lastSeason = S.leadersFrom !== S.season;
     el.innerHTML = `${tabsHtml}<div class="pairs-filter-row">
         <span class="due-filter-label">Pos</span>
         ${posChip('all', 'All')}${posChip('FWD', 'Forwards')}${posChip('MID', 'Midfield')}${posChip('DEF', 'Defenders')}${posChip('GK', 'Keepers')}
@@ -1094,7 +1183,7 @@
         <select class="fl-sel" onchange="setStF('sort',this.value)">${sortOpts}</select>
         <select class="fl-sel" onchange="setStF('team',this.value)">${teamOpts}</select>
       </div>
-      <div class="result-meta">${rows.length} players${rows.length > ST_SHOW ? ` · top ${ST_SHOW} shown` : ''} · <b>${esc(D.leadersFrom)}</b>${lastSeason ? ' (last season, until games are played)' : ''} · sorted by <b>${esc(sortLbl)}</b>${rate ? ' · 450+ minutes' : ''}</div>
+      <div class="result-meta">${rows.length} players${rows.length > ST_SHOW ? ` · top ${ST_SHOW} shown` : ''} · <b>${LEAGUES[statLg()].name} ${esc(lgSeason(S.leadersFrom))}</b>${lastSeason ? ' (last season, until games are played)' : ''} · sorted by <b>${esc(sortLbl)}</b>${rate ? ' · 450+ minutes' : ''}</div>
       <div class="rc-list">${rows.length ? rows.slice(0, ST_SHOW).map(row).join('') : '<div class="empty">No players match these filters.</div>'}</div>`;
   }
 
@@ -1155,6 +1244,8 @@
   // position's, his team's goals off the line, and his share of its penalties.
   // Prices are pre-lineup; once a lineup posts (about an hour out) a player
   // outside the matchday squad drops off and the rest carry XI / bench.
+  /** The backtest line, one per league on the page: each season priced by a model fitted only on the seasons before it. */
+  const lgTested = (f) => { const x = lgOn().filter(k => ALL[k]?.goals?.rows?.length).map(k => [k, f(ALL[k])]).filter(v => v[1]); return x.length ? ` Tested on seasons it hadn't seen: ${x.map(([k, t]) => `${LEAGUES[k].name} ${t}`).join('; ')}.` : ''; };
   const GOAL_MIN = 0.02;            // the board's floor: a 1-in-50 defender is noise on a list (the box score keeps him)
   const gF = RonUf.state('setGoalsF', { open: false, game: 'all', pos: 'ALL', sort: 'p', q: '', view: 'cards' });   // RonUf.state: the sheet's Reset / what's changed
   function setGoalsF(k, v) { gF[k] = v; renderGoals(); }
@@ -1213,7 +1304,7 @@
             <td class="num dim">${r.sh90.toFixed(2)}</td>
             <td class="num dim">${r.g90.toFixed(2)}</td>
             <td class="num dim">${r.pk ? Math.round(r.pk * 100) + '%' : '—'}</td>
-            <td class="dim">${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))}</td>
+            <td class="dim">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))}</td>
           </tr>`).join('')}</tbody></table></div>`;
     } else {
       body = `<div class="pb-list">${rows.map(r => `
@@ -1221,7 +1312,7 @@
           <div class="pb-rank">${r.rank}</div>${faceHtml(r.pid, r.name, r.hs)}
           <div class="pb-info">
             <div class="pb-nm">${esc(r.name)}${posBadge(r.pos)}${xiTag(r)}</div>
-            <div class="pb-line">${logoImg(r.team, 'pb-logo')} ${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} ${gameTime(r.start)}${r.noLine ? ' · <i>no line yet</i>' : ''}</div>
+            <div class="pb-line">${lgMark(r.lg)}${logoImg(r.team, 'pb-logo')} ${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} ${gameTime(r.start)}${r.noLine ? ' · <i>no line yet</i>' : ''}</div>
           </div>
           <div class="pb-facts">${facts(r)}</div>
           ${RonLive.on ? RonLive.head(...glLive(r)) : `<div class="pb-price">
@@ -1230,8 +1321,7 @@
           </div>${RonLive.card(...glLive(r))}`}
         </div>`).join('')}</div>`;
     }
-    const M = G.model;
-    el.innerHTML = dayBar() + controls + meta + body + `<div class="t3-note">Priced off his expected minutes (his last five games for this team), his shots, shots on target and goals per 90 (shrunk toward his position's, so a hot month counts for a little), the goals the line expects from his team, and his share of its penalties. Every price is <b>if he plays</b>: books void a player prop when he doesn't take part, so his chance of sitting is taken out. It's a mix of the two ways he plays: he starts, or comes off the bench. When lineups post, about an hour before kickoff, the role is known: a player outside the matchday squad drops off, the rest are tagged XI or bench, and every price sharpens.${M ? ` Walk-forward over ${M.seasons[0]}–${M.seasons[M.seasons.length - 1]} (each season priced by a model fitted only on the seasons before it): AUC ${M.auc.toFixed(3)} before the lineups${M.aucKnown ? `, ${M.aucKnown.toFixed(3)} once they post` : ''}, calibrated within a point or two from 1% to 50%.` : ''}</div>`;
+    el.innerHTML = dayBar() + controls + meta + body + `<div class="t3-note">Priced off his expected minutes (his last five games for this team), his shots, shots on target and goals per 90 (shrunk toward his position's, so a hot month counts for a little), the goals the line expects from his team, and his share of its penalties. Every price is <b>if he plays</b>: books void a player prop when he doesn't take part, so his chance of sitting is taken out. It's a mix of the two ways he plays: he starts, or comes off the bench. When lineups post, about an hour before kickoff, the role is known: a player outside the matchday squad drops off, the rest are tagged XI or bench, and every price sharpens.${lgTested((d) => { const M = d.goals?.model; return M && `AUC ${M.auc.toFixed(3)} before the lineups${M.aucKnown ? `, ${M.aucKnown.toFixed(3)} once they post` : ''} (${M.seasons[0]}–${M.seasons.at(-1)})`; })}</div>`;
   }
   // ── What moves a goal price: the tornado (as /nhl's goal card) ─────────
   // Each factor is a multiplier on his expected goals against a reference
@@ -1257,7 +1347,7 @@
   function goalTornado(r) {
     if (!r.fx) return '';
     const parts = GFX.map(([k, lab, det, tip]) => ({ k, lab, det: det(r), tip, d: r.fx.d[k] || 0 }));
-    const pool = (D.goals?.rows || []).filter(x => x.fx && x.pos === r.pos);
+    const pool = (D.goals?.rows || []).filter(x => x.fx && x.pos === r.pos && x.lg === r.lg);      // his own league's players
     const rank = (k, v) => { let lo = 0, hi = 0; for (const x of pool) { const y = x.fx.d[k] || 0; if (y < v - 1e-9) lo++; if (y <= v + 1e-9) hi++; } return pool.length ? (lo + hi) / 2 / pool.length : 0.5; };
     const roleNames = { FWD: 'forwards', MID: 'midfielders', DEF: 'defenders', GK: 'keepers' }[r.pos] || 'players';
     const pctOk = pool.length >= 20, mode = pctOk ? gcMode : 'x';
@@ -1409,7 +1499,7 @@
             <td class="num dim">${r.osha != null ? r.osha.toFixed(1) : '—'}</td>
             <td class="num dim">${Math.round(r.S.ps * 100)}%</td>
             <td class="num dim">${r.S.r90.toFixed(2)}</td>
-            <td class="dim">${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))}</td>
+            <td class="dim">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))}</td>
           </tr>`).join('')}</tbody></table></div>`;
     } else {
       body = `<div class="pb-list">${rows.map(r => `
@@ -1417,7 +1507,7 @@
           <div class="pb-rank">${r.rank}</div>${faceHtml(r.pid, r.name, r.hs)}
           <div class="pb-info">
             <div class="pb-nm">${esc(r.name)}${posBadge(r.pos)}${xiTag(r)}</div>
-            <div class="pb-line">${logoImg(r.team, 'pb-logo')} ${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} ${gameTime(r.start)}
+            <div class="pb-line">${lgMark(r.lg)}${logoImg(r.team, 'pb-logo')} ${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} ${gameTime(r.start)}
               <span class="sg-proj"><b>${r.S.mu.toFixed(1)}</b> proj</span></div>
           </div>
           <div class="pb-facts">
@@ -1431,8 +1521,7 @@
           </div>${RonLive.card(...shLive(r))}`}
         </div>`).join('')}</div>`;
     }
-    const W = G.shotsModel?.[k];
-    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. Once lineups post, about an hour before kickoff, the role is known and the prices move.${W ? ` Walk-forward ${W.seasons[0]}–${W.seasons[W.seasons.length - 1]}: AUC ${(W.auc?.[k === 'sh' ? '1.5' : '0.5'] ?? 0).toFixed(3)} at o${k === 'sh' ? '1.5' : '0.5'}; calibrated within a point or two except the very top (stars start, and shoot, a little more than it says before the lineups post).` : ''}</div>`;
+    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. In the Premier League the line's goals for each side, his team's own shooting and his last five games count too; in MLS they made it worse. Once lineups post, about an hour before kickoff, the role is known and the prices move.${lgTested((d) => { const W = d.goals?.shotsModel?.[k], L = k === 'sh' ? '1.5' : '0.5'; return W && `AUC ${(W.auc?.[L] ?? 0).toFixed(3)} at o${L} (${W.seasons[0]}–${W.seasons.at(-1)})`; })} The very top runs a little low: stars start, and shoot, more than it says before the lineups post.</div>`;
   }
 
   // ── The ladder card (/ladder.js): the distribution, over/under, every line ──
@@ -1524,15 +1613,11 @@
   }
 
   // Our last pre-kickoff price for every priced player (soccer/goals-history.json): Recap and Schedule grade off it.
-  let GH = null, ghState = 'idle';
+  const GHL = {}, ghBusy = {};
   function loadGoalHist() {
-    if (ghState !== 'idle') return;
-    ghState = 'loading';
-    dataFetch('goals-history.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject())
-      .then(j => { GH = j; ghState = 'ready'; }).catch(() => { ghState = 'error'; })
-      .finally(() => { if (activeNav === 'recap') renderRecap(); if (activeNav === 'schedule') renderSchedule(); if (activeNav === 'home') renderHome(); });
+    lgLoad('goals-history.json', GHL, ghBusy, () => { if (activeNav === 'recap') renderRecap(); if (activeNav === 'schedule') renderSchedule(); if (activeNav === 'home') renderHome(); });
   }
-  const ghGame = (date, gid) => GH?.days?.[date]?.[gid] || null;
+  const ghGame = (date, gid) => { for (const j of Object.values(GHL)) if (j.days?.[date]?.[gid]) return j.days[date][gid]; return null; };
   /** A logged entry: { g, sh: [mu, P(o0.5) …], sot } (a bare number is an early goal-only one). */
   const ghP = (v) => typeof v === 'number' ? v : v?.g ?? null;
   /** A game's top pick: before kickoff off the board, after it off the price log; graded once final from the goal list. */
@@ -1582,16 +1667,16 @@
       return `<div class="hm-row">
         ${logoImg(g.away.ab, 'hm-glogo')}
         <span class="hm-name hm-matchup">${esc(g.away.ab)} <span class="hm-at">@</span> ${esc(g.home.ab)}${fav ? ` <span class="hm-subtle">${esc(fav[0])} ${odds(fav[1])}${L.total != null ? ` · O/U ${L.total}` : ''}</span>` : ''}</span>
-        ${logoImg(g.home.ab, 'hm-glogo')}
+        ${logoImg(g.home.ab, 'hm-glogo')}${lgMark(g.lg, 'schedule')}
         <span class="hm-score" style="font-size:0.84rem;color:var(--muted)">${gameTime(g.start)}</span></div>`;
     }).join('');
     // ── The scorers ───────────────────────────────────────────────────────
-    const leaders = [...(D.leaders || [])].sort((a, b) => b.g - a.g || b.a - a.a).slice(0, 5).map((r, i) => `
+    const SL = ALL[statLg()] || {}, leaders = [...(SL.leaders || [])].sort((a, b) => b.g - a.g || b.a - a.a).slice(0, 5).map((r, i) => `
       <div class="hm-row"><span class="hm-subtle" style="width:0.9rem">${i + 1}</span>
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
         <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${esc(r.pos || '')} ${esc(r.team)} · ${r.a} ast · ${r.sh} shots · ${r.sot} on target</span></span>
         <span class="hm-score hot">${r.g}<span class="hm-subtle" style="font-size:0.766rem"> G</span></span></div>`).join('');
-    const shooters = [...(D.leaders || [])].filter(r => r.min >= 450).sort((a, b) => per90(b.sh, b) - per90(a.sh, a)).slice(0, 5).map((r, i) => `
+    const shooters = [...(SL.leaders || [])].filter(r => r.min >= 450).sort((a, b) => per90(b.sh, b) - per90(a.sh, a)).slice(0, 5).map((r, i) => `
       <div class="hm-row"><span class="hm-subtle" style="width:0.9rem">${i + 1}</span>
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
         <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${esc(r.pos || '')} ${esc(r.team)} · ${per90(r.sot, r).toFixed(2)} on target / 90</span></span>
@@ -1600,15 +1685,15 @@
     const goalsHome = (D.goals?.rows || []).filter(r => new Date(r.start) > new Date()).slice(0, 5).map(r => `
       <div class="hm-row" onclick="event.stopPropagation(); openGoalCard('${r.pid}','${r.gid}')">
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
-        <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} · ${r.em.toFixed(0)}' exp</span></span>
+        <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} · ${r.em.toFixed(0)}' exp</span></span>
         <span class="hm-score hm-bet"><small>score</small><b class="${r.p >= 0.5 ? 'odfav' : 'oddog'}">${Odds.inline(r.p)}</b></span></div>`).join('');
     const shotsHome = (D.goals?.rows || []).filter(r => r.sh && new Date(r.start) > new Date()).sort((a, b) => b.sh.mu - a.sh.mu).slice(0, 5).map(r => {
       const L = evenLine(r.sh.pmf, SK.sh.lines), p = pOver(r.sh.pmf, L);
       return `<div class="hm-row" onclick="event.stopPropagation(); openShotCard('sh','${r.pid}')">
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
-        <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${r.sh.mu.toFixed(1)} shots proj · ${r.sot.mu.toFixed(1)} on target</span></span>
+        <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${r.sh.mu.toFixed(1)} shots proj · ${r.sot.mu.toFixed(1)} on target</span></span>
         <span class="hm-score hm-bet"><small>o${L}</small><b class="${p >= 0.5 ? 'odfav' : 'oddog'}">${Odds.inline(p)}</b></span></div>`; }).join('');
-    const lead = esc(String(D.leadersFrom).replace(/\s*MLS$/, ''));
+    const lead = `${LEAGUES[statLg()].name} ${lgSeason(SL.leadersFrom)}`;
     el.innerHTML = `
       <div class="hm-cols">
         <div class="hm-col">
@@ -1626,6 +1711,6 @@
 
   document.addEventListener('DOMContentLoaded', () => { updateThemeToggleIcon(); applyRouteState(); loadSoccer(); });
 </script>
-<script src="/welcome.js?v=5" defer></script>
+<script src="/welcome.js?v=6" defer></script>
 </body>
 </html>

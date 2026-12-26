@@ -18,7 +18,7 @@
   const pc = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
   const usd = (x, sign) => `${x < 0 ? '−' : sign && x > 0 ? '+' : ''}$${Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const amNum = (p) => p > 0 && p < 1 ? parseInt(Odds.am(p), 10) : null;
-  const SP = { nhl: 'NHL', nba: 'NBA', nfl: 'NFL', mlb: 'MLB', soccer: 'MLS' };
+  const SP = { nhl: 'NHL', nba: 'NBA', nfl: 'NFL', mlb: 'MLB', soccer: 'Soccer' };
   const RES = { open: 'Open', win: 'Won', loss: 'Lost', push: 'Push / void', check: 'Check' };
 
   // ── Storage ──

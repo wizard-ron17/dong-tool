@@ -7,7 +7,8 @@
 (function () {
   if (window.RonVs) return;
   const AS_OF = 'Nov 9', SINCE = 'Oct 28';
-  const GAMES = { nhl: 104, nfl: 29, nba: 122 };
+  const GAMES = { nhl: 104, nfl: 29, nba: 122, soccer: 100 };
+  const SINCE_OF = { soccer: 'Aug 21' };      // graded on a different window (12/25, ~/ron-engine/smartstake/study/soccer_closes.py)
   // sport -> tool (the nav key in RonChrome.mount's tools) -> [[market, verdict, ours vs the close]]
   // even = within .001 of each other
   const TOOLS = {
@@ -36,10 +37,17 @@
       doubles: [['Double-double', 'mkt', '.3607 vs .3484'], ['Triple-double', 'mkt', '.1486 vs .1395']],
     },
   };
+  // soccer: the Premier League, players who started (books price a player off the bench like a starter, so all players
+  // together would flatter us: goals .2543 vs .2641)
+  TOOLS.soccer = {
+    goals: [['Anytime goal, Premier League starters', 'even', '.2902 vs .2896']],
+    shots: [['Shots, Premier League starters', 'mkt', '.5042 vs .4977 at 2+'], ['Shots on target, Premier League starters', 'mkt', '.5323 vs .5268 at 1+']],
+  };
   // the tools' names as their menus show them (for the Models page)
   const NAMES = { nhl: { picks: 'Goals', points: 'Points', shots: 'Shots', blocks: 'Blocked Shots', saves: 'Saves', allowed: 'Goals Allowed', hits: 'Hits' },
     nfl: { picks: 'Tuds', yards: 'Yards', receptions: 'Receptions', kickers: 'Kickers', completions: 'Completions', interceptions: 'Interceptions' },
-    nba: { threes: 'Threes', points: 'Points', first: 'First Basket', stocks: 'Steals & Blocks', doubles: 'Double & Triple-Doubles' } };
+    nba: { threes: 'Threes', points: 'Points', first: 'First Basket', stocks: 'Steals & Blocks', doubles: 'Double & Triple-Doubles' },
+    soccer: { goals: 'Goals', shots: 'Shots' } };
   const WORD = { us: 'Ours sharper', even: 'Even', mkt: 'Close sharper', none: 'Not graded' };
   const SUM = { us: ['us', 'Beats the close'], mix: ['mix', 'Mixed'], even: ['even', 'Even'], mkt: ['mkt', 'Close sharper'], none: ['none', 'Not graded'] };
 
@@ -48,7 +56,7 @@
     const v = new Set(M.map(m => m[1]));
     const k = v.has('us') && v.has('mkt') ? 'mix' : v.has('us') ? 'us' : v.has('mkt') ? 'mkt' : v.has('even') ? 'even' : 'none';
     const n = GAMES[sport];
-    const tip = `${SUM[k][1]} ${k === 'mix' ? '(some markets ahead, some behind) ' : ''}vs the close, ${n ? `${n} games since ${SINCE}` : `as of ${AS_OF}`} (log loss, lower is better):\n` + M.map(([m, x, s]) => `${m}: ${WORD[x]} (${s})`).join('\n');
+    const tip = `${SUM[k][1]} ${k === 'mix' ? '(some markets ahead, some behind) ' : ''}vs the close, ${n ? `${n} games since ${SINCE_OF[sport] || SINCE}` : `as of ${AS_OF}`} (log loss, lower is better):\n` + M.map(([m, x, s]) => `${m}: ${WORD[x]} (${s})`).join('\n');
     return { k: SUM[k][0], label: SUM[k][1], tip, markets: M, games: n };
   }
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -72,5 +80,5 @@
   .vs-none { color: var(--muted, #8a94a6); background: color-mix(in srgb, var(--muted, #8a94a6) 10%, var(--surface1, #18181a)); border-color: color-mix(in srgb, var(--muted, #8a94a6) 25%, transparent); }`;
   if (!document.getElementById('vs-css')) { const s = document.createElement('style'); s.id = 'vs-css'; s.textContent = CSS; document.head.appendChild(s); }
 
-  window.RonVs = { AS_OF, SINCE, GAMES, TOOLS, NAMES, WORD, summary, chip };
+  window.RonVs = { AS_OF, SINCE, SINCE_OF, GAMES, TOOLS, NAMES, WORD, summary, chip };
 })();

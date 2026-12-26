@@ -9,9 +9,14 @@ on:
     #   Morning: last night's finals are in, the player state rolls forward.
     - cron: '52 11 * * *'
     #   Lines, kickoffs and finals: 10am ET to 12:52am ET.
-    - cron: '52 14-23 * * *'
+    #   (from 6am ET for England's 7:30am kickoffs; lineups themselves: watch-soccer.yml)
+    - cron: '52 10,12-23 * * *'
     - cron: '52 0-4 * * *'
-  workflow_dispatch: {}      # manual trigger from the Actions tab
+  workflow_dispatch:         # manual trigger from the Actions tab
+    inputs:
+      leagues:
+        description: 'League keys to build whatever the day (epl mls); blank = the ones due'
+        default: ''
 
 permissions:
   contents: write
@@ -39,10 +44,12 @@ jobs:
 
       - name: Build soccer/data.json
         if: steps.gate.outputs.run == 'true'
-        run: node scripts/build-soccer.js
+        env:
+          LEAGUES: ${{ inputs.leagues }}
+        run: node scripts/build-soccer.js $LEAGUES
 
       - name: Commit and push if changed
-        if: steps.gate.outputs.run == 'true'
+        if: always() && steps.gate.outputs.run == 'true'   # one league failing doesn't hold back the others
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

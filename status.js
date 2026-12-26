@@ -19,9 +19,10 @@
     ['nfl', 'build-nfl.yml', 'NFL build'], ['nfl', 'watch-nfl.yml', 'NFL game-day watch'],
     ['nhl', 'build-nhl.yml', 'NHL build'],
     ['nba', 'build-nba.yml', 'NBA build'], ['nba', 'watch-nba.yml', 'NBA lineup watch'],
-    ['soccer', 'build-soccer.yml', 'MLS build'],
+    ['soccer', 'build-soccer.yml', 'Soccer build'], ['soccer', 'watch-soccer.yml', 'Soccer lineup watch'],
   ];
-  const SPORT = { mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA', soccer: 'MLS' };
+  const SPORT = { mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA', soccer: 'Soccer' };
+  const FILE = { soccer: 'soccer/epl-data.json' };     // a sport of several leagues: the one in season
   const CACHE = 'ron-status-v1', TTL = 3 * 60e3;
 
   const CSS = `
@@ -111,7 +112,7 @@
   // stream is cancelled either way, so a 2MB file never downloads). Raw files don't count against the API limit.
   async function builtAt(sp) {
     try {
-      const r = await fetch(`${RAW}/${sp}/data.json`, { cache: 'no-store', headers: { Range: 'bytes=0-299' } });
+      const r = await fetch(`${RAW}/${FILE[sp] || sp + '/data.json'}`, { cache: 'no-store', headers: { Range: 'bytes=0-299' } });
       if (!r.ok || !r.body) return null;
       const rd = r.body.getReader(), { value } = await rd.read(); rd.cancel().catch(() => {});
       const m = new TextDecoder().decode(value || new Uint8Array()).match(/"(?:generatedAt|generated)"\s*:\s*"([^"]+)"/);

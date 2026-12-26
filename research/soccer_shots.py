@@ -40,10 +40,10 @@ import numpy as np, pandas as pd
 from scipy.special import gammaln
 from soccer_fit import poisson_glm, logistic_glm, log_loss, roc_auc_score
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-d = pd.read_csv(os.path.join(ROOT, 'research/.cache/soccer/goal_rows.csv'))
+from soccer_env import LG, CACHE, OUT
+d = pd.read_csv(os.path.join(CACHE, 'goal_rows.csv'))
 d = d[d.imp.notna() & d.tsh.notna() & d.osha.notna()].copy().reset_index(drop=True)
-SEASONS = sorted(d.season.unique()); TEST = [s for s in SEASONS if s >= 2023]
+SEASONS = sorted(d.season.unique()); TEST = SEASONS[1:]
 MK = {'sh': {'y': 'shots', 'lines': [0.5, 1.5, 2.5, 3.5, 4.5]}, 'sot': {'y': 'sots', 'lines': [0.5, 1.5, 2.5]}}
 ST_MIN, SUB_MIN = 80.0, 21.0      # a role's minutes when he has no history in it (the league's typical)
 
@@ -67,11 +67,25 @@ def count_X(t, M, kind, started):
          'losha': np.log(t.osha.values / M['league']['tsh']), 'home': t.home.values.astype(float), 'st': st}
     X['lrm2'] = X['lrm'] ** 2; X['lsh_st'] = X['lsh'] * st          # a starter's shooting counts for more than a sub's
     X['lsh2'] = X['lsh'] ** 2; X['lsot2'] = X['lsot'] ** 2          # the best shooters bend up (10/19: +0.0005 / +0.0007 log loss)
+    if EU:                                                          # Europe's extra inputs (12/25), see FEATS_EU
+        X['limp'] = np.log(t.imp.values / M['league']['imp']); X['loimp'] = np.log(t.oppImp.values / M['league']['imp']); X['ltsh'] = np.log(t.tsh.values / M['league']['tsh'])
+        X['form'] = np.log((t.rsh.values + 4 * sh90) / (t.rmin.values / 90 + 4)) - X['lsh']
+        X['lg'] = np.log((t['np'].values + 1.5) / (n90 + 15))
+        for p in ['DEF', 'FWD', 'GK']: X['is' + p] = (t.pos.values == p).astype(float)
     return pd.DataFrame(X)
 FEATS = {'sh': ['lrm', 'lrm2', 'lsh', 'lsh2', 'lsh_st', 'losha', 'home', 'st'], 'sot': ['lrm', 'lrm2', 'lsot', 'lsot2', 'lsh', 'lsh_st', 'losha', 'home', 'st']}
 # on target's rate has risen season on season (2025-26 ran ~4% over a flat fit): its counts weight recent games,
 # a 365-day half-life back from the newest row (shots showed no drift and stay flat)
 HALF_LIFE = {'sot': 365}
+# Europe (12/25, Premier League walk-forward 2023-26, starters' count log loss): the line's goals for each side, his team's
+# own shots, his last five against his norm, his finishing and his position each helped, and together beat the MLS set in
+# every season (shots -0.0034, z 7; on target -0.0018, z 5). In MLS the line and team shots made it worse, so MLS keeps its
+# own list. ESPN's 2021-24 rows miss ~7% of on-target shots (none since); correcting for that, or a half-life, added nothing.
+EU = LG != 'mls'
+if EU:
+    X_EU = ['limp', 'loimp', 'ltsh', 'form', 'lg', 'isDEF', 'isFWD', 'isGK']
+    FEATS = {'sh': FEATS['sh'] + ['lsot'] + X_EU, 'sot': FEATS['sot'] + X_EU}; HALF_LIFE = {}
+SHRINK = 4.0 if EU else 3.0
 def mu_role(t, M, kind, started):
     X = count_X(t, M, kind, started); c = M['coef']
     return np.exp(c['b0'] + sum(c[f] * X[f].values for f in FEATS[kind]))
@@ -87,8 +101,8 @@ def nb_pmf_upto(mu, a, K):
 def disp(M, mu, role):
     c = M['disp'][role]; return np.exp(c[0] + c[1] * np.log(mu))
 
-def fit(t, kind, shrink=3.0):
-    M = {'priors': priors(t), 'shrink': shrink, 'league': {'tsh': float(t.drop_duplicates(['gid', 'team']).tsh.mean())}, 'role': fit_role(t)}
+def fit(t, kind, shrink=SHRINK):
+    M = {'priors': priors(t), 'shrink': shrink, 'league': {'tsh': float(t.drop_duplicates(['gid', 'team']).tsh.mean()), **({'imp': float(t.drop_duplicates(['gid', 'team']).imp.mean())} if EU else {})}, 'role': fit_role(t)}
     p = t[t.played == 1]; y = p[MK[kind]['y']].values.astype(float)
     X = count_X(p, M, kind, p.started.values)
     w = None
@@ -155,11 +169,11 @@ if __name__ == '__main__':
 
     if '--no-write' not in sys.argv:
         models['meta'] = {'fitted': pd.Timestamp.now().strftime('%Y-%m-%d'), 'rows': int(len(d)), 'stMin': ST_MIN, 'subMin': SUB_MIN}
-        json.dump(models, open(os.path.join(ROOT, 'soccer/shots-model.json'), 'w'), indent=1)
-        print('\nwrote soccer/shots-model.json')
+        json.dump(models, open(OUT('shots-model.json'), 'w'), indent=1)
+        print('\nwrote', OUT('shots-model.json'))
         # every row's pre-lineup ladder by the exported models, for the build-side parity check
         out = d[['gid', 'pid', 'team']].copy()
         for kind in ['sh', 'sot']:
             P, mu = pmf(d, models[kind], kind); out[f'mu_{kind}'] = mu
             for L in models[kind]['lines']: out[f'{kind}_{L}'] = 1 - P[:int(L) + 1].sum(axis=0)
-        out.to_csv(os.path.join(ROOT, 'research/.cache/soccer/shot_preds.csv'), index=False)
+        out.to_csv(os.path.join(CACHE, 'shot_preds.csv'), index=False)

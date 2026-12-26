@@ -10,6 +10,7 @@
 // A manual run (workflow_dispatch) always builds. If the schedule can't be
 // read, build: a wasted run is cheaper than a stale site.
 import fs from 'node:fs';
+import { LEAGUES, LIVE, fileOf } from './soccer-leagues.js';
 const [sport, event] = process.argv.slice(2);
 const out = (run, why) => { console.log(`run=${run}`); console.error(`${sport}: ${run ? 'build' : 'skip'} — ${why}`); process.exit(0); };
 if (event === 'workflow_dispatch') out(true, 'manual run');
@@ -21,7 +22,8 @@ const shift = (n) => et(new Date(now.getTime() + n * 86400000));
 const today = shift(0), yday = shift(-1);
 
 function firstToday() {
-  try { const t = JSON.parse(fs.readFileSync(`${sport}/data.json`, 'utf8')).generated; if (t) return et(new Date(t)) < today; } catch (e) {}
+  const files = sport === 'soccer' ? LIVE.map(k => fileOf(LEAGUES[k], 'data.json')) : [`${sport}/data.json`];     // soccer: the newest league's build
+  try { const t = files.map(f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')).generated; } catch (e) { return null; } }).filter(Boolean).sort().at(-1); if (t) return et(new Date(t)) < today; } catch (e) {}
   return hour === MORNING_UTC;
 }
 
@@ -44,11 +46,11 @@ async function games(from, to) {
   }
   if (sport === 'nba' || sport === 'soccer') {
     // ESPN's NBA and soccer scoreboards take one date at a time (a range is a 400, or empty)
-    const path = sport === 'nba' ? 'basketball/nba' : 'soccer/usa.1';
+    const paths = sport === 'nba' ? ['basketball/nba'] : LIVE.map(k => `soccer/${LEAGUES[k].espn}`);     // any league's game is a game day
     const out = [];
     for (let d = from; d <= to; d = new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10)) {
-      const j = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d.replace(/-/g, '')}`)).json();
-      for (const e of j.events || []) out.push({ date: d, done: e.competitions?.[0]?.status?.type?.state === 'post' });
+      const J = await Promise.all(paths.map(async (path) => (await fetch(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d.replace(/-/g, '')}`)).json()));
+      for (const e of J.flatMap(j => j.events || [])) out.push({ date: d, done: e.competitions?.[0]?.status?.type?.state === 'post' });
     }
     return out;
   }

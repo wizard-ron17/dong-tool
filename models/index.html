@@ -22,7 +22,7 @@
 <link rel="icon" type="image/x-icon" href="/icons/favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <script src="/odds.js?v=2"></script>
-<script src="/vsmarket.js?v=1"></script>
+<script src="/vsmarket.js?v=2"></script>
 <style>
   :root { --bg:#05080f; --card:#0e1524; --card2:#131c30; --border:#233149; --border2:#2d3d5a; --text:#e8edf5; --strong:#ffffff; --muted:#8a94a6; --dim:#5b6577;
           --green:#33d07c; --gold:#f0c040; --red:#ff6b6b; --blue:#6aa9ff;
@@ -251,6 +251,8 @@
     NBA: { ico: '<img class="sp-logo" src="/icons/nba-logo.svg" alt="">', name: 'NBA', app: '/nba/', blurb: 'ESPN box scores, five seasons. Minutes drive nearly everything, which is why the ranking numbers run high: the market knows minutes too.' },
     MLB: { ico: '<img class="sp-logo" src="/icons/logo.svg" alt="">', name: 'MLB', app: '/mlb/', blurb: 'Scored from the site\'s own live, graded history this season rather than a backtest. The HR boards publish a score, not a probability, so they get ranking numbers only.' },
   };
+  // icons for every sport in the market tables; soccer has no walk-forward section here yet
+  const ICO = { ...Object.fromEntries(Object.entries(SPORT).map(([k, v]) => [k, v.ico])), Soccer: '<img class="sp-logo" src="/icons/soccer-logo.svg" alt="">' };
   // What drives each model, in a sentence or two. Keyed "SPORT|market".
   const HOW = {
     'NHL|Anytime goal': '<b>Shot volume × finishing.</b> Projected ice time and shots, his shooting over a long window, power-play time, and the matchup\'s goals for and against, into a Poisson model with an isotonic calibration layer.',
@@ -407,17 +409,18 @@
     ['NBA', 'Points vs Kalshi', 'mkt', 'Kalshi\'s points prices were sharper than ours. We publish the ladder anyway: it\'s fair, it ranks well, and it\'s the base the other NBA markets build on.'],
     ['NBA', 'Triple-doubles vs Kalshi', 'us', 'Last season Kalshi priced triple-doubles at an average <b>11.4%</b> on outcomes that hit <b>8.2%</b>: the market overpriced them. Our prices sat on the actual rate.'],
     ['NHL', 'Goals, saves and GA vs closing lines', 'even', 'Adding ESPN\'s closing lines as an input improved our goal, saves and goals-allowed models by <b>at most 0.12%</b>: the model already carries what the line knows. Parity, not an edge by itself.'],
+    ['Soccer', 'Premier League goals and shots vs closing lines', 'even', 'Over 100 games this season, a player who <b>started</b> is priced about as well by the market as by us: even on goals (<b>.2902</b> vs <b>.2896</b>), the market a little better on shots. A player who came off the bench is another story. Books price him like a starter right up to kickoff: at 2+ shots the average price said <b>54%</b> with the vig in, ours said <b>9%</b>, and <b>9%</b> hit.'],
     ['MLB', 'Home runs vs Kalshi', 'even', 'Across the late-season slates, our HR prices and Kalshi\'s mid were close, one night slightly ours (<b>.458</b> vs <b>.467</b> log loss). Homer-adjacent markets (4+ total bases, 3+ hits+runs+RBIs) were priced fair.'],
     ['MLB', 'Strikeouts vs Kalshi', 'mkt', 'On the one fully graded slate Kalshi\'s mid beat us (<b>.529</b> vs <b>.552</b>) on a high-strikeout night. Our K ladders are calibrated overall (see the live grading above); the disagreement is per-pitcher.'],
   ];
   const VERD = { us: ['v-us', 'Ours better'], mkt: ['v-mkt', 'Market better'], even: ['v-even', 'Even'], add: ['v-add', 'Market better, ours adds'] };
-  document.getElementById('mkt').innerHTML = MKT.map(([sp, h, v, p]) => `<div class="row"><div><div class="who">${SPORT[sp].ico} ${sp}</div><span class="verdict ${VERD[v][0]}">${VERD[v][1]}</span></div><div><h4>${h}</h4><p>${p}</p></div></div>`).join('');
+  document.getElementById('mkt').innerHTML = MKT.map(([sp, h, v, p]) => `<div class="row"><div><div class="who">${ICO[sp]} ${sp}</div><span class="verdict ${VERD[v][0]}">${VERD[v][1]}</span></div><div><h4>${h}</h4><p>${p}</p></div></div>`).join('');
 
   // By tool: vsmarket.js, the same table the Tools menu's chips read
   if (window.RonVs) {
     const V = RonVs;
     document.getElementById('bt-asof').textContent = `graded ${V.AS_OF}, games since ${V.SINCE}`;
-    document.getElementById('bt').innerHTML = Object.entries(V.TOOLS).map(([sp, tools]) => `<div class="bt-sp"><h4>${SPORT[sp.toUpperCase()].ico} ${sp.toUpperCase()} <small>${V.GAMES[sp]} games${V.GAMES[sp] < 25 ? ', a small sample' : ''}</small></h4>
+    document.getElementById('bt').innerHTML = Object.entries(V.TOOLS).map(([sp, tools]) => `<div class="bt-sp"><h4>${ICO[sp.toUpperCase()] || ICO.Soccer} ${sp === 'soccer' ? 'Soccer' : sp.toUpperCase()} <small>${V.GAMES[sp]} games${V.GAMES[sp] < 25 ? ', a small sample' : ''}</small></h4>
       ${Object.keys(tools).map(nav => { const s = V.summary(sp, nav); return `<div class="bt-t"><div><b>${V.NAMES[sp][nav]}</b>${V.chip(sp, nav, { menu: true })}</div>
         <ul>${s.markets.map(([m, v, x]) => `<li class="m-${v}"><span>${m}</span><i>${v === 'none' ? x : `${V.WORD[v]} · ${x}`}</i></li>`).join('')}</ul></div>`; }).join('')}</div>`).join('');
   }
@@ -447,6 +450,6 @@
     chips.forEach(a => a.classList.toggle('on', a === cur));
   }, { passive: true });
 </script>
-<script src="/welcome.js?v=5" defer></script>
+<script src="/welcome.js?v=6" defer></script>
 </body>
 </html>

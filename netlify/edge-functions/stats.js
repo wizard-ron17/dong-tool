@@ -33,11 +33,10 @@ const BOARDS = {
 };
 
 async function count(sport) {
-  const r = await fetch(`${DATA_RAW}/${sport}/data.json`);
-  if (!r.ok) return { lines: 0, players: 0 };
-  const d = await r.json();
+  const files = sport === 'soccer' ? ['soccer/epl-data.json', 'soccer/data.json'] : [`${sport}/data.json`];      // one per league
+  const ds = (await Promise.all(files.map(f => fetch(`${DATA_RAW}/${f}`).then(r => r.ok ? r.json() : null).catch(() => null)))).filter(Boolean);
   let n = 0; const who = new Set();
-  for (const [rows, fields] of BOARDS[sport](d)) for (const row of rows || []) {
+  for (const [rows, fields] of ds.flatMap(d => BOARDS[sport](d))) for (const row of rows || []) {
     let k = 0;
     for (const f of fields) k += typeof f === 'function' ? (typeof f(row) === 'number' ? f(row) : lines(f(row))) : lines(row[f]);
     if (k) { n += k; who.add(String(row.pid)); }

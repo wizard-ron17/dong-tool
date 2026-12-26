@@ -148,7 +148,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     ['nfl', '/icons/nfl-logo.svg', "Ron's Tud Tool", 'NFL'],
     ['nhl', '/icons/nhl-logo.svg', "Ron's Puck Tool", 'NHL'],
     ['nba', '/icons/nba-logo.svg', "Ron's Hoop Tool", 'NBA'],
-    ['soccer', '/icons/soccer-logo.svg', "Ron's Goal Tool", 'MLS'],
+    ['soccer', '/icons/soccer-logo.svg', "Ron's Goal Tool", 'Soccer'],
   ];
   const NAV = [
     ["home", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 11.2 12 4l9 7.2M5.5 9.4V20h13V9.4\"/></svg>", "Home"],
@@ -222,7 +222,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   // from vsmarket.js's per-market table. Boards redraw their toolbars, so a light observer puts the chip back.
   let vsP = null, vsQ = false;
   function vsLoad() {
-    vsP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vsmarket.js?v=1'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+    vsP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vsmarket.js?v=2'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
       .then(() => { vsPaint(); new MutationObserver(() => { if (!vsQ) { vsQ = true; requestAnimationFrame(() => { vsQ = false; vsPaint(); }); } }).observe(document.body, { childList: true, subtree: true }); }, () => {});
   }
   function vsPaint() {

@@ -31,7 +31,16 @@ const fonts = () => cached('fonts', 864e5, async () => {
   const want = [['Chakra', 'chakra-petch', 700], ['Jakarta', 'plus-jakarta-sans', 700], ['Jakarta', 'plus-jakarta-sans', 500], ['Jakarta', 'plus-jakarta-sans', 600], ['Mono', 'jetbrains-mono', 600]];
   return Promise.all(want.map(async ([name, fam, weight]) => ({ name, weight, style: 'normal', data: await (await fetch(fontUrl(fam, weight))).arrayBuffer() })));
 });
-const data = (sport) => cached('data:' + sport, 5 * 60e3, async () => {
+const SOCCER = { epl: ['epl-data.json', 'Premier League'], mls: ['data.json', 'MLS'] };      // league -> its file, its name
+/** Soccer: one league's board, or every league's side by side (a league that fails to load is left out). */
+async function soccerData(lg) {
+  const ks = lg ? [lg] : Object.keys(SOCCER);
+  const got = (await Promise.all(ks.map(async (k) => { try { const r = await fetch(`${DATA_RAW}/soccer/${SOCCER[k][0]}`); return r.ok ? [k, await r.json()] : null; } catch { return null; } }))).filter(Boolean);
+  const live = got.filter(([, d]) => (d.goals?.rows || []).some(r => new Date(r.start) > new Date())), use = live.length ? live : got;
+  return { lgName: use.map(([k]) => SOCCER[k][1]).join(' · ') || 'Soccer', goals: { from: use.map(([, d]) => d.goals?.from).filter(Boolean).sort()[0], rows: use.flatMap(([, d]) => d.goals?.rows || []) } };
+}
+const data = (sport, lg) => cached('data:' + sport + (lg || ''), 5 * 60e3, async () => {
+  if (sport === 'soccer') return soccerData(lg);
   const r = await fetch(`${DATA_RAW}/${sport}/data.json`); if (!r.ok) throw new Error('data ' + r.status); return r.json();
 });
 /** An image as a data URI (satori won't fetch remote WebP, and a dead headshot mustn't sink the card). */
@@ -120,10 +129,10 @@ const BOARDS = {
       rows: (d.fun?.milestones || []).slice(0, 5).map(r => ({ face: nbaFace(r.pid), name: r.name, meta: `${r.team} · ${r.career.toLocaleString()} career`, val: String(r.away), unit: `from ${r.next.toLocaleString()}` })) }),
   },
   soccer: {
-    shots: (d) => ({ title: 'Shots', sub: 'MLS · projected shots, next game', when: dayLbl(d.goals?.from),
+    shots: (d) => ({ title: 'Shots', sub: `${d.lgName} · projected shots, next game`, when: dayLbl(d.goals?.from),
       rows: top((d.goals?.rows || []).filter(r => r.sh && new Date(r.start) > new Date()), r => r.sh.mu).map(r => ({ face: r.hs ? `https://a.espncdn.com/i/headshots/soccer/players/full/${r.pid}.png` : null,
         name: r.name, meta: `${r.pos} · ${vs(r)}`, val: r.sh.mu.toFixed(1), unit: `shots · ${r.sot.mu.toFixed(1)} on target` })) }),
-    goals: (d) => ({ title: 'Anytime Goal', sub: 'MLS · to score · fair odds', when: dayLbl(d.goals?.from),
+    goals: (d) => ({ title: 'Anytime Goal', sub: `${d.lgName} · to score · fair odds`, when: dayLbl(d.goals?.from),
       rows: top((d.goals?.rows || []).filter(r => new Date(r.start) > new Date()), r => r.p).map(r => ({ face: r.hs ? `https://a.espncdn.com/i/headshots/soccer/players/full/${r.pid}.png` : null,
         name: r.name, meta: `${r.pos} · ${vs(r)}`, val: odds(r.p), unit: `${Math.round(r.p * 100)}% to score` })) }),
   },
@@ -203,10 +212,10 @@ export default async (request) => {
   const m = url.pathname.match(/^\/og\/(mlb|nfl|nhl|nba|soccer)\/([a-z-]*)\.png$/);
   const app = m && APP[m[1]];
   if (!app) return new Response('not found', { status: 404 });
-  const [, sport, tool] = m;
+  const [, sport, slug] = m, lg = sport === 'soccer' ? Object.keys(SOCCER).find(k => slug.startsWith(k + '-')) : null, tool = lg ? slug.slice(lg.length + 1) : slug;     // epl-shots: one league's board
   const fallback = () => Response.redirect(SITE + app.card, 302);
   try {
-    const d = await data(sport);
+    const d = await data(sport, lg);
     const fn = BOARDS[sport]?.[tool];
     let B = fn ? fn(d) : null;
     if (!B || !B.rows?.length) {
@@ -216,7 +225,7 @@ export default async (request) => {
       B = { title, sub: '', desc, when: B?.when || '', rows: [] };
     }
     const [f, logo, faces] = await Promise.all([fonts(), img(SITE + app.logo), Promise.all((B.rows || []).map(r => img(r.face)))]);
-    const res = new ImageResponse(card(app, B, `/${sport}${tool ? '/' + tool.replace(/^yards-/, 'yards/') : ''}`, logo, faces), { width: 1200, height: 630, fonts: f });
+    const res = new ImageResponse(card(app, B, `/${sport}${lg ? '/' + lg : ''}${tool ? '/' + tool.replace(/^yards-/, 'yards/') : ''}`, logo, faces), { width: 1200, height: 630, fonts: f });
     // render fully here: satori streams, and a failure mid-stream would escape to a 500
     const out = new Response(await res.arrayBuffer(), { headers: { 'Content-Type': 'image/png' } });
     out.headers.set('Cache-Control', 'public, max-age=600');

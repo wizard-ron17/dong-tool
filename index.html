@@ -173,7 +173,7 @@
   //   MLB  — statsapi.mlb.com /api/v1/seasons/2026
   //   NHL  — api.nhle.com /stats/rest/en/season, id 20262027
   //   NBA  — ESPN scoreboard; preseason opens 10-03, REGULAR season 10-20
-  //   MLS  — ESPN scoreboard calendar: 02-21 to Decision Day 11-07 (pushed back by the World Cup)
+  //   Soccer — the Premier League (ESPN calendar: 08-21 to 05-30); MLS opens in late February and carries the summer
   // These need refreshing once a year. If a date passes with no update the tile
   // degrades to "in development" rather than showing something wrong.
   // preStart: preseason games begin. postStart / postEnd: the playoffs — the
@@ -192,8 +192,8 @@
            postStart: '2027-04-17T00:00:00-04:00', postEnd: '2027-06-20T23:59:59-04:00', post: 'Playoffs' },
     nba: { preStart: '2026-10-03T00:00:00-04:00', start: '2026-10-20T00:00:00-04:00', regEnd: '2027-04-11T23:59:59-04:00',
            postStart: '2027-04-14T00:00:00-04:00', postEnd: '2027-06-20T23:59:59-04:00', post: 'Playoffs' },
-    soccer: { start: '2026-02-21T00:00:00-05:00', regEnd: '2026-11-07T23:59:59-05:00',
-           postStart: '2026-11-11T00:00:00-05:00', postEnd: '2026-12-13T23:59:59-05:00', post: 'Playoffs' }
+    // two leagues that overlap all year (England Aug-May, MLS Feb-Dec), so the tile stays live: through MLS's 2027 season
+    soccer: { start: '2026-08-21T00:00:00-04:00', regEnd: '2027-12-12T23:59:59-05:00' }
   };
   (function () {
     var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -273,7 +273,7 @@
   // don't count. Off-season tiles and a failed fetch show nothing. The line under
   // the title sums the leagues that play.
   (function () {
-    var ESPN = { nfl: 'football/nfl', mlb: 'baseball/mlb', nhl: 'hockey/nhl', nba: 'basketball/nba', soccer: 'soccer/usa.1' };
+    var ESPN = { nfl: 'football/nfl', mlb: 'baseball/mlb', nhl: 'hockey/nhl', nba: 'basketball/nba', soccer: ['soccer/eng.1', 'soccer/usa.1'] };
     var WORD = { nfl: ['game', 'games'], mlb: ['game', 'games'], nhl: ['game', 'games'], nba: ['game', 'games'], soccer: ['match', 'matches'] };
     var DROP = /POSTPONED|CANCELED|CANCELLED|SUSPENDED|FORFEIT/;
     function etDate() {
@@ -304,8 +304,9 @@
       var el = tile.querySelector('.tile-today'), gm = tile.querySelector('.tile-game'), badge = tile.querySelector('.badge');
       var hide = function () { el.hidden = true; gm.hidden = true; return null; };
       if (!tile.classList.contains('live') || /\b(soon|count)\b/.test(badge.className)) return Promise.resolve(hide());
-      return fetch('https://site.api.espn.com/apis/site/v2/sports/' + ESPN[k] + '/scoreboard?dates=' + day)
-        .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      return Promise.all([].concat(ESPN[k]).map(function (path) { return fetch('https://site.api.espn.com/apis/site/v2/sports/' + path + '/scoreboard?dates=' + day)
+        .then(function (r) { if (!r.ok) throw r.status; return r.json(); }); }))
+        .then(function (ds) { return { events: ds.reduce(function (a, d) { return a.concat(d.events || []); }, []) }; })
         .then(function (d) {
           var ev = (d.events || []).filter(function (e) { return !DROP.test(((e.status || {}).type || {}).name || ''); })
             .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
@@ -340,7 +341,7 @@
     setInterval(load, 2 * 60 * 1000);
   })();
 </script>
-<script src="/welcome.js?v=5" defer></script>
+<script src="/welcome.js?v=6" defer></script>
 <script src="/holiday.js" defer></script>
 </body>
 </html>

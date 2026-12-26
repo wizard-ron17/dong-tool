@@ -6,9 +6,7 @@
 // returns no events), but every response carries the season's calendar of match
 // days, so a window is fetched only on the days that have games.
 
-export const LEAGUE = 'usa.1';                // MLS. Europe's leagues share the shape (eng.1, esp.1, …)
-export const SITE = `https://site.api.espn.com/apis/site/v2/sports/soccer/${LEAGUE}`;
-export const SITE2 = `https://site.api.espn.com/apis/v2/sports/soccer/${LEAGUE}`;
+// Each league's address: scripts/soccer-leagues.js.
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 

@@ -1,6 +1,7 @@
 // Rebuild through the pre-game window, one long run instead of hoping each cron fires.
 //
 //   node scripts/pregame-watch.mjs nba     (every 5 minutes from 90 before each tip, until the last tip)
+//   node scripts/pregame-watch.mjs soccer  (every 10 minutes from 80 before each kickoff, until the last one)
 //   node scripts/pregame-watch.mjs nfl     (every 15 minutes from 2 hours before each kickoff, until it's final)
 //
 // GitHub drops and delays scheduled runs (10/28: the 6:37 and 7:37 PM ET NBA builds never ran, so
@@ -15,10 +16,13 @@
 // last game's finish, not just its kickoff. A day of 1pm through Sunday night spans two runs.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { LEAGUES, LIVE, fileOf } from './soccer-leagues.js';
 
 const sport = process.argv[2];
 // TAIL: how long after a start the game still needs builds (0: only up to the tip)
-const { EVERY, LEAD, TAIL } = { nba: { EVERY: 5, LEAD: 90, TAIL: 0 }, nfl: { EVERY: 15, LEAD: 120, TAIL: 4 * 60 } }[sport];
+const { EVERY, LEAD, TAIL } = { nba: { EVERY: 5, LEAD: 90, TAIL: 0 }, nfl: { EVERY: 15, LEAD: 120, TAIL: 4 * 60 },
+  // soccer: lineups post 60 to 75 minutes before kickoff, and books barely reprice for them (12/25: a sub still priced as a starter)
+  soccer: { EVERY: 10, LEAD: 80, TAIL: 0 } }[sport];
 const STOP = 5.5 * 3600e3, t0 = Date.now();
 const log = (m) => console.log(`${new Date().toISOString().slice(11, 16)}Z ${m}`);
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -35,7 +39,8 @@ function etInstant(d, t) {
 // starts still needing builds, from the build's own schedule: games to come, and (with TAIL) games not yet final
 function tips() {
   try {
-    const d = JSON.parse(fs.readFileSync(`${sport}/data.json`, 'utf8')), now = Date.now();
+    const files = sport === 'soccer' ? LIVE.map(k => fileOf(LEAGUES[k], 'data.json')).filter(f => fs.existsSync(f)) : [`${sport}/data.json`], now = Date.now();
+    const d = { schedule: files.flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8')).schedule || []) };
     const starts = sport === 'nfl'
       ? (d.schedule || []).filter(g => g.homeScore == null && g.gameday && g.gametime).map(g => etInstant(g.gameday, g.gametime))
       : (d.schedule || []).filter(g => g.state === 'pre' && g.start).map(g => Date.parse(g.start));
