@@ -70,7 +70,7 @@ for (const yr of seasons) {
     const by = new Map(rows.map(r => [`${map[r.home]}|${map[r.away]}`, r]));
     let miss = [], score = 0;
     for (const g of G) { const r = by.get(`${g.home.ab}|${g.away.ab}`); if (!r) { miss.push(`${g.date} ${g.away.ab}@${g.home.ab}`); continue; }
-      if (r.hg !== g.home.score || r.ag !== g.away.score) score++;
+      if (r.hg !== g.home.score || r.ag !== g.away.score) { score++; g.line = null; g.fd = null; continue; }      // a play-off between the same two clubs, not this row's game
       g.line = r.line.mlHome != null && r.line.over != null ? r.line : null; g.fd = [r.hs, r.as, r.hst, r.ast]; }
     const clubs = Object.keys(map).length, uniq = new Set(Object.values(map)).size;
     note = `; football-data ${rows.length} rows, ${clubs} clubs (${uniq} distinct), ${miss.length} games unmatched${miss.length ? ' ' + miss.slice(0, 4).join(', ') : ''}, ${score} scores differ`;

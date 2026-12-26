@@ -15,11 +15,11 @@
 <script src="/slate.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
-<meta name="description" content="Premier League and MLS anytime goalscorers, every player priced off his minutes, his shooting and the goals the line expects, plus the schedule with lines, every goal of the weekend graded against our price, and the season's scorers and shooters. Inspired by Green Means Go.">
+<meta name="description" content="Anytime goalscorers in Europe's top five leagues and MLS, every player priced off his minutes, his shooting and the goals the line expects, plus the schedule with lines, every goal of the weekend graded against our price, and the season's scorers and shooters. Inspired by Green Means Go.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ron's Goal Tool">
 <meta property="og:title" content="Ron's Goal Tool">
-<meta property="og:description" content="Premier League and MLS anytime goalscorers, every player priced, plus the schedule with the lines and the goals they imply and every goal of the round graded against our price.">
+<meta property="og:description" content="Anytime goalscorers in Europe's top five leagues and MLS, every player priced, plus the schedule with the lines and the goals they imply and every goal of the round graded against our price.">
 <meta property="og:url" content="https://dong-tool.netlify.app/soccer">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://dong-tool.netlify.app/icons/og-soccer.png?v=4">
@@ -27,12 +27,12 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ron's Goal Tool — Premier League and MLS schedule, lines, goals and shots">
+<meta property="og:image:alt" content="Ron's Goal Tool — Europe's top five leagues and MLS: schedule, lines, goals and shots">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://dong-tool.netlify.app/icons/og-soccer.png?v=4">
-<meta name="twitter:image:alt" content="Ron's Goal Tool — Premier League and MLS schedule, lines, goals and shots">
+<meta name="twitter:image:alt" content="Ron's Goal Tool — Europe's top five leagues and MLS: schedule, lines, goals and shots">
 <meta name="twitter:title" content="Ron's Goal Tool">
-<meta name="twitter:description" content="Premier League and MLS game by game: lines and implied goals, every goal of the weekend, the season's scorers and shooters.">
+<meta name="twitter:description" content="Europe's top five leagues and MLS, game by game: lines and implied goals, every goal of the weekend, the season's scorers and shooters.">
 <link rel="icon" type="image/x-icon" href="/icons/soccer-favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/soccer-favicon-32.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/soccer-apple-touch-icon.png?v=2">
@@ -559,6 +559,10 @@
   // first, has no prefix). off: the months it doesn't play (0 = January).
   const LEAGUES = {
     epl: { name: 'Premier League', short: 'EPL', espn: 'eng.1', logo: 23, off: [5, 6] },
+    laliga: { name: 'La Liga', short: 'La Liga', espn: 'esp.1', logo: 15, off: [5, 6] },
+    seriea: { name: 'Serie A', short: 'Serie A', espn: 'ita.1', logo: 12, off: [5, 6] },
+    bundesliga: { name: 'Bundesliga', short: 'Bundesliga', espn: 'ger.1', logo: 10, off: [5, 6] },
+    ligue1: { name: 'Ligue 1', short: 'Ligue 1', espn: 'fra.1', logo: 9, off: [5, 6] },
     mls: { name: 'MLS', short: 'MLS', espn: 'usa.1', logo: 19, off: [11, 0], file: '' },
   };
   const lgOff = (k) => LEAGUES[k].off.includes(new Date().getMonth());
@@ -583,7 +587,9 @@
     const el = document.getElementById('lg-bar'), stats = activeNav === 'stats', on = stats ? statLg() : lgSel;
     el.innerHTML = (stats ? '' : `<button class="lg-btn${on === 'all' ? ' on' : ''}" aria-pressed="${on === 'all'}" onclick="setLeague('all')">All</button>`)
       + LG_KEYS.map(k => `<button class="lg-btn${on === k ? ' on' : ''}" aria-pressed="${on === k}" onclick="setLeague('${k}')">${lgPic(k, 'lg-logo')}${LEAGUES[k].name}${lgOff(k) ? ' <small>offseason</small>' : ''}</button>`).join('');
+    const b = el.querySelector('.on'); if (b) el.scrollLeft = b.offsetLeft - el.offsetLeft - (el.clientWidth - b.offsetWidth) / 2;      // the pick stays in view on a phone
   }
+  window.ronVsOff = () => !['all', 'epl'].includes(lgSel);        // vsmarket.js: only the Premier League has been graded against closing odds
   function switchNav(nav) {
     activeNav = nav;
     RonChrome.show(nav, { title: PAGE_TITLES[nav] });
@@ -1482,7 +1488,7 @@
     const ad = activeDay();
     const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players · ${C.unit}, ${sF.line === 'auto' ? 'his line closest to even' : 'o' + sF.line} · ${sF.side} · if he plays, fair odds, no vig</div>` + uiView('setShotsF', sF.view, RonLive.evToggle('renderShots()'));
     if (!rows.length) { el.innerHTML = tabs + dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
-    const open = (r) => `openShotCard('${k}','${r.pid}')`;
+    const open = (r) => `openShotCard('${k}','${r.pid}','${r.gid}')`;
     const started = (r) => new Date(r.start) <= new Date();
     const side = (r) => `${sF.side === 'under' ? 'u' : 'o'}${r.L}`;
     let body;
@@ -1521,29 +1527,29 @@
           </div>${RonLive.card(...shLive(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. In the Premier League the line's goals for each side, his team's own shooting and his last five games count too; in MLS they made it worse. Once lineups post, about an hour before kickoff, the role is known and the prices move.${lgTested((d) => { const W = d.goals?.shotsModel?.[k], L = k === 'sh' ? '1.5' : '0.5'; return W && `AUC ${(W.auc?.[L] ?? 0).toFixed(3)} at o${L} (${W.seasons[0]}–${W.seasons.at(-1)})`; })} The very top runs a little low: stars start, and shoot, more than it says before the lineups post.</div>`;
+    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. In the European leagues the line's goals for each side, his team's own shooting and his last five games count too; in MLS they made it worse. Once lineups post, about an hour before kickoff, the role is known and the prices move.${lgTested((d) => { const W = d.goals?.shotsModel?.[k], L = k === 'sh' ? '1.5' : '0.5'; return W && `AUC ${(W.auc?.[L] ?? 0).toFixed(3)} at o${L} (${W.seasons[0]}–${W.seasons.at(-1)})`; })} The very top runs a little low: stars start, and shoot, more than it says before the lineups post.</div>`;
   }
 
   // ── The ladder card (/ladder.js): the distribution, over/under, every line ──
-  const sc = { kind: 'sh', pid: null, line: 1.5, deck: [] };
-  const scRow = () => (D.goals?.rows || []).find(r => r.pid === sc.pid && r[sc.kind]);
-  function openShotCard(kind, pid, deck) {
-    sc.kind = kind; sc.pid = String(pid);
-    sc.deck = deck || (activeNav === 'shots' ? shotRows() : (D.goals?.rows || []).filter(r => r[kind]).sort((a, b) => b[kind].mu - a[kind].mu));
+  const sc = { kind: 'sh', pid: null, gid: null, line: 1.5, deck: [] };
+  const scRow = () => (D.goals?.rows || []).find(r => r.pid === sc.pid && r.gid === sc.gid && r[sc.kind]);       // a club can be priced for two games in a busy week
+  function openShotCard(kind, pid, gid) {
+    sc.kind = kind; sc.pid = String(pid); sc.gid = String(gid);
+    sc.deck = (activeNav === 'shots' ? shotRows() : (D.goals?.rows || []).filter(r => r[kind]).sort((a, b) => b[kind].mu - a[kind].mu));
     const r = scRow(); if (!r) return;
     sc.line = activeNav === 'shots' && sF.line !== 'auto' && sF.kind === kind ? +sF.line : evenLine(r[kind].pmf, SK[kind].lines);
     RonModal.open('lc-back', { cls: 'pm ydm', nav: { prev: 'scStep(-1)', next: 'scStep(1)' }, onClose: () => { sc.pid = null; } });
     scRender();
   }
   function scStep(d) {
-    const at = sc.deck.findIndex(x => x.pid === sc.pid), nx = sc.deck[at + d]; if (!nx) return;
-    sc.pid = nx.pid; const r = scRow(); if (!r) return; sc.line = evenLine(r[sc.kind].pmf, SK[sc.kind].lines); scRender();
+    const at = sc.deck.findIndex(x => x.pid === sc.pid && x.gid === sc.gid), nx = sc.deck[at + d]; if (!nx) return;
+    sc.pid = nx.pid; sc.gid = nx.gid; const r = scRow(); if (!r) return; sc.line = evenLine(r[sc.kind].pmf, SK[sc.kind].lines); scRender();
   }
   function scSetLine(x) { sc.line = x; scRender(); }
   function scSetKind(k) { sc.kind = k; const r = scRow(); if (!r) return; sc.line = evenLine(r[k].pmf, SK[k].lines); scRender(); }
   function scRender() {
     const r = scRow(); if (!r) return;
-    const k = sc.kind, C = SK[k], S = r[k], pmf = S.pmf, top = pmf.length - 1, deck = sc.deck, at = deck.findIndex(x => x.pid === r.pid);
+    const k = sc.kind, C = SK[k], S = r[k], pmf = S.pmf, top = pmf.length - 1, deck = sc.deck, at = deck.findIndex(x => x.pid === r.pid && x.gid === r.gid);
     // the odds build: the books' main line marked, each rung's best price, the market panel (odds-live.js)
     const od = RonLive.on && RonLive.ladder ? RonLive.ladder({ name: r.name, team: r.team, start: r.start }, k, { pick: evenLine(pmf, C.lines), line: sc.line, over: (x) => RonLadder.over(pmf, x) }) : {};
     const side = RonLadder.side(pmf, { line: sc.line, pick: evenLine(pmf, C.lines), range: [0.5, top - 0.5], set: 'scSetLine', mark: od.mark, price: od.price });
@@ -1609,7 +1615,7 @@
   function shotCell(r, k) {
     const S = r[k]; if (!S) return null;
     const L = evenLine(S.pmf, SK[k].lines);
-    return { proj: S.mu, dp: 1, line: L, p: pOver(S.pmf, L), open: `openShotCard('${k}','${r.pid}')` };
+    return { proj: S.mu, dp: 1, line: L, p: pOver(S.pmf, L), open: `openShotCard('${k}','${r.pid}','${r.gid}')` };
   }
 
   // Our last pre-kickoff price for every priced player (soccer/goals-history.json): Recap and Schedule grade off it.
@@ -1682,14 +1688,17 @@
         <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${esc(r.pos || '')} ${esc(r.team)} · ${per90(r.sot, r).toFixed(2)} on target / 90</span></span>
         <span class="hm-score warm">${per90(r.sh, r).toFixed(2)}<span class="hm-subtle" style="font-size:0.766rem"> SH/90</span></span></div>`).join('');
     // ── Goals: the shortest prices still to play ─────────────────────────
-    const goalsHome = (D.goals?.rows || []).filter(r => new Date(r.start) > new Date()).slice(0, 5).map(r => `
+    const soonest = {}, toPlay = (D.goals?.rows || []).filter(r => new Date(r.start) > new Date());
+    for (const r of toPlay) if (!soonest[r.pid] || r.start < soonest[r.pid]) soonest[r.pid] = r.start;
+    const nextUp = toPlay.filter(r => r.start === soonest[r.pid]);       // each player's own next game, once
+    const goalsHome = nextUp.slice(0, 5).map(r => `
       <div class="hm-row" onclick="event.stopPropagation(); openGoalCard('${r.pid}','${r.gid}')">
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
         <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} · ${r.em.toFixed(0)}' exp</span></span>
         <span class="hm-score hm-bet"><small>score</small><b class="${r.p >= 0.5 ? 'odfav' : 'oddog'}">${Odds.inline(r.p)}</b></span></div>`).join('');
-    const shotsHome = (D.goals?.rows || []).filter(r => r.sh && new Date(r.start) > new Date()).sort((a, b) => b.sh.mu - a.sh.mu).slice(0, 5).map(r => {
+    const shotsHome = nextUp.filter(r => r.sh).sort((a, b) => b.sh.mu - a.sh.mu).slice(0, 5).map(r => {
       const L = evenLine(r.sh.pmf, SK.sh.lines), p = pOver(r.sh.pmf, L);
-      return `<div class="hm-row" onclick="event.stopPropagation(); openShotCard('sh','${r.pid}')">
+      return `<div class="hm-row" onclick="event.stopPropagation(); openShotCard('sh','${r.pid}','${r.gid}')">
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
         <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${r.sh.mu.toFixed(1)} shots proj · ${r.sot.mu.toFixed(1)} on target</span></span>
         <span class="hm-score hm-bet"><small>o${L}</small><b class="${p >= 0.5 ? 'odfav' : 'oddog'}">${Odds.inline(p)}</b></span></div>`; }).join('');

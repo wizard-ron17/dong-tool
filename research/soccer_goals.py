@@ -41,7 +41,7 @@ def priors(t):
     p = t[t.played == 1]; out = {}
     for pos, g in p.groupby('pos'):
         n90 = g.mins.sum() / 90
-        out[pos] = {'g90': max(g.npg.sum() / n90, 0.005), 'sh90': g.shots.sum() / n90, 'sot90': g.sots.sum() / n90}
+        out[pos] = {'g90': max(g.npg.sum() / n90, 0.005), 'sh90': max(g.shots.sum() / n90, 0.003), 'sot90': max(g.sots.sum() / n90, 0.001)}      # a season of keepers without a shot
     return out
 def X_of(t, M, started):
     pr = pd.DataFrame(M['priors']).T

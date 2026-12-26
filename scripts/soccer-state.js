@@ -26,11 +26,15 @@ export function posFam(p) {
   return 'MID';                                  // M, CM, DM, AM, LM, RM
 }
 
+// ESPN gives Monaco and Montpellier both "MON": two clubs under one key would share a history, so Montpellier gets its own.
+const AB_FIX = { 274: 'MTP' };
+export const abOf = (t) => AB_FIX[t?.id] || t?.abbreviation;
+
 /** One final's summary -> { id, date, slug, len, home, away, players[], goals[], box{} } */
 export function reduceSummary(s, f) {
   const comp = s.header?.competitions?.[0] || {};
   const side = Object.fromEntries((comp.competitors || []).map(c => [c.homeAway, c]));
-  const abOf = Object.fromEntries((comp.competitors || []).map(c => [c.team?.id, c.team?.abbreviation]));
+  const abById = Object.fromEntries((comp.competitors || []).map(c => [c.team?.id, abOf(c.team)]));
   const period = comp.status?.period || 2;
   const len = period > 2 ? 120 : 90;              // extra time in the playoffs
   const KE = s.keyEvents || [];
@@ -56,11 +60,11 @@ export function reduceSummary(s, f) {
   }
   for (const k of KE) {
     if (!k.scoringPlay || isShootout(k)) continue;
-    const team = abOf[k.team?.id]; if (!team) continue;
+    const team = abById[k.team?.id]; if (!team) continue;
     const txt = String(k.type?.text || 'Goal');
     const og = /own goal/i.test(txt), pen = /penalty/i.test(txt);
     const P = (k.participants || []).map(p => ({ pid: p.athlete?.id || null, name: p.athlete?.displayName || '' }));
-    if (team === side.home?.team?.abbreviation) h++; else a++;
+    if (team === abOf(side.home?.team)) h++; else a++;
     const { base, add } = clockMin(k.clock?.displayValue, k.clock?.value);
     if (pen && P[0]?.pid) pens[P[0].pid] = (pens[P[0].pid] || 0) + 1;
     goals.push({ m: base, add, team, pid: P[0]?.pid || null, name: P[0]?.name || '',
@@ -70,7 +74,7 @@ export function reduceSummary(s, f) {
 
   const players = [], bench = {};
   for (const r of s.rosters || []) {
-    const ab = r.team?.abbreviation;
+    const ab = abOf(r.team);
     for (const x of r.roster || []) {
       const pid = x.athlete?.id; if (!pid) continue;
       if (!x.starter && !x.subbedIn) { (bench[ab] ||= []).push(pid); continue; }   // an unused sub: in the squad, didn't play
@@ -86,12 +90,12 @@ export function reduceSummary(s, f) {
   const box = {};
   for (const t of s.boxscore?.teams || []) {
     const v = Object.fromEntries((t.statistics || []).map(x => [x.name, x.displayValue]));
-    box[t.team?.abbreviation] = { sh: num(v.totalShots), sot: num(v.shotsOnTarget), poss: num(v.possessionPct), cor: num(v.wonCorners),
+    box[abOf(t.team)] = { sh: num(v.totalShots), sot: num(v.shotsOnTarget), poss: num(v.possessionPct), cor: num(v.wonCorners),
       fouls: num(v.foulsCommitted), yc: num(v.yellowCards), rc: num(v.redCards), saves: num(v.saves) };
   }
   return { id: f.id, date: f.date, slug: f.slug, len,
-    home: { ab: side.home?.team?.abbreviation, score: num(side.home?.score) },
-    away: { ab: side.away?.team?.abbreviation, score: num(side.away?.score) },
+    home: { ab: abOf(side.home?.team), score: num(side.home?.score) },
+    away: { ab: abOf(side.away?.team), score: num(side.away?.score) },
     players, bench, goals, box };
 }
 

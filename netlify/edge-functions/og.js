@@ -31,13 +31,14 @@ const fonts = () => cached('fonts', 864e5, async () => {
   const want = [['Chakra', 'chakra-petch', 700], ['Jakarta', 'plus-jakarta-sans', 700], ['Jakarta', 'plus-jakarta-sans', 500], ['Jakarta', 'plus-jakarta-sans', 600], ['Mono', 'jetbrains-mono', 600]];
   return Promise.all(want.map(async ([name, fam, weight]) => ({ name, weight, style: 'normal', data: await (await fetch(fontUrl(fam, weight))).arrayBuffer() })));
 });
-const SOCCER = { epl: ['epl-data.json', 'Premier League'], mls: ['data.json', 'MLS'] };      // league -> its file, its name
+const SOCCER = { epl: ['epl-data.json', 'Premier League'], laliga: ['laliga-data.json', 'La Liga'], seriea: ['seriea-data.json', 'Serie A'],
+  bundesliga: ['bundesliga-data.json', 'Bundesliga'], ligue1: ['ligue1-data.json', 'Ligue 1'], mls: ['data.json', 'MLS'] };      // league -> its file, its name
 /** Soccer: one league's board, or every league's side by side (a league that fails to load is left out). */
 async function soccerData(lg) {
   const ks = lg ? [lg] : Object.keys(SOCCER);
   const got = (await Promise.all(ks.map(async (k) => { try { const r = await fetch(`${DATA_RAW}/soccer/${SOCCER[k][0]}`); return r.ok ? [k, await r.json()] : null; } catch { return null; } }))).filter(Boolean);
   const live = got.filter(([, d]) => (d.goals?.rows || []).some(r => new Date(r.start) > new Date())), use = live.length ? live : got;
-  return { lgName: use.map(([k]) => SOCCER[k][1]).join(' · ') || 'Soccer', goals: { from: use.map(([, d]) => d.goals?.from).filter(Boolean).sort()[0], rows: use.flatMap(([, d]) => d.goals?.rows || []) } };
+  return { lgName: use.length > 2 ? 'All leagues' : use.map(([k]) => SOCCER[k][1]).join(' · ') || 'Soccer', goals: { from: use.map(([, d]) => d.goals?.from).filter(Boolean).sort()[0], rows: use.flatMap(([, d]) => d.goals?.rows || []) } };
 }
 const data = (sport, lg) => cached('data:' + sport + (lg || ''), 5 * 60e3, async () => {
   if (sport === 'soccer') return soccerData(lg);

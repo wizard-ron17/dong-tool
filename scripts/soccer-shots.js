@@ -29,7 +29,7 @@ export function roleProbs(f, R) {
 }
 
 /** The mean count for one role (started 1/0). */
-function muRole(f, tf, ctx, M, kind, started, meta) {
+export function muRole(f, tf, ctx, M, kind, started, meta) {
   const pr = M.priors[f.pos] || M.priors.MID, K = M.shrink, n90 = f.min / 90;
   const sh90 = (f.sh + K * pr.sh90) / (n90 + K), sot90 = (f.sot + K * pr.sot90) / (n90 + K);
   const em = started ? (f.stMin ?? meta.stMin) : (f.subMin ?? meta.subMin);
@@ -53,13 +53,24 @@ function nbPmf(mu, a, K) {
 }
 
 /**
+ * The league's current shooting level: recent actual over projected, newer days counting more (research/soccer_shots.py
+ * LEVEL_DAYS). days: { date: [actual, projected] }. 1 with nothing to go on.
+ */
+export function levelOf(days, today) {
+  let y = 500, m = 500;
+  for (const [d, [a, b]] of Object.entries(days || {})) { const age = (Date.parse(today) - Date.parse(d)) / 864e5; if (age < 0 || age > 270) continue; const w = 0.5 ** (age / 45); y += w * a; m += w * b; }
+  return y / m;
+}
+
+/**
  * One player's shots (kind 'sh') or on target ('sot'): { mu, p: { line: P(over) }, ps, pb, muStart, muSub, ... }.
- * xi: null before the lineups, else 'XI' / 'bench'.
+ * xi: null before the lineups, else 'XI' / 'bench'. ctx.level: { sh, sot }, levelOf's multipliers.
  */
 export function shotLadder(f, tf, ctx, MM, kind, xi = null) {
   const M = MM[kind], meta = MM.meta, K = 10;
   const { ps, pb } = xi == null ? roleProbs(f, M.role) : { ps: xi === 'XI' ? 1 : 0, pb: xi === 'bench' ? M.role.benchOn : 0 };
-  const S = muRole(f, tf, ctx, M, kind, 1, meta), B = muRole(f, tf, ctx, M, kind, 0, meta);
+  const S = muRole(f, tf, ctx, M, kind, 1, meta), B = muRole(f, tf, ctx, M, kind, 0, meta), lv = ctx.level?.[kind] ?? 1;
+  S.mu *= lv; B.mu *= lv;
   const disp = (mu, role) => Math.exp(M.disp[role][0] + M.disp[role][1] * Math.log(mu));
   const a = nbPmf(S.mu, disp(S.mu, 'start'), K), b = nbPmf(B.mu, disp(B.mu, 'sub'), K);
   const P = a.map((v, i) => ps * v + pb * b[i]); P[0] += 1 - ps - pb;

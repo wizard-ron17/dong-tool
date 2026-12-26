@@ -53,7 +53,7 @@ from soccer_role import role_X, fit_role, role_p
 def priors(t):
     p = t[t.played == 1]; out = {}
     for pos, g in p.groupby('pos'):
-        n90 = g.mins.sum() / 90; out[pos] = {'sh90': g.shots.sum() / n90, 'sot90': g.sots.sum() / n90}
+        n90 = g.mins.sum() / 90; out[pos] = {'sh90': max(g.shots.sum() / n90, 0.003), 'sot90': max(g.sots.sum() / n90, 0.001)}      # a season of keepers without a shot
     return out
 def count_X(t, M, kind, started):
     pr = pd.DataFrame(M['priors']).T
@@ -140,6 +140,17 @@ def walk(kind):
         out.append(te)
     return pd.concat(out)
 
+# The league's current level (12/26, five European leagues, 2023-26): shots run a few percent over or under a fit on past
+# seasons for months at a time (2026-27 is up everywhere), so the build scales every mean by recent actual over projected,
+# (sum w y + K) / (sum w mu + K), w halving every 45 days, players who played, role known. Walk-forward count log loss
+# better by .00028 on shots (z 4.4) and .00021 on target (z 5.7); one league alone couldn't show it. scripts/soccer-shots.js
+# levelOf applies it, build-soccer.js adds each new final; the days below start it off.
+LEVEL_DAYS = 270
+def level_days(t, M, kind):
+    p = t[(t.played == 1) & (pd.to_datetime(t.date) > pd.to_datetime(t.date).max() - pd.Timedelta(days=LEVEL_DAYS))]
+    q = pd.DataFrame({'date': p.date.values, 'y': p[MK[kind]['y']].values, 'mu': mu_role(p, M, kind, p.started.values)}).groupby('date').sum()
+    return {k: [int(r.y), round(float(r.mu), 4)] for k, r in q.iterrows()}
+
 def over(P, L, pre='p'): return 1 - sum(P[f'{pre}{i}'] for i in range(int(L) + 1))
 
 if __name__ == '__main__':
@@ -164,6 +175,7 @@ if __name__ == '__main__':
         M = fit(d, kind); M['lines'] = MK[kind]['lines']
         M['meta'] = {'walkForward': {'seasons': [int(s) for s in TEST[1:]], 'countLogLik': round(float(ll), 5),
                      'auc': {str(L): round(roc_auc_score((ev[y_].values > L).astype(int), over(ev, L).values), 4) for L in MK[kind]['lines']}}}
+        if EU: M['level'] = {'to': str(d.date.max()), 'days': level_days(d, M, kind)}
         models[kind] = M
         print('export', M['coef'], M['disp'], M['role'])
 

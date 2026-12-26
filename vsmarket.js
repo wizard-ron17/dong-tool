@@ -62,7 +62,7 @@
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   /** The chip: `menu` inside a Tools-menu item (no link, a button can't hold one), else a link to the Models page. */
   function chip(sport, nav, { menu = false } = {}) {
-    const s = summary(sport, nav); if (!s) return '';
+    const s = summary(sport, nav); if (!s || (!menu && window.ronVsOff?.())) return '';      // a board on a league with no grades carries none
     return menu ? `<span class="nm-vs vs-${s.k}" title="${esc(s.tip)}">${s.label}</span>`
       : `<a class="ron-vs vs-${s.k}" href="/models/#bytool" title="${esc(s.tip)}">${s.label}</a>`;
   }

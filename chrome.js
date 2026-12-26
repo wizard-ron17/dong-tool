@@ -222,7 +222,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   // from vsmarket.js's per-market table. Boards redraw their toolbars, so a light observer puts the chip back.
   let vsP = null, vsQ = false;
   function vsLoad() {
-    vsP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vsmarket.js?v=2'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+    vsP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vsmarket.js?v=3'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
       .then(() => { vsPaint(); new MutationObserver(() => { if (!vsQ) { vsQ = true; requestAnimationFrame(() => { vsQ = false; vsPaint(); }); } }).observe(document.body, { childList: true, subtree: true }); }, () => {});
   }
   function vsPaint() {
@@ -234,7 +234,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     for (const el of document.querySelectorAll('.ron-fresh')) {
       const nav = (el.closest('.panel')?.id || '').replace(/^panel-/, ''), next = el.nextElementSibling;
       const have = next?.classList.contains('ron-vs') ? next : null;
-      if (have && have.dataset.nav === nav) continue;
+      if (have && have.dataset.nav === nav && !window.ronVsOff?.()) continue;
       const h = V.chip(sp, nav); have?.remove();
       if (h) { el.insertAdjacentHTML('afterend', h); el.nextElementSibling.dataset.nav = nav; }
     }

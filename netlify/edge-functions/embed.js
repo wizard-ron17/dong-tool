@@ -34,7 +34,7 @@ const ROUTES = {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // The multi-sport landing + the Tud, Puck, Hoop and Goal Tools live outside the MLB (/mlb) route tree.
-const LANDING = { title: "Ron's Tools", desc: "Pick your sport — MLB home runs, strikeouts and walks; NFL touchdowns and yards; NHL goals, shots, saves and hits; NBA threes, points, rebounds and assists; Premier League and MLS goals and shots. Every prop priced, with parlays and line movement. Inspired by Green Means Go." };
+const LANDING = { title: "Ron's Tools", desc: "Pick your sport — MLB home runs, strikeouts and walks; NFL touchdowns and yards; NHL goals, shots, saves and hits; NBA threes, points, rebounds and assists; goals and shots in Europe's top five soccer leagues and MLS. Every prop priced, with parlays and line movement. Inspired by Green Means Go." };
 const NFL_ROUTES = {
   '':      { title: "Ron's Tud Tool", desc: "NFL player props, every line priced — anytime touchdowns, yards, receptions, completions, interceptions and kickers — plus fantasy projections, same-game parlays and a touchdown recap with replays." },
   fantasy: { title: "Fantasy · Ron's Tud Tool", desc: "Half-PPR fantasy points for every player on the slate, added up from our own stat projections — receptions, yards, touchdowns, passing and picks." },
@@ -93,8 +93,8 @@ const NBA_ROUTES = {
   schedule:   { title: "Schedule · Ron's Hoop Tool", desc: "Every game with its spread and total, each game's top threes pick, and the matchup." },
 };
 
-// {L} is the league in the link: /soccer/epl/shots says Premier League, /soccer/shots both
-const SOCCER_LG = { epl: 'Premier League', mls: 'MLS' };
+// {L} is the league in the link: /soccer/epl/shots says Premier League, /soccer/shots all of them
+const SOCCER_LG = { epl: 'Premier League', laliga: 'La Liga', seriea: 'Serie A', bundesliga: 'Bundesliga', ligue1: 'Ligue 1', mls: 'MLS' };
 const SOCCER_ROUTES = {
   '':         { title: "Ron's Goal Tool", desc: "{L} anytime goalscorers, every player priced — plus the schedule with DraftKings' lines and the goals they imply, every goal of the round graded against our price, and the season's scorers and shooters." },
   stats:      { title: "Leaders · Ron's Goal Tool", desc: "{L} season leaders — goals, assists, shots, shots on target and per-90 rates — plus the league's goals-per-game trend." },
@@ -120,7 +120,7 @@ function metaFor(pathname) {
   if (segs[0] === 'nba') return NBA_ROUTES[segs[1] || ''] || NBA_ROUTES['']; // /nba, /nba/threes …
   if (segs[0] === 'soccer') {                                               // /soccer, /soccer/recap, /soccer/epl/shots …
     const lg = SOCCER_LG[segs[1]], R = SOCCER_ROUTES[segs[lg ? 2 : 1] || ''] || SOCCER_ROUTES[''];
-    return { title: lg ? R.title.replace(' · ', ` · ${lg} · `) : R.title, desc: R.desc.replace('{L}', lg || 'Premier League and MLS') };
+    return { title: lg ? R.title.replace(' · ', ` · ${lg} · `) : R.title, desc: R.desc.replace('{L}', lg || 'European top-five and MLS') };
   }
   if (segs[0] === 'models') return MODELS;
   if (segs[0] === 'plays') return segs[1] === 'record' ? PLAYS_RECORD : segs[1] === 'tracker' ? PLAYS_TRACKER : PLAYS;

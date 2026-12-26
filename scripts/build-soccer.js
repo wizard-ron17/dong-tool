@@ -17,10 +17,10 @@
 import fs from 'node:fs';
 import { get, pool, etDate, shiftDate, compact } from './soccer-api.js';
 import { LEAGUES, LIVE, siteOf, site2Of, seasonOf, midSeason, fileOf } from './soccer-leagues.js';
-import { reduceSummary, freshState, applyGame, posFam, STATE_VERSION } from './soccer-state.js';
+import { reduceSummary, freshState, applyGame, posFam, abOf, STATE_VERSION } from './soccer-state.js';
 import { am2p, devig, impliedGoals } from './soccer-lines.js';
 import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, goalPrice, goalFactors, GOALS_VERSION } from './soccer-goals.js';
-import { shotLadder } from './soccer-shots.js';
+import { shotLadder, muRole, levelOf } from './soccer-shots.js';
 
 const AHEAD = 14;        // schedule days ahead (a week has a weekend and maybe a midweek round)
 const BEHIND = 4;        // ...and behind (last weekend's finals stay on the schedule)
@@ -89,7 +89,7 @@ async function build(L) {
   const teams = {};
   for (const x of tj.sports?.[0]?.leagues?.[0]?.teams || []) {
     const t = x.team;
-    teams[t.abbreviation] = { id: t.id, ab: t.abbreviation, name: t.shortDisplayName, full: t.displayName,
+    teams[abOf(t)] = { id: t.id, ab: abOf(t), name: t.shortDisplayName, full: t.displayName,
       color: t.color ? '#' + t.color : null, alt: t.alternateColor ? '#' + t.alternateColor : null,
       logo: (t.logos || []).find(l => l.rel?.includes('default'))?.href || t.logos?.[0]?.href || null,
       logoDark: (t.logos || []).find(l => l.rel?.includes('dark') && l.rel.includes('full') && l.href.includes('500-dark'))?.href || null };
@@ -97,7 +97,7 @@ async function build(L) {
   try {
     const st = await get(`${SITE2}/standings`);
     for (const conf of st.children || []) for (const e of conf.standings?.entries || []) {
-      const t = teams[e.team?.abbreviation]; if (!t) continue;
+      const t = teams[abOf(e.team)]; if (!t) continue;
       const v = Object.fromEntries((e.stats || []).map(s => [s.name, s]));
       Object.assign(t, { conf: conf.abbreviation || conf.name?.split(' ')[0], rank: num(v.rank?.value), gp: num(v.gamesPlayed?.value),
         w: num(v.wins?.value) ?? 0, d: num(v.ties?.value) ?? 0, l: num(v.losses?.value) ?? 0, pts: num(v.points?.value),
@@ -114,7 +114,7 @@ async function build(L) {
   // ── 3) The schedule window: lines and scores ────────────────────────────
   const schedule = (await events(shiftDate(today, -BEHIND), shiftDate(today, AHEAD))).map(e => {
     const c = e.competitions[0], side = Object.fromEntries(c.competitors.map(x => [x.homeAway, x]));
-    const team = (x) => ({ ab: x.team.abbreviation, score: num(x.score), rec: x.records?.[0]?.summary || null, form: x.form || null });
+    const team = (x) => ({ ab: abOf(x.team), score: num(x.score), rec: x.records?.[0]?.summary || null, form: x.form || null });
     return { id: e.id, start: e.date, date: etDate(new Date(e.date)), slug: slugOf(e),
       state: c.status?.type?.state || 'pre', detail: c.status?.type?.shortDetail || '', venue: c.venue?.fullName || null,
       note: c.notes?.[0]?.headline || null, conf: c.group?.abbreviation || null, tv: c.broadcasts?.[0]?.names?.[0] || null,
@@ -143,6 +143,25 @@ async function build(L) {
   let applied = 0;
   for (const f of todo) { const r = got.get(f.id); if (r) { applyGame(state, r); applied++; } }
 
+  // the league's shooting level (soccer-shots.js levelOf): each new final's shots against what the model had for the
+  // players who played, their role known. It starts from the research's own days and starts over with each refit.
+  const SM = readJSON(SHOT_MODEL, null), wasRows = readJSON(OUT, {}).goals?.rows || [];
+  const wasImp = new Map(wasRows.map(r => [`${r.gid}|${r.team}`, r.imp]));       // the line's goals as they stood before kickoff
+  const rollIn = (r) => {
+    if (SM?.sh.level && !GS.teams[r.home.ab]?.games.some(g => g.id === r.id)) {
+      const fit = SM.meta.fitted + SM.sh.level.to;
+      if (GS.level?.fit !== fit) GS.level = { fit, sh: { ...SM.sh.level.days }, sot: { ...SM.sot.level.days } };
+      if (r.date > SM.sh.level.to) for (const [ab, opp, home] of [[r.home.ab, r.away.ab, true], [r.away.ab, r.home.ab, false]]) {
+        const tf = teamFeatures(GS, ab, opp), ctx = { home, imp: wasImp.get(`${r.id}|${ab}`) ?? null, oppImp: wasImp.get(`${r.id}|${opp}`) ?? null };
+        for (const p of r.players) {
+          const f = p.team === ab ? goalFeatures(GS, p.pid, ab) : null; if (!f) continue;
+          for (const k of ['sh', 'sot']) { const q = (GS.level[k][r.date] ||= [0, 0]); q[0] += p[k] || 0; q[1] = +(q[1] + muRole(f, tf, ctx, SM[k], k, p.starter ? 1 : 0, SM.meta).mu).toFixed(4); }
+        }
+      }
+    }
+    applyGoalGame(GS, r);
+  };
+
   // ── 4b) The goal model's history: two seasons back on the first run, then new finals ──
   let GS = readJSON(GOAL_STATE, null);
   if (!GS || GS.version !== GOALS_VERSION) {
@@ -156,10 +175,10 @@ async function build(L) {
     }
     const uniq = [...new Map(seed.map(f => [f.id, f])).values()].sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
     const red = await pool(uniq, 6, async (f) => got.get(f.id) || (await get(`${SITE}/summary?event=${f.id}`).then(s => reduceSummary(s, f)).catch(() => null)));
-    for (const r of red) if (r) applyGoalGame(GS, r);
+    for (const r of red) if (r) rollIn(r);
     console.log(`Goal history seeded: ${red.filter(Boolean).length} finals since ${SEED_SEASONS} seasons back`);
   } else {
-    for (const f of finals) { const r = got.get(f.id); if (r) applyGoalGame(GS, r); }   // applyGoalGame skips a game it has
+    for (const f of finals) { const r = got.get(f.id); if (r) rollIn(r); }   // applyGoalGame skips a game it has
   }
   // a player not seen in 400 days has left the league's rotations
   const cut = shiftDate(today, -400);
@@ -203,7 +222,9 @@ async function build(L) {
   const GM = readJSON(GOAL_MODEL, null);
   let goals = null;
   if (GM) {
-    const SM = readJSON(SHOT_MODEL, null);
+    const src = GS.level || (SM?.sh.level && { sh: SM.sh.level.days, sot: SM.sot.level.days });
+    const level = src ? { sh: levelOf(src.sh, today), sot: levelOf(src.sot, today) } : undefined;
+    if (level) console.log(`Shooting level: shots x${level.sh.toFixed(3)}, on target x${level.sot.toFixed(3)}`);
     const next = new Map();                               // team -> its next game still to play
     for (const g of schedule) if (g.state === 'pre' && g.date >= today) for (const ab of [g.home.ab, g.away.ab]) if (!next.has(ab)) next.set(ab, g);
     const prevData = readJSON(OUT, {});
@@ -219,7 +240,7 @@ async function build(L) {
         try {
           const s = await get(`${SITE}/summary?event=${g.id}`);
           const R = (s.rosters || []).filter(r => r.roster?.length);
-          if (R.length === 2) squads = Object.fromEntries(R.map(r => [r.team?.abbreviation, new Map(r.roster.map(x => [x.athlete?.id, x.starter ? 'XI' : 'bench']))]));
+          if (R.length === 2) squads = Object.fromEntries(R.map(r => [abOf(r.team), new Map(r.roster.map(x => [x.athlete?.id, x.starter ? 'XI' : 'bench']))]));
         } catch (e) { /* no lineups yet */ }
       }
       for (const [ab, opp, home] of [[g.home.ab, g.away.ab, true], [g.away.ab, g.home.ab, false]]) {
@@ -237,7 +258,7 @@ async function build(L) {
           // shots and on target: the distribution (its last bucket the tail) and the role it assumes
           const shot = {};
           if (SM && (tf.osha != null || L.crossYear)) for (const kind of ['sh', 'sot']) {
-            const S = shotLadder(f, tf, { home, imp, oppImp }, SM, kind, xi);
+            const S = shotLadder(f, tf, { home, imp, oppImp, level }, SM, kind, xi);
             const cond = S.pmf.map((v, i) => Math.max(0, i === 0 ? v - (1 - play) : v) / play);    // if he plays
             const top = PMF_TOP[kind], pmf = cond.slice(0, top); pmf.push(Math.max(0, 1 - pmf.reduce((x, y) => x + y, 0)));
             shot[kind] = { pmf: pmf.map(v => +v.toFixed(4)), ps: +S.ps.toFixed(3), pb: +S.pb.toFixed(3),

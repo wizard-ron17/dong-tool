@@ -19,6 +19,6 @@ export const seasonOf = (L, ymd) => { const [y, m] = ymd.split('-').map(Number);
 /** A day in the middle of a season, whose scoreboard carries that season's calendar. */
 export const midSeason = (L, yr) => (L.crossYear ? `${yr}1015` : `${yr}0510`);
 /** The leagues the site carries today (a model fitted and a board to show), in switcher order. */
-export const LIVE = ['epl', 'mls'];
+export const LIVE = ['epl', 'laliga', 'seriea', 'bundesliga', 'ligue1', 'mls'];
 /** A league's file: soccer/data.json for MLS (it came first), soccer/epl-data.json for the rest. */
 export const fileOf = (L, name) => `soccer/${L.key === 'mls' ? '' : L.key + '-'}${name}`;
