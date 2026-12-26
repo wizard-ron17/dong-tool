@@ -18,8 +18,9 @@ import fs from 'node:fs';
 import { get, pool, etDate, shiftDate, compact } from './soccer-api.js';
 import { LEAGUES, LIVE, siteOf, site2Of, seasonOf, midSeason, fileOf } from './soccer-leagues.js';
 import { reduceSummary, freshState, applyGame, posFam, abOf, STATE_VERSION } from './soccer-state.js';
-import { am2p, devig, impliedGoals } from './soccer-lines.js';
-import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, goalPrice, goalFactors, GOALS_VERSION } from './soccer-goals.js';
+import { am2p, devig, impliedGoals, summaryLine, lineGoals } from './soccer-lines.js';
+import { clubFinals, cupSummary, clubKey } from './soccer-cup.js';
+import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, cupFeatures, goalPrice, goalFactors, GOALS_VERSION } from './soccer-goals.js';
 import { shotLadder, muRole, levelOf } from './soccer-shots.js';
 
 const AHEAD = 14;        // schedule days ahead (a week has a weekend and maybe a midweek round)
@@ -54,6 +55,7 @@ function linesOf(o) {
 }
 
 async function build(L) {
+  const ahead = L.ahead || AHEAD;                 // a cup's next round can be a month off
   const F = (name) => new URL(`../${fileOf(L, name)}`, import.meta.url), SITE = siteOf(L.espn), SITE2 = site2Of(L.espn);
   const STATE_PATH = F('players.json'), RECAP_PATH = F('recap.json'), DAYS_PATH = F('league-days.json'), OUT = F('data.json');
   const GOAL_STATE = F('goal-state.json');       // the goal model's history (soccer-goals.js)
@@ -68,8 +70,12 @@ async function build(L) {
   const sb0 = await get(`${SITE}/scoreboard?dates=${compact(today)}`);
   const lg = sb0.leagues?.[0] || {};
   const season = lg.season?.displayName || String(lg.season?.year || today.slice(0, 4));   // "2026 MLS"
-  const calendar = [...new Set((lg.calendar || []).map(d => (typeof d === 'string' ? d : d.startDate || '').slice(0, 10)).filter(Boolean))].sort();
-  const seasonStart = calendar[0] || today;
+  let calendar = [...new Set((lg.calendar || []).map(d => (typeof d === 'string' ? d : d.startDate || '').slice(0, 10)).filter(Boolean))].sort();
+  if (L.cup) {                                    // a cup's calendar lists its rounds, not its days: any day from the first to the last
+    const R = (lg.calendar || []).flatMap(d => d.entries || []).map(e => [e.startDate.slice(0, 10), e.endDate.slice(0, 10)]).sort();
+    calendar = []; if (R.length) for (let d = R[0][0]; d <= R.at(-1)[1]; d = shiftDate(d, 1)) calendar.push(d);
+  }
+  let seasonStart = calendar[0] || today;
   console.log(`Season ${season}: ${calendar.length} match days, ${seasonStart} → ${calendar[calendar.length - 1]} (${lg.season?.type?.name || ''})`);
 
   // events on the calendar's days in [from, to] (one scoreboard each)
@@ -112,7 +118,7 @@ async function build(L) {
     squad[a.id] = { team: ab, pos: posFam(a.position?.abbreviation), hs: a.headshot ? 1 : 0 };
 
   // ── 3) The schedule window: lines and scores ────────────────────────────
-  const schedule = (await events(shiftDate(today, -BEHIND), shiftDate(today, AHEAD))).map(e => {
+  const schedule = (await events(shiftDate(today, -BEHIND), shiftDate(today, ahead))).map(e => {
     const c = e.competitions[0], side = Object.fromEntries(c.competitors.map(x => [x.homeAway, x]));
     const team = (x) => ({ ab: abOf(x.team), score: num(x.score), rec: x.records?.[0]?.summary || null, form: x.form || null });
     return { id: e.id, start: e.date, date: etDate(new Date(e.date)), slug: slugOf(e),
@@ -120,8 +126,12 @@ async function build(L) {
       note: c.notes?.[0]?.headline || null, conf: c.group?.abbreviation || null, tv: c.broadcasts?.[0]?.names?.[0] || null,
       home: team(side.home), away: team(side.away), lines: linesOf(c.odds?.[0]) };
   }).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  const nextDay = calendar.find(d => d > shiftDate(today, AHEAD)) || null;   // past the window: the Home page's "next up"
-  console.log(`Schedule: ${schedule.length} games ${shiftDate(today, -BEHIND)} → ${shiftDate(today, AHEAD)}, ${schedule.filter(g => g.lines?.impHome != null).length} with implied goals`);
+  let nextDay = calendar.find(d => d > shiftDate(today, ahead)) || null;   // past the window: the Home page's "next up"
+  if (L.cup) {                                    // its calendar is every day: look for the next one with a game
+    nextDay = null;
+    if (!schedule.some(g => g.state === 'pre')) for (let d = shiftDate(today, ahead + 1), i = 0; i < 60 && !nextDay && d <= calendar.at(-1); d = shiftDate(d, 1), i++) if ((await events(d, d)).length) nextDay = d;
+  }
+  console.log(`Schedule: ${schedule.length} games ${shiftDate(today, -BEHIND)} → ${shiftDate(today, ahead)}, ${schedule.filter(g => g.lines?.impHome != null).length} with implied goals`);
 
   // ── 4) Player state from new finals ─────────────────────────────────────
   let state = readJSON(STATE_PATH, null);
@@ -147,14 +157,17 @@ async function build(L) {
   // players who played, their role known. It starts from the research's own days and starts over with each refit.
   const SM = readJSON(SHOT_MODEL, null), wasRows = readJSON(OUT, {}).goals?.rows || [];
   const wasImp = new Map(wasRows.map(r => [`${r.gid}|${r.team}`, r.imp]));       // the line's goals as they stood before kickoff
+  // a cup's history is filed by club id (soccer-cup.js), a league's by abbreviation
+  const keyOf = (ab) => L.cup ? teams[ab]?.id : ab, abBy = Object.fromEntries(Object.values(teams).map(t => [t.id, t.ab])), abFor = (k) => L.cup ? abBy[k] : k;
+  const feats = (pid, ab, date) => { const f = goalFeatures(GS, pid, keyOf(ab)); return f && L.cup ? { ...f, ...cupFeatures(GS, pid, keyOf(ab), date) } : f; };
   const rollIn = (r) => {
-    if (SM?.sh.level && !GS.teams[r.home.ab]?.games.some(g => g.id === r.id)) {
+    if (SM?.sh.level && (!L.cup || r.slug === L.espn) && !GS.teams[r.home.ab]?.games.some(g => g.id === r.id)) {
       const fit = SM.meta.fitted + SM.sh.level.to;
       if (GS.level?.fit !== fit) GS.level = { fit, sh: { ...SM.sh.level.days }, sot: { ...SM.sot.level.days } };
       if (r.date > SM.sh.level.to) for (const [ab, opp, home] of [[r.home.ab, r.away.ab, true], [r.away.ab, r.home.ab, false]]) {
-        const tf = teamFeatures(GS, ab, opp), ctx = { home, imp: wasImp.get(`${r.id}|${ab}`) ?? null, oppImp: wasImp.get(`${r.id}|${opp}`) ?? null };
+        const tf = teamFeatures(GS, ab, opp), ctx = { home, imp: wasImp.get(`${r.id}|${abFor(ab)}`) ?? r.imp?.[ab] ?? null, oppImp: wasImp.get(`${r.id}|${abFor(opp)}`) ?? r.imp?.[opp] ?? null };
         for (const p of r.players) {
-          const f = p.team === ab ? goalFeatures(GS, p.pid, ab) : null; if (!f) continue;
+          const f = p.team === ab ? feats(p.pid, abFor(ab), r.date) : null; if (!f) continue;
           for (const k of ['sh', 'sot']) { const q = (GS.level[k][r.date] ||= [0, 0]); q[0] += p[k] || 0; q[1] = +(q[1] + muRole(f, tf, ctx, SM[k], k, p.starter ? 1 : 0, SM.meta).mu).toFixed(4); }
         }
       }
@@ -164,7 +177,21 @@ async function build(L) {
 
   // ── 4b) The goal model's history: two seasons back on the first run, then new finals ──
   let GS = readJSON(GOAL_STATE, null);
-  if (!GS || GS.version !== GOALS_VERSION) {
+  if (L.cup) {                                  // every club's games in every competition: two seasons on the first run, then the new ones
+    const yr = seasonOf(L, today), ids = Object.values(teams).map(t => t.id), first = !GS || GS.version !== GOALS_VERSION;
+    if (first) GS = freshGoalState(L.espn);
+    const spring = +today.slice(5, 7) <= 6;      // leagues that play a calendar year (Norway) have started their next season by then
+    const have = new Set(Object.values(GS.teams).flatMap(t => t.games.map(g => g.id))), from = first ? '' : shiftDate(today, -21);
+    const fresh = (await clubFinals(ids, first ? [yr - 1, yr, ...(spring ? [yr + 1] : [])] : [yr, ...(spring ? [yr + 1] : [])])).filter(f => f.date >= from && !have.has(f.id));
+    let bad = 0;
+    const red = await pool(fresh, 6, async (f) => { try {
+      const s = await cupSummary(f.id), r = reduceSummary(s, f, clubKey), g = lineGoals(summaryLine(s));
+      return { ...r, imp: g ? { [r.home.ab]: g.impHome, [r.away.ab]: g.impAway } : null };
+    } catch (e) { bad++; return null; } });
+    if (first && bad > fresh.length * 0.02) throw new Error(`cup history: ${bad} of ${fresh.length} games not read`);      // half a history would be kept for good
+    for (const r of red) if (r) rollIn(r);
+    console.log(`Cup history: ${red.filter(r => r?.players.length).length} new finals across every competition${bad ? `, ${bad} not read (tried again next build)` : ''}`);
+  } else if (!GS || GS.version !== GOALS_VERSION) {
     GS = freshGoalState();
     const yr = +season.slice(0, 4) || seasonOf(L, today), seed = [];
     for (let y = yr - SEED_SEASONS; y <= yr; y++) {
@@ -183,6 +210,11 @@ async function build(L) {
   // a player not seen in 400 days has left the league's rotations
   const cut = shiftDate(today, -400);
   for (const [pid, P] of Object.entries(GS.players)) if (!(P.apps.at(-1)?.[1] >= cut)) delete GS.players[pid];
+  if (L.cup) {                                    // the clubs they met along the way: nothing here is priced off them
+    const ids = new Set(Object.values(teams).map(t => t.id));
+    for (const k of Object.keys(GS.teams)) if (!ids.has(k)) delete GS.teams[k];
+    for (const [pid, P] of Object.entries(GS.players)) if (!ids.has(P.team) && !squad[pid]) delete GS.players[pid];
+  }
   console.log(`Player state: ${applied}/${todo.length} new finals applied (${state.done.length} this season)`);
 
   // ── 5) Recap: the last four weeks of finals ─────────────────────────────
@@ -205,11 +237,12 @@ async function build(L) {
   const LD = readJSON(DAYS_PATH, null);
   const days = LD?.season === season ? LD : { season, games: {} };
   for (const f of todo) {
-    const r = got.get(f.id); if (!r || f.slug !== 'regular-season') continue;
+    const r = got.get(f.id); if (!r || (!L.cup && f.slug !== 'regular-season')) continue;
     const b = r.box;
     days.games[f.id] = [r.date, r.away.ab, r.home.ab, r.away.score, r.home.score, b[r.away.ab]?.sh ?? null, b[r.home.ab]?.sh ?? null, b[r.away.ab]?.sot ?? null, b[r.home.ab]?.sot ?? null];
   }
   fs.writeFileSync(DAYS_PATH, JSON.stringify(days));
+  if (L.cup) seasonStart = Object.values(days.games).map(g => g[0]).sort()[0] || seasonStart;
   console.log(`League days: ${Object.keys(days.games).length} regular-season finals logged`);
 
   // ── 6b) Goals, shots and shots on target: every player in a rotation, priced for his team's next game ──
@@ -245,9 +278,9 @@ async function build(L) {
       }
       for (const [ab, opp, home] of [[g.home.ab, g.away.ab, true], [g.away.ab, g.home.ab, false]]) {
         const imp = g.lines?.impHome != null ? (home ? g.lines.impHome : g.lines.impAway) : null, oppImp = imp == null ? null : home ? g.lines.impAway : g.lines.impHome;
-        const tf = teamFeatures(GS, ab, opp);
+        const tf = teamFeatures(GS, keyOf(ab), keyOf(opp));
         for (const a of rosters.get(ab) || []) {
-          const f = goalFeatures(GS, a.id, ab); if (!f) continue;
+          const f = feats(a.id, ab, g.date); if (!f) continue;
           const xi = squads?.[ab] ? squads[ab].get(a.id) || 'out' : null;
           if (xi === 'out') continue;
           // every price is "if he plays": books void a player prop when he doesn't take part, so his
@@ -303,7 +336,7 @@ async function build(L) {
   const inTop = new Set(leaders.map(l => l.pid));
   leaders.push(...src.filter(([pid, p]) => p.min > 0 && !inTop.has(pid) && (p.sh >= 10 || p.a >= 2 || p.min >= 900)).map(row));
 
-  const data = { generated: new Date().toISOString(), today, league: L.name, lg: L.key, season, seasonStart, calendar, nextDay,
+  const data = { generated: new Date().toISOString(), today, league: L.name, lg: L.key, season, seasonStart, calendar: L.cup ? [...new Set(schedule.map(g => g.date))] : calendar, nextDay,
     leadersFrom: fromPrev ? state.prev.season : season, teams, schedule, recap, leaders, goals };
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));

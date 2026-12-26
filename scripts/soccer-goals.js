@@ -22,11 +22,16 @@ const HIST = 40;          // a player's appearances kept (about a season)
 const TEAM_HIST = 40;     // a team's games kept (penalty shares, the last five)
 const LAST = 5;           // the team games his expected minutes are read off
 
-export function freshGoalState() { return { version: GOALS_VERSION, teams: {}, players: {} }; }
+/** cup: a history across competitions (the Champions League): its games carry their competition and line, and the ones ESPN has
+ *  no player shots for (some home leagues and domestic cups) count for his minutes and role, never for his rates. */
+export function freshGoalState(cup) { return { version: GOALS_VERSION, ...(cup ? { cup } : {}), teams: {}, players: {} }; }
 
 /** Roll one reduced final (soccer-state.js reduceSummary) into the history. */
 export function applyGoalGame(GS, r) {
   if (r.slug === 'all-star-game') return;
+  // a home league ESPN lists only in part (Cyprus, Israel): without both elevens its game says nothing about who plays
+  if (GS.cup && r.players.filter(p => p.starter).length !== 22) return;
+  const blank = GS.cup && !r.players.some(p => p.sh > 0);
   for (const ab of [r.home.ab, r.away.ab]) {
     const T = (GS.teams[ab] ||= { games: [] });
     if (T.games.some(g => g.id === r.id)) return;           // already in
@@ -35,14 +40,15 @@ export function applyGoalGame(GS, r) {
     const sum = (t, k) => r.players.filter(p => p.team === t).reduce((n, p) => n + (p[k] || 0), 0);
     const ok = sum(ab, 'sh') + sum(opp, 'sh') > 0;
     T.games.push({ id: r.id, d: r.date, pka: r.players.filter(p => p.team === ab).reduce((n, p) => n + (p.pka || 0), 0),
-      sh: ok ? sum(ab, 'sh') : null, sot: ok ? sum(ab, 'sot') : null, sha: ok ? sum(opp, 'sh') : null, sota: ok ? sum(opp, 'sot') : null });
+      sh: ok ? sum(ab, 'sh') : null, sot: ok ? sum(ab, 'sot') : null, sha: ok ? sum(opp, 'sh') : null, sota: ok ? sum(opp, 'sot') : null,
+      ...(GS.cup ? { c: r.slug, imp: r.imp?.[ab] ?? null, blank: blank ? 1 : 0 } : {}) });
     if (T.games.length > TEAM_HIST) T.games.shift();
   }
   for (const p of r.players) {
     const P = (GS.players[p.pid] ||= { name: p.name, apps: [] });
     P.name = p.name; P.team = p.team;
     // [game id, date, team, minutes, started, np goals, penalties taken, penalty goals, shots, on target, position family]
-    P.apps.push([r.id, r.date, p.team, p.min, p.starter ? 1 : 0, p.g - (p.pk || 0), p.pka || 0, p.pk || 0, p.sh, p.sot, posFam(p.gpos) || '']);
+    P.apps.push([r.id, r.date, p.team, p.min, p.starter ? 1 : 0, p.g - (p.pk || 0), p.pka || 0, p.pk || 0, p.sh, p.sot, posFam(p.gpos) || '', ...(blank ? [1] : [])]);
     if (P.apps.length > HIST) P.apps.shift();
   }
   for (const [ab, ids] of Object.entries(r.bench || {})) for (const pid of ids) {
@@ -67,12 +73,13 @@ export function goalFeatures(GS, pid, team) {
   // expected minutes: the last five team games, the latest weighted most (5..1)
   const w = m.map((_, i) => i + 1 + (LAST - m.length)), W = w.reduce((a, b) => a + b, 0);
   const min5 = m.reduce((a, x, i) => a + x * w[i], 0) / W;
-  const tot = P.apps.reduce((o, a) => { o.min += a[3]; o.np += a[5]; o.sh += a[8]; o.sot += a[9]; return o; }, { min: 0, np: 0, sh: 0, sot: 0 });
+  const rated = GS.cup ? P.apps.filter(a => !a[11]) : P.apps;            // the ones with shots recorded
+  const tot = rated.reduce((o, a) => { o.min += a[3]; o.np += a[5]; o.sh += a[8]; o.sot += a[9]; return o; }, { min: 0, np: 0, sh: 0, sot: 0 });
   // his position: the family he has started at most (his sub appearances say SUB)
   const fam = {}; for (const a of P.apps) if (a[10]) fam[a[10]] = (fam[a[10]] || 0) + 1;
   const pos = Object.entries(fam).sort((a, b) => b[1] - a[1])[0]?.[0] || 'MID';
   // penalties: his share of his team's attempts over the games he was there for (the team's last 40)
-  const teamIds = new Set(T.games.map(g => g.id));
+  const teamIds = new Set(T.games.filter(g => !g.blank).map(g => g.id));
   const mine = P.apps.filter(a => teamIds.has(a[0]) && a[2] === team);
   const tPka = T.games.reduce((n, g) => n + g.pka, 0), pPka = mine.reduce((n, a) => n + a[6], 0);
   // his role: did he start the team's last game, how often he came off its bench, and the minutes each role gets him
@@ -81,11 +88,22 @@ export function goalFeatures(GS, pid, team) {
   const sts = P.apps.filter(a => a[4]).slice(-10), sbs = P.apps.filter(a => !a[4]).slice(-10);
   const stMin = sts.length ? sts.reduce((n, a) => n + a[3], 0) / sts.length : null, subMin = sbs.length ? sbs.reduce((n, a) => n + a[3], 0) / sbs.length : null;
   // recent form: his last five appearances (any team)
-  const r5 = P.apps.slice(-5).reduce((o, a) => { o.min += a[3]; o.sh += a[8]; o.sot += a[9]; return o; }, { min: 0, sh: 0, sot: 0 });
+  const r5 = rated.slice(-5).reduce((o, a) => { o.min += a[3]; o.sh += a[8]; o.sot += a[9]; return o; }, { min: 0, sh: 0, sot: 0 });
   return { pos, min5: +min5.toFixed(2), lastSt: st[st.length - 1], subs5, stMin: stMin == null ? null : +stMin.toFixed(1), subMin: subMin == null ? null : +subMin.toFixed(1),
     nSt: sts.length, nSub: sbs.length, st10: P.apps.slice(-10).filter(a => a[4]).length, rmin: r5.min, rsh: r5.sh, rsot: r5.sot, st5: st.reduce((a, b) => a + b, 0), lastMin: m[m.length - 1],
     apps: P.apps.length, min: tot.min, np: tot.np, sh: tot.sh, sot: tot.sot,
     pkShare: tPka ? pPka / tPka : 0, pkN: tPka, teamGames: T.games.length };
+}
+
+/**
+ * What the cup adds: his starts in his club's last five games of it (a side rests men at the weekend for these nights),
+ * the days since its last game, and the goals its lines usually expect (its rates were made against that).
+ */
+export function cupFeatures(GS, pid, team, date) {
+  const G = GS.teams[team]?.games || [], cup = G.filter(g => g.c === GS.cup).slice(-5), byId = new Map((GS.players[pid]?.apps || []).map(a => [a[0], a]));
+  const u = G.slice(-20).map(g => g.imp).filter(v => v != null);
+  return { cupN: cup.length, cupSt: cup.filter(g => byId.get(g.id)?.[2] === team && byId.get(g.id)[4]).length,
+    rest: G.length ? Math.min(14, Math.round((Date.parse(date) - Date.parse(G.at(-1).d)) / 864e5)) : 14, uimp: u.length >= 5 ? +(u.reduce((a, b) => a + b, 0) / u.length).toFixed(3) : null };
 }
 
 /**
@@ -106,9 +124,10 @@ function goalRole(f, ctx, M, started) {
   const em = started ? (f.stMin ?? M.roleMin.start) : (f.subMin ?? M.roleMin.sub);
   const imp = ctx.imp ?? M.league.imp;
   const x = { lrm: Math.log(Math.max(em, 1) / 90), lg: Math.log(g90), lsh: Math.log(sh90), lsot: Math.log(sot90),
-    limp: Math.log(imp / M.league.imp), home: ctx.home ? 1 : 0, st: started };
+    limp: Math.log(imp / M.league.imp), home: ctx.home ? 1 : 0, st: started,
+    lu: Math.log((f.uimp ?? imp) / M.league.imp) };                   // the cup only: the goals his side's lines usually expect
   const c = M.coef;
-  const np = Math.exp(c.b0 + c.lrm * x.lrm + c.lg * x.lg + c.lsh * x.lsh + c.lsot * x.lsot + c.limp * x.limp + c.home * x.home + c.st * x.st);
+  const np = Math.exp(c.b0 + c.lrm * x.lrm + c.lg * x.lg + c.lsh * x.lsh + c.lsot * x.lsot + c.limp * x.limp + c.home * x.home + c.st * x.st + (c.lu || 0) * x.lu);
   // penalties: shrink his share toward none (a one-penalty sample says little), times the team's rate and conversion
   const share = f.pkN ? (f.pkShare * f.pkN) / (f.pkN + M.pen.k) : 0;
   const pk = share * M.pen.rate * (imp / M.league.imp) * M.pen.conv * Math.min(1, em / 90);
@@ -145,7 +164,7 @@ export function goalFactors(f, ctx, M, P = goalPrice(f, ctx, M)) {
     min: c.lrm * (x.lrm - lr),
     shoot: c.lsh * (x.lsh - Math.log(pr.sh90)) + c.lsot * (x.lsot - Math.log(pr.sot90)),
     finish: c.lg * (x.lg - Math.log(pr.g90)),
-    team: c.limp * x.limp, home: c.home * x.home,
+    team: c.limp * x.limp + (c.lu || 0) * x.lu, home: c.home * x.home,
     pens: Math.log(P.S.mu / P.S.np),
   };
   const muEff = -Math.log(1 - Math.min(P.p, 0.999));

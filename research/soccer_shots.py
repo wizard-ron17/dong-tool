@@ -40,10 +40,11 @@ import numpy as np, pandas as pd
 from scipy.special import gammaln
 from soccer_fit import poisson_glm, logistic_glm, log_loss, roc_auc_score
 
-from soccer_env import LG, CACHE, OUT
+from soccer_env import LG, CACHE, OUT, CUP, pool
 d = pd.read_csv(os.path.join(CACHE, 'goal_rows.csv'))
 d = d[d.imp.notna() & d.tsh.notna() & d.osha.notna()].copy().reset_index(drop=True)
 SEASONS = sorted(d.season.unique()); TEST = SEASONS[1:]
+POOL = pool(None) if CUP else None
 MK = {'sh': {'y': 'shots', 'lines': [0.5, 1.5, 2.5, 3.5, 4.5]}, 'sot': {'y': 'sots', 'lines': [0.5, 1.5, 2.5]}}
 ST_MIN, SUB_MIN = 80.0, 21.0      # a role's minutes when he has no history in it (the league's typical)
 
@@ -71,6 +72,7 @@ def count_X(t, M, kind, started):
         X['limp'] = np.log(t.imp.values / M['league']['imp']); X['loimp'] = np.log(t.oppImp.values / M['league']['imp']); X['ltsh'] = np.log(t.tsh.values / M['league']['tsh'])
         X['form'] = np.log((t.rsh.values + 4 * sh90) / (t.rmin.values / 90 + 4)) - X['lsh']
         X['lg'] = np.log((t['np'].values + 1.5) / (n90 + 15))
+        if CUP: X['lu'] = np.log(t.uimp.fillna(t.imp).values / M['league']['imp'])
         for p in ['DEF', 'FWD', 'GK']: X['is' + p] = (t.pos.values == p).astype(float)
     return pd.DataFrame(X)
 FEATS = {'sh': ['lrm', 'lrm2', 'lsh', 'lsh2', 'lsh_st', 'losha', 'home', 'st'], 'sot': ['lrm', 'lrm2', 'lsot', 'lsot2', 'lsh', 'lsh_st', 'losha', 'home', 'st']}
@@ -83,7 +85,7 @@ HALF_LIFE = {'sot': 365}
 # own list. ESPN's 2021-24 rows miss ~7% of on-target shots (none since); correcting for that, or a half-life, added nothing.
 EU = LG != 'mls'
 if EU:
-    X_EU = ['limp', 'loimp', 'ltsh', 'form', 'lg', 'isDEF', 'isFWD', 'isGK']
+    X_EU = ['limp', 'loimp', 'ltsh', 'form', 'lg', 'isDEF', 'isFWD', 'isGK'] + (['lu'] if CUP else [])
     FEATS = {'sh': FEATS['sh'] + ['lsot'] + X_EU, 'sot': FEATS['sot'] + X_EU}; HALF_LIFE = {}
 SHRINK = 4.0 if EU else 3.0
 def mu_role(t, M, kind, started):
@@ -102,13 +104,14 @@ def disp(M, mu, role):
     c = M['disp'][role]; return np.exp(c[0] + c[1] * np.log(mu))
 
 def fit(t, kind, shrink=SHRINK):
-    M = {'priors': priors(t), 'shrink': shrink, 'league': {'tsh': float(t.drop_duplicates(['gid', 'team']).tsh.mean()), **({'imp': float(t.drop_duplicates(['gid', 'team']).imp.mean())} if EU else {})}, 'role': fit_role(t)}
+    more = pd.concat([t, POOL[POOL.season <= t.season.max()]]).reset_index(drop=True) if CUP else t        # what the counts are fitted on
+    M = {'priors': priors(more), 'shrink': shrink, 'league': {'tsh': float(t.drop_duplicates(['gid', 'team']).tsh.mean()), **({'imp': float(t.drop_duplicates(['gid', 'team']).imp.mean())} if EU else {})}, 'role': fit_role(t)}
     p = t[t.played == 1]; y = p[MK[kind]['y']].values.astype(float)
-    X = count_X(p, M, kind, p.started.values)
+    q = more[more.played == 1]; X = count_X(q, M, kind, q.started.values); yq = q[MK[kind]['y']].values.astype(float)
     w = None
     if kind in HALF_LIFE:
         age = (pd.to_datetime(p.date).max() - pd.to_datetime(p.date)).dt.days.values; w = 0.5 ** (age / HALF_LIFE[kind])
-    b0, b = poisson_glm(X[FEATS[kind]].values, y, w=w)
+    b0, b = poisson_glm(X[FEATS[kind]].values, yq, w=w)
     M['coef'] = {'b0': float(b0), **{f: float(v) for f, v in zip(FEATS[kind], b)}}
     M['disp'] = {}
     for role, sel in [('start', p.started.values == 1), ('sub', p.started.values == 0)]:

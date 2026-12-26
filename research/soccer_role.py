@@ -8,12 +8,16 @@ lineups out, XI starts and a named sub comes on at the league's rate for named s
 Ported in scripts/soccer-shots.js roleProbs. Rows: research/soccer_goals_rows.mjs."""
 import numpy as np
 from soccer_fit import logistic_glm
+from soccer_env import CUP
 
 def role_X(t):
     lm = np.log(np.maximum(t.min5.values, 1) / 90)
     sh90 = (t['sh'].values + 3 * 1.0) / (t['min'].values / 90 + 3)          # a quality proxy: better players start
     X = np.column_stack([t.st5.values / 5, t.lastSt.values, t.subs5.values / 5, lm, t.st10.values / 10, np.log(sh90)])
-    return np.column_stack([X, X[:, 0] * X[:, 4], X[:, 0] * X[:, 5], X[:, 4] * X[:, 5]])   # recent starts x start share x quality
+    X = np.column_stack([X, X[:, 0] * X[:, 4], X[:, 0] * X[:, 5], X[:, 4] * X[:, 5]])   # recent starts x start share x quality
+    if not CUP: return X
+    s = (t.cupSt.values + t.st5.values / 5) / (t.cupN.values + 1)            # his starts in the club's last five cup games, leaning on his recent ones
+    return np.column_stack([X, s, s * X[:, 0]])
 def split_X(t):
     """The start-given-he-plays inputs: the role inputs, his starts per appearance (last ten), his last game's minutes."""
     share = t.st10.values / np.maximum(np.minimum(t.apps.values, 10), 1)

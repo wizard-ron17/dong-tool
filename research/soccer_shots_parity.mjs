@@ -14,7 +14,7 @@ const num = (v) => v === '' || v == null ? null : +v;
 let n = 0, worst = 0, at = null; const lv = { sh: {}, sot: {} };      // the level's days, summed the build's way
 for (const r of csv('goal_rows.csv')) {
   const q = py.get(`${r.gid}|${r.pid}|${r.team}`); if (!q) continue;
-  const f = { pos: r.pos, min5: +r.min5, st5: +r.st5, lastSt: +r.lastSt, subs5: +r.subs5, st10: +r.st10, apps: +r.apps, lastMin: +r.lastMin, stMin: num(r.stMin), subMin: num(r.subMin), min: +r.min, sh: +r.sh, sot: +r.sot, np: +r.np, rsh: +r.rsh, rmin: +r.rmin };
+  const f = { pos: r.pos, min5: +r.min5, st5: +r.st5, lastSt: +r.lastSt, subs5: +r.subs5, st10: +r.st10, apps: +r.apps, lastMin: +r.lastMin, stMin: num(r.stMin), subMin: num(r.subMin), min: +r.min, sh: +r.sh, sot: +r.sot, np: +r.np, rsh: +r.rsh, rmin: +r.rmin, cupN: +r.cupN, cupSt: +r.cupSt, uimp: num(r.uimp) };
   for (const kind of ['sh', 'sot']) {
     if (MM[kind].level && r.played === '1' && MM[kind].level.days[r.date]) {
       const q = (lv[kind][r.date] ||= [0, 0]); q[0] += +(kind === 'sh' ? r.shots : r.sots); q[1] += muRole(f, { osha: +r.osha, tsh: +r.tsh }, { home: r.home === '1', imp: +r.imp, oppImp: +r.oppImp }, MM[kind], kind, +r.started, MM.meta).mu; }

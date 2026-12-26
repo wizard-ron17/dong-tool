@@ -29,11 +29,12 @@ import numpy as np, pandas as pd
 from soccer_fit import poisson_glm, log_loss, roc_auc_score
 from soccer_role import fit_role, role_p
 
-from soccer_env import LG, CACHE, OUT
+from soccer_env import LG, CACHE, OUT, CUP, pool
 d = pd.read_csv(os.path.join(CACHE, 'goal_rows.csv'))
 d = d[d.imp.notna()].copy().reset_index(drop=True)
 d['y'] = (d.goals > 0).astype(int)
 SEASONS = sorted(d.season.unique()); TEST = SEASONS[1:]
+POOL = pool(None) if CUP else None
 ST_MIN, SUB_MIN, PEN_K = 80.0, 21.0, 3.0     # a role's minutes with no history in it
 CONV = 0.79 if LG == 'mls' else round(d.pkg.sum() / max(d.pka.sum(), 1), 2)     # penalty conversion: MLS 2022-26, or the league's own rows
 
@@ -52,8 +53,9 @@ def X_of(t, M, started):
     sot90 = (t['sot'].values + K['sh'] * P.sot90.values) / (n90 + K['sh'])
     em = np.where(st == 1, t.stMin.fillna(ST_MIN).values, t.subMin.fillna(SUB_MIN).values)
     return pd.DataFrame({'lrm': np.log(np.maximum(em, 1) / 90), 'lg': np.log(g90), 'lsh': np.log(sh90), 'lsot': np.log(sot90),
-                         'limp': np.log(t.imp.values / M['league']['imp']), 'home': t.home.values.astype(float), 'st': st}), em
-FEATS = ['lrm', 'lg', 'lsh', 'lsot', 'limp', 'home', 'st']
+                         'limp': np.log(t.imp.values / M['league']['imp']), 'home': t.home.values.astype(float), 'st': st,
+                         **({'lu': np.log(t.uimp.fillna(t.imp).values / M['league']['imp'])} if CUP else {})}), em
+FEATS = ['lrm', 'lg', 'lsh', 'lsot', 'limp', 'home', 'st'] + (['lu'] if CUP else [])
 def mu_role(t, M, started):
     X, em = X_of(t, M, started); c = M['coef']
     mu = np.exp(c['b0'] + sum(c[f] * X[f].values for f in FEATS))
@@ -76,10 +78,11 @@ def fit_cal(y, ms, mb, ps, pb):
             if best is None or ll < best[0]: best = (ll, a, k)
     return {'a': round(float(best[1]), 3), 'k': round(float(best[2]), 3)}
 def fit(t, shrink):
-    M = {'version': 2, 'priors': priors(t), 'shrink': shrink, 'league': {'imp': float(t.drop_duplicates(['gid', 'team']).imp.mean())},
+    more = pd.concat([t, POOL[POOL.season <= t.season.max()]]).reset_index(drop=True) if CUP else t        # what the counts are fitted on
+    M = {'version': 2, 'priors': priors(more), 'shrink': shrink, 'league': {'imp': float(t.drop_duplicates(['gid', 'team']).imp.mean())},
          'role': fit_role(t), 'pen': {'k': PEN_K, 'conv': CONV}, 'roleMin': {'start': ST_MIN, 'sub': SUB_MIN}}
     M['pen']['rate'] = float(t.groupby(['gid', 'team']).pkg.sum().mean() / CONV)
-    p = t[t.played == 1]; X, _ = X_of(p, M, p.started.values)
+    p = more[more.played == 1]; X, _ = X_of(p, M, p.started.values)
     b0, b = poisson_glm(X[FEATS].values, p.npg.values.astype(float))
     M['coef'] = {'b0': float(b0), **{f: float(x) for f, x in zip(FEATS, b)}}
     y = t.y.values
