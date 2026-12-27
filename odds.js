@@ -19,7 +19,7 @@
 (function () {
   const ok = (p) => p > 0 && p < 1;
   // even money prints +100, never -100
-  let fmt = 'us'; try { if (localStorage.getItem('ronOdds') === 'dec') fmt = 'dec'; } catch (e) {}
+  let fmt = 'us'; try { if (!window.RON_US && localStorage.getItem('ronOdds') === 'dec') fmt = 'dec'; } catch (e) {}   // RON_US: a page that stays American (Ron's own tracker)
   const D = () => fmt === 'dec';
   const us = (p) => { if (!ok(p)) return '—'; const v = Math.round(p >= 0.5 ? 100 * p / (1 - p) : 100 * (1 - p) / p); return p >= 0.5 && v !== 100 ? '-' + v : '+' + v; };
   const usO = (o) => o > 0 ? '+' + o : String(o);
