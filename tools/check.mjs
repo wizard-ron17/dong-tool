@@ -101,7 +101,7 @@ const ROUTES = [
   ['nhl', '/nhl/'], ['nhl', '/nhl/picks'], ['nhl', '/nhl/points'],
   ['nba', '/nba/'], ['nba', '/nba/threes'], ['nba', '/nba/points'], ['nba', '/nba/recap'], ['nba', '/nba/player/4065648'],
   ['soccer', '/soccer/'], ['soccer', '/soccer/schedule'], ['soccer', '/soccer/recap'], ['soccer', '/soccer/goals'], ['soccer', '/soccer/shots'], ['soccer', '/soccer/stats'],
-  ['soccer', '/soccer/epl/'], ['soccer', '/soccer/epl/shots'], ['soccer', '/soccer/ucl/goals'], ['soccer', '/soccer/ucl/schedule'], ['soccer', '/soccer/ucl/stats'], ['soccer', '/soccer/laliga/goals'], ['soccer', '/soccer/seriea/'], ['soccer', '/soccer/bundesliga/shots'], ['soccer', '/soccer/ligue1/stats'], ['soccer', '/soccer/mls/recap'], ['soccer', '/soccer/mls/stats'],      // one league's own address
+  ['soccer', '/soccer/epl/'], ['soccer', '/soccer/epl/shots'], ['soccer', '/soccer/ucl/goals'], ['soccer', '/soccer/uel/goals'], ['soccer', '/soccer/uel/schedule'], ['soccer', '/soccer/ucl/schedule'], ['soccer', '/soccer/ucl/stats'], ['soccer', '/soccer/laliga/goals'], ['soccer', '/soccer/seriea/'], ['soccer', '/soccer/bundesliga/shots'], ['soccer', '/soccer/ligue1/stats'], ['soccer', '/soccer/mls/recap'], ['soccer', '/soccer/mls/stats'],      // one league's own address
   ['plays', '/plays/?pub'], ['plays', '/plays/record?pub'], ['plays', '/plays/tracker?pub'],   // ?pub: the public page (12/24: Plays wasn't checked at all)
 ];
 const VIEWPORTS = [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]];

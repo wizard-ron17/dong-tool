@@ -31,7 +31,7 @@ const fonts = () => cached('fonts', 864e5, async () => {
   const want = [['Chakra', 'chakra-petch', 700], ['Jakarta', 'plus-jakarta-sans', 700], ['Jakarta', 'plus-jakarta-sans', 500], ['Jakarta', 'plus-jakarta-sans', 600], ['Mono', 'jetbrains-mono', 600]];
   return Promise.all(want.map(async ([name, fam, weight]) => ({ name, weight, style: 'normal', data: await (await fetch(fontUrl(fam, weight))).arrayBuffer() })));
 });
-const SOCCER = { epl: ['epl-data.json', 'Premier League'], ucl: ['ucl-data.json', 'Champions League'], laliga: ['laliga-data.json', 'La Liga'], seriea: ['seriea-data.json', 'Serie A'],
+const SOCCER = { epl: ['epl-data.json', 'Premier League'], ucl: ['ucl-data.json', 'Champions League'], uel: ['uel-data.json', 'Europa League'], laliga: ['laliga-data.json', 'La Liga'], seriea: ['seriea-data.json', 'Serie A'],
   bundesliga: ['bundesliga-data.json', 'Bundesliga'], ligue1: ['ligue1-data.json', 'Ligue 1'], mls: ['data.json', 'MLS'] };      // league -> its file, its name
 /** UEFA's photo, then ESPN's, then the Premier League's, as the page does (soccer/index.html faceUrl). */
 const soccerFace = (F, r) => { const [c, y, id] = (F?.u?.[r.pid] || '').split('/');

@@ -1,7 +1,7 @@
-// Ron's Goal Tool: a cup's history (the Champions League). A club plays its cup a dozen times a season and its league
+// Ron's Goal Tool: a cup's history (the Champions League, the Europa League). A club plays its cup a dozen times a season and its league
 // thirty-odd, so a player's minutes and shooting are read off every competition his club plays, not the cup alone.
 // ESPN lists one club's games across all of them. Clubs are filed by ESPN's club id: leagues share abbreviations.
-// Shared by the build and the research crawl (research/soccer_ucl_fetch.mjs), so both see the same history.
+// Shared by the build and the research crawl (research/soccer_cup_fetch.mjs), so both see the same history.
 import { get, pool, etDate } from './soccer-api.js';
 
 const ALL = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all';

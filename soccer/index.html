@@ -15,11 +15,11 @@
 <script src="/slate.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
-<meta name="description" content="Anytime goalscorers in the Champions League, Europe's top five leagues and MLS, every player priced off his minutes, his shooting and the goals the line expects, plus the schedule with lines, every goal of the weekend graded against our price, and the season's scorers and shooters. Inspired by Green Means Go.">
+<meta name="description" content="Anytime goalscorers in the Champions League and Europa League, Europe's top five leagues and MLS, every player priced off his minutes, his shooting and the goals the line expects, plus the schedule with lines, every goal of the weekend graded against our price, and the season's scorers and shooters. Inspired by Green Means Go.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ron's Goal Tool">
 <meta property="og:title" content="Ron's Goal Tool">
-<meta property="og:description" content="Anytime goalscorers in the Champions League, Europe's top five leagues and MLS, every player priced, plus the schedule with the lines and the goals they imply and every goal of the round graded against our price.">
+<meta property="og:description" content="Anytime goalscorers in the Champions League and Europa League, Europe's top five leagues and MLS, every player priced, plus the schedule with the lines and the goals they imply and every goal of the round graded against our price.">
 <meta property="og:url" content="https://dong-tool.netlify.app/soccer">
 <meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://dong-tool.netlify.app/icons/og-soccer.png?v=4">
@@ -27,12 +27,12 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ron's Goal Tool — the Champions League, Europe's top five leagues and MLS: schedule, lines, goals and shots">
+<meta property="og:image:alt" content="Ron's Goal Tool — the Champions League and Europa League, Europe's top five leagues and MLS: schedule, lines, goals and shots">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://dong-tool.netlify.app/icons/og-soccer.png?v=4">
-<meta name="twitter:image:alt" content="Ron's Goal Tool — the Champions League, Europe's top five leagues and MLS: schedule, lines, goals and shots">
+<meta name="twitter:image:alt" content="Ron's Goal Tool — the Champions League and Europa League, Europe's top five leagues and MLS: schedule, lines, goals and shots">
 <meta name="twitter:title" content="Ron's Goal Tool">
-<meta name="twitter:description" content="The Champions League, Europe's top five leagues and MLS, game by game: lines and implied goals, every goal of the weekend, the season's scorers and shooters.">
+<meta name="twitter:description" content="The Champions League and Europa League, Europe's top five leagues and MLS, game by game: lines and implied goals, every goal of the weekend, the season's scorers and shooters.">
 <link rel="icon" type="image/x-icon" href="/icons/soccer-favicon.ico?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/soccer-favicon-32.png?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/soccer-apple-touch-icon.png?v=2">
@@ -560,7 +560,8 @@
   // first, has no prefix). off: the months it doesn't play (0 = January).
   const LEAGUES = {
     epl: { name: 'Premier League', short: 'EPL', espn: 'eng.1', logo: 23, off: [5, 6] },
-    ucl: { name: 'Champions League', short: 'UCL', espn: 'uefa.champions', logo: 2, off: [6, 7] },
+    ucl: { name: 'Champions League', short: 'UCL', espn: 'uefa.champions', cup: true, logo: 2, off: [6, 7] },
+    uel: { name: 'Europa League', short: 'UEL', espn: 'uefa.europa', cup: true, logo: 2310, off: [6, 7] },
     laliga: { name: 'La Liga', short: 'La Liga', espn: 'esp.1', logo: 15, off: [5, 6] },
     seriea: { name: 'Serie A', short: 'Serie A', espn: 'ita.1', logo: 12, off: [5, 6] },
     bundesliga: { name: 'Bundesliga', short: 'Bundesliga', espn: 'ger.1', logo: 10, off: [5, 6] },
@@ -1340,7 +1341,7 @@
           </div>${RonLive.card(...glLive(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = dayBar() + controls + meta + body + `<div class="t3-note">Priced off his expected minutes (his last five games for this team${lgOn().includes('ucl') ? '; for the Champions League, every competition it plays, and his starts in its last five cup games' : ''}), his shots, shots on target and goals per 90 (shrunk toward his position's, so a hot month counts for a little), the goals the line expects from his team, and his share of its penalties. Every price is <b>if he plays</b>: books void a player prop when he doesn't take part, so his chance of sitting is taken out. It's a mix of the two ways he plays: he starts, or comes off the bench. When lineups post, about an hour before kickoff, the role is known: a player outside the matchday squad drops off, the rest are tagged XI or bench, and every price sharpens.${lgTested((d) => { const M = d.goals?.model; return M && `AUC ${M.auc.toFixed(3)} before the lineups${M.aucKnown ? `, ${M.aucKnown.toFixed(3)} once they post` : ''} (${M.seasons[0]}–${M.seasons.at(-1)})`; })}${OL_NOTE()}</div>`;
+    el.innerHTML = dayBar() + controls + meta + body + `<div class="t3-note">Priced off his expected minutes (his last five games for this team${lgOn().some(k => LEAGUES[k].cup) ? '; for the Champions League and Europa League, every competition it plays, and his starts in its last five cup games' : ''}), his shots, shots on target and goals per 90 (shrunk toward his position's, so a hot month counts for a little), the goals the line expects from his team, and his share of its penalties. Every price is <b>if he plays</b>: books void a player prop when he doesn't take part, so his chance of sitting is taken out. It's a mix of the two ways he plays: he starts, or comes off the bench. When lineups post, about an hour before kickoff, the role is known: a player outside the matchday squad drops off, the rest are tagged XI or bench, and every price sharpens.${lgTested((d) => { const M = d.goals?.model; return M && `AUC ${M.auc.toFixed(3)} before the lineups${M.aucKnown ? `, ${M.aucKnown.toFixed(3)} once they post` : ''} (${M.seasons[0]}–${M.seasons.at(-1)})`; })}${OL_NOTE()}</div>`;
   }
   // ── What moves a goal price: the tornado (as /nhl's goal card) ─────────
   // Each factor is a multiplier on his expected goals against a reference
@@ -1540,7 +1541,7 @@
           </div>${RonLive.card(...shLive(r))}`}
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. In the European leagues the line's goals for each side, his team's own shooting and his last five games count too; in MLS they made it worse. Once lineups post, about an hour before kickoff, the role is known and the prices move.${lgOn().includes('ucl') ? ' In the Champions League his minutes and shooting come from every competition his club plays, his starts in its last five cup games count for who starts, and numbers made for a heavy favourite at home are marked down.' : ''}${lgTested((d) => { const W = d.goals?.shotsModel?.[k], L = k === 'sh' ? '1.5' : '0.5'; return W && `AUC ${(W.auc?.[L] ?? 0).toFixed(3)} at o${L} (${W.seasons[0]}–${W.seasons.at(-1)})`; })} The very top runs a little low: stars start, and shoot, more than it says before the lineups post.${OL_NOTE()}</div>`;
+    el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">Each player for his team's next game. Every price is <b>if he plays</b> (books void a player who doesn't take part): a mix of him starting and him coming off the bench. Given the role, it's his ${k === 'sh' ? 'shots' : 'shots on target'} per 90 (shrunk toward his position's) over the minutes that role gets him, against the shots the opponent allows, home or away. In the European leagues the line's goals for each side, his team's own shooting and his last five games count too; in MLS they made it worse. Once lineups post, about an hour before kickoff, the role is known and the prices move.${lgOn().some(k => LEAGUES[k].cup) ? ' In the Champions League and Europa League his minutes and shooting come from every competition his club plays, his starts in its last five cup games count for who starts, and numbers made for a heavy favourite at home are marked down.' : ''}${lgTested((d) => { const W = d.goals?.shotsModel?.[k], L = k === 'sh' ? '1.5' : '0.5'; return W && `AUC ${(W.auc?.[L] ?? 0).toFixed(3)} at o${L} (${W.seasons[0]}–${W.seasons.at(-1)})`; })} The very top runs a little low: stars start, and shoot, more than it says before the lineups post.${OL_NOTE()}</div>`;
   }
 
   // ── The ladder card (/ladder.js): the distribution, over/under, every line ──

@@ -1,8 +1,8 @@
-"""Audit the Champions League crawl: whole lineups, player shots by competition and season, and whether ESPN's old lines
-were taken before kickoff (its old league lines were not).   python3 research/soccer_ucl_audit.py"""
-import glob, json, os, collections, subprocess
+"""Audit a cup's crawl: whole lineups, player shots by competition and season, and whether ESPN's old lines
+were taken before kickoff (its old league lines were not).   python3 research/soccer_cup_audit.py ucl"""
+import glob, json, os, sys, collections
 import numpy as np
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache/soccer/ucl')
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache/soccer', sys.argv[1] if len(sys.argv) > 1 else 'ucl')
 G = [g for f in sorted(glob.glob(D + '/games-*.json')) for g in json.load(open(f))['games'].values()]
 t = collections.defaultdict(list)
 for g in G:
@@ -15,8 +15,8 @@ print('\nESPN lines on cup games')
 imp = lambda o: 100 / (o + 100) if o > 0 else -o / (-o + 100)
 q = collections.defaultdict(list); tot = collections.defaultdict(list)
 for g in G:
-    if g['slug'] not in ('uefa.champions', 'eng.1', 'esp.1', 'ger.1') : continue
-    L = g.get('line'); k = ('ucl' if 'uefa' in g['slug'] else 'league', g['season'], L['book'] if L else None)
+    if g['slug'] not in ('uefa.champions', 'uefa.europa', 'eng.1', 'esp.1', 'ger.1'): continue
+    L = g.get('line'); k = (g['slug'] if 'uefa' in g['slug'] else 'league', g['season'], L['book'] if L else None)
     if not L or not all((L['mlHome'], L['mlDraw'], L['mlAway'])): q[k].append(None); continue
     p = np.array([imp(L['mlHome']), imp(L['mlDraw']), imp(L['mlAway'])]); s = p.sum(); p /= s
     h, a = g['home']['score'], g['away']['score']; r = 0 if h > a else 1 if h == a else 2

@@ -1,11 +1,12 @@
-// Champions League research rows: replay every cached final of its clubs (all competitions, research/soccer_ucl_fetch.mjs)
+// A cup's research rows (ucl, uel): replay every cached final of its clubs (all competitions, research/soccer_cup_fetch.mjs)
 // through the build's own history and features, and before each CUP game write one row per player in either rotation.
 // The same columns as research/soccer_goals_rows.mjs, plus the cup-only inputs (cupFeatures), so soccer_goals.py and
-// soccer_shots.py run on it unchanged.   node research/soccer_ucl_rows.mjs
+// soccer_shots.py run on it unchanged.   node research/soccer_cup_rows.mjs ucl
 import fs from 'node:fs';
 import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, cupFeatures } from '../scripts/soccer-goals.js';
 import { lineGoals, am2p, devig } from '../scripts/soccer-lines.js';
-const DIR = new URL('./.cache/soccer/ucl/', import.meta.url), CUP = 'uefa.champions';
+import { LEAGUES } from '../scripts/soccer-leagues.js';
+const L0 = LEAGUES[process.argv[2] || 'ucl'], DIR = new URL(`./.cache/soccer/${L0.key}/`, import.meta.url), CUP = L0.espn;
 const games = fs.readdirSync(DIR).filter(f => /^games-\d{4}\.json$/.test(f))
   .flatMap(f => Object.values(JSON.parse(fs.readFileSync(new URL(f, DIR), 'utf8')).games)).filter(g => g.players?.length)
   .sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));

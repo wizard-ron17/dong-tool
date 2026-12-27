@@ -14,6 +14,7 @@ export const LEAGUES = {
   // a cup: its players' form is mostly in their home leagues, so its history is every club's games in every competition
   // (soccer-cup.js). Its lines are ESPN's own (football-data carries no cups), and its next round can be a month away.
   ucl: { key: 'ucl', espn: 'uefa.champions', name: 'Champions League', from: 2021, crossYear: true, cup: true, ahead: 30 },
+  uel: { key: 'uel', espn: 'uefa.europa', name: 'Europa League', from: 2021, crossYear: true, cup: true, ahead: 30 },
 };
 export const siteOf = (espn) => `https://site.api.espn.com/apis/site/v2/sports/soccer/${espn}`;
 export const site2Of = (espn) => `https://site.api.espn.com/apis/v2/sports/soccer/${espn}`;
@@ -22,6 +23,6 @@ export const seasonOf = (L, ymd) => { const [y, m] = ymd.split('-').map(Number);
 /** A day in the middle of a season, whose scoreboard carries that season's calendar. */
 export const midSeason = (L, yr) => (L.crossYear ? `${yr}1015` : `${yr}0510`);
 /** The leagues the site carries today (a model fitted and a board to show), in switcher order. */
-export const LIVE = ['epl', 'ucl', 'laliga', 'seriea', 'bundesliga', 'ligue1', 'mls'];
+export const LIVE = ['epl', 'ucl', 'uel', 'laliga', 'seriea', 'bundesliga', 'ligue1', 'mls'];
 /** A league's file: soccer/data.json for MLS (it came first), soccer/epl-data.json for the rest. */
 export const fileOf = (L, name) => `soccer/${L.key === 'mls' ? '' : L.key + '-'}${name}`;

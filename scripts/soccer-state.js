@@ -27,7 +27,7 @@ export function posFam(p) {
 }
 
 // ESPN gives Monaco and Montpellier both "MON": two clubs under one key would share a history, so Montpellier gets its own.
-const AB_FIX = { 274: 'MTP' };
+const AB_FIX = { 274: 'MTP', 256: 'CLT' };           // and Celtic beside Celta Vigo (both CEL, in one Europa League)
 export const abOf = (t) => AB_FIX[t?.id] || t?.abbreviation;
 
 /** One final's summary -> { id, date, slug, len, home, away, players[], goals[], box{} }. key: what a club is filed under
