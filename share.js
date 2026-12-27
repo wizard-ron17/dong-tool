@@ -36,7 +36,7 @@
   let blob = null, cur = null;
 
   const accent = () => (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#35c96e').trim() || '#35c96e';
-  const amOf = (p) => window.Odds ? Odds.am(p) : (p >= 0.5 ? '-' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p));
+  const amOf = (p) => Odds.am(p);
   const pctOf = (p) => (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%';
   function loadImg(src) {
     return new Promise(res => {

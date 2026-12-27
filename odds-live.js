@@ -67,9 +67,9 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     .replace(/\s*\([^)]*\)\s*$/, '').replace(/^([^,]+),\s*(.+)$/, '$2 $1').replace(/[.'’]/g, '').replace(/-/g, ' ').replace(/\b(jr|sr|ii|iii|iv)\b/g, '').replace(/\s+/g, ' ').trim();
   const short = (n) => { const w = norm(n).split(' '); return w.length > 1 ? w[0][0] + ' ' + w.slice(1).join(' ') : w[0]; };
   const imp = (o) => o > 0 ? 100 / (o + 100) : -o / (-o + 100);
-  const amStr = (o) => o > 0 ? '+' + o : String(o);
+  const amStr = (o) => Odds.px(o);
   // A prediction market's price also shows as the app shows it, a percentage (Kalshi, Polymarket, Novig: +129 43.5%, Ron
-  // 11/11); every other book prints American only. Parlay totals stay multipliers. The tracker's odds box stays American (it reads American).
+  // 11/11); every other book prints the price only.
   const PM = new Set(['kalshi', 'polymarket_us', 'polymarket', 'novig']);
   // American odds reach the page rounded, so the chance is snapped back onto the venue's grid (Kalshi / Polymarket a cent;
   // Novig half a cent, a tenth under 10c and over 90c: plays.mjs TICK) to print exactly what the app shows
@@ -681,7 +681,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   let slipBook = 'auto';
   try { localStorage.removeItem('ronLiveSlipBook'); } catch (e) {}
   const dec = (o) => o > 0 ? 1 + o / 100 : 1 + 100 / -o;
-  const decAm = (d) => d >= 2 ? '+' + Math.round((d - 1) * 100) : '-' + Math.round(100 / (d - 1));
+  const decAm = (d) => Odds.dec(d);
   // each book that posts every leg, longest multiplied price first: [{ b, d, at: { legKey: odds } }]
   // 11/16 (Ron: Poly US legs at +3233 / +4900 he couldn't put a cent on priced the slip at +145823): an exchange leg with under
   // $3 behind it isn't a price, so that book doesn't post the leg here. Same floor and venues as the board's Best (odds-core THIN)
@@ -895,7 +895,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // the book the slip shows for Copy for tracker: its name and its price for the legs, when it posts every one
   function slipPick() {
     const legs = (window.PARLAY?.legs || []).filter(legOf), list = legs.length ? slipBooks(legs) : null, c = list && chosen(list, legs.length);
-    return c && c.n === legs.length ? { name: TRACK_NAME[c.b] || book(c.b), price: decAm(c.d) } : null;
+    return c && c.n === legs.length ? { name: TRACK_NAME[c.b] || book(c.b), price: Odds.usDec(c.d) } : null;
   }
   // ── Track: the slip straight into the odds-viewer's tracker inbox (local/plays.mjs track), the same bet
   // Copy for tracker writes, plus the stake, Cash / Free, and every leg with the chosen book's price on it
@@ -927,7 +927,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // weight, then multiplied and moved by our correlation (slipFairs), so a parlay's blend borrows its legs' weights
   // rather than one flat default. Track and Copy for tracker both send this. c: the chosen book's quote, for leg prices.
   function slipTrackFairs(legs, p, bookName = '', c = null) {
-    const am = (q) => q > 0 && q < 1 && Number.isFinite(+Odds.am(q)) ? +Odds.am(q) : null;
+    const am = (q) => q > 0 && q < 1 && Number.isFinite(+Odds.us(q)) ? +Odds.us(q) : null;
     const legView = (l) => legFairs(l);
     const F = slipFairs(legs, p), out = { fairRon: am(p), fairMkt: am(F?.mkt), fairBlend: am(F?.blend) };
     // fairs held from before the listed start: say so in the tracker's note

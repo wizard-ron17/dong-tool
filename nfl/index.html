@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Tud Tool</title>
-<script src="/odds.js?v=2"></script>
+<script src="/odds.js?v=3"></script>
 <script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
@@ -221,7 +221,7 @@
     .tb-search { flex: 1 1 0; min-width: 0; width: auto; padding: 0.3rem 0.45rem; gap: 0.3rem; }
     .tb-search input { font-size: 0.8rem; }
     .tb-results { left: auto; right: 0; width: min(78vw, 300px); }
-    .theme-toggle { width: 30px; height: 30px; }
+    .set-btn { width: 30px; height: 30px; }
     .topbar { border-bottom: none; padding-bottom: 0; }
     /* z-index 230 keeps the whole bar (and the sheet inside it) above the
        page-dimming backdrop at 210. */
@@ -1455,7 +1455,7 @@
   .hm-tip-cash:hover { border-color: var(--accent); }
   .hm-tip-copy { font-size: 0.680rem; color: var(--muted); }
 
-  .theme-toggle { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
+  .set-btn { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
 
   footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 0.667rem; color: var(--dim); flex-wrap: wrap; gap: 0.4rem; }
   .panel { display: none; }
@@ -2756,7 +2756,7 @@
                oninput="siteSearch()" onfocus="siteSearch()" onkeydown="siteSearchKey(event)" aria-label="Search players and tools">
         <div class="tb-results" id="tb-results" hidden></div>
       </div>
-      <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark mode" title="Toggle light/dark"></button>
+      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: your books, odds format, theme"></button>
     </div>
   </header>
 <script>
@@ -2797,11 +2797,11 @@
           <li><b>What the price is.</b> The modelled chance the player scores at least one <em>offensive</em> touchdown (rushing or receiving), shown as American odds with the raw probability beneath. These are <em>fair</em> odds with no vig — a real sportsbook will always price worse, and the gap is their margin.</li>
           <li><b>It is calibrated, not a rating.</b> Out-of-sample across 2017–2025 the number means what it says: players priced around 30% scored about 30% of the time. That is the whole point of showing a probability rather than a 0–100 grade.</li>
           <li><b>What drives it.</b> Overwhelmingly <em>recent snap share</em> — the share of his offense's plays he was on the field for over his last three games. That single input is about 87% of the signal. Then the game's implied team total (from the spread and total), his recent red-zone touches, his share of the touchdowns his team scores, and whether a same-position teammate has just been ruled out.</li>
-          <li><b>Opportunity, and conversion.</b> Almost everything above measures how much a player is <em>on the field</em>. None of it measures whether that turns into points, and for a long time this board didn't either — which is why it topped out near &minus;147 while sportsbooks price lead backs at &minus;300. The tell was in the history: the player-seasons that actually scored in 70%+ of their games carried <em>lower</em> snap share and <em>fewer</em> red-zone touches than this model's own top-priced players. Jahmyr Gibbs scored in 78% of his 2024 games on 54% of the snaps, and the model had him at +103. It now also reads each player's share of his team's touchdowns, which is worth roughly double every other candidate tested at that stage combined — goal-line carries inside the five, team red-zone share and touch share were all nulls. Fair warning: this is information sportsbooks price too, so it mostly makes our numbers <em>agree</em> with theirs rather than beat them.</li>
+          <li data-od><b>Opportunity, and conversion.</b> Almost everything above measures how much a player is <em>on the field</em>. None of it measures whether that turns into points, and for a long time this board didn't either — which is why it topped out near &minus;147 while sportsbooks price lead backs at &minus;300. The tell was in the history: the player-seasons that actually scored in 70%+ of their games carried <em>lower</em> snap share and <em>fewer</em> red-zone touches than this model's own top-priced players. Jahmyr Gibbs scored in 78% of his 2024 games on 54% of the snaps, and the model had him at +103. It now also reads each player's share of his team's touchdowns, which is worth roughly double every other candidate tested at that stage combined — goal-line carries inside the five, team red-zone share and touch share were all nulls. Fair warning: this is information sportsbooks price too, so it mostly makes our numbers <em>agree</em> with theirs rather than beat them.</li>
           <li><b>What is deliberately absent.</b> Opponent defense, red-zone defense, pace, weather, home/away and blowout risk were each tested over ten seasons and none improved the forecast. Defensive touchdowns-allowed is close to pure noise year to year, and the implied total already prices the scoring environment.</li>
           <li><b>Five markets.</b> <em>1+ TD</em> is the anytime price. <em>2+ TD</em> is that multiplied by the chance a scorer scores again — so it can never come out shorter than the anytime price, which two separately fitted models would get wrong sooner or later. That second step is its own model and is nowhere near a constant: it runs 8% to 28% across red-zone workload, and 23% for backs against 11% for tight ends.</li>
           <li><b>1st TD is a race, not a coin flip.</b> Exactly one player scores the opening touchdown, so a price here is a <em>share</em> of his game rather than a standalone chance. It is the anytime price divided by the total scoring threat on the field, which is why two backs at the same anytime number can sit far apart: one may be boxed in with three other likely scorers while the other has the game to himself. Pricing that competition is worth real accuracy, and each game's prices sum to the 97% of games whose opening score goes to someone we carry.</li>
-          <li><b>It is recalibrated.</b> The raw model runs hot on favourites — out of sample it said 75% where 60% actually happened, and 82% where 61% did, because a logistic extrapolates in a straight line while scoring saturates. A monotone recalibration, fitted on walk-forward out-of-sample results, trims the top end: the 70%-plus band's error drops from 15.5 points to under 3. It is why a back who looks like a lock is priced near -150 rather than -350, and each pick's breakdown shows the trim as its own step rather than hiding it.</li>
+          <li data-od><b>It is recalibrated.</b> The raw model runs hot on favourites — out of sample it said 75% where 60% actually happened, and 82% where 61% did, because a logistic extrapolates in a straight line while scoring saturates. A monotone recalibration, fitted on walk-forward out-of-sample results, trims the top end: the 70%-plus band's error drops from 15.5 points to under 3. It is why a back who looks like a lock is priced near -150 rather than -350, and each pick's breakdown shows the trim as its own step rather than hiding it.</li>
           <li><b>Pass TD is a separate model.</b> The anytime model scores a quarterback as a <em>rusher</em> — his arm never enters it — so passing touchdowns needed their own. It is a Poisson on three inputs: the implied team total, his pass volume, and his own passing-TD rate over his last two seasons of starts. The line is <em>Over 1.5</em>, the number books hang, and the base rate is 44% — a coin flip rather than a longshot like the other four. Starting quarterbacks only, chosen by who actually throws rather than by depth chart.</li>
           <li><b>What was tested and dropped there.</b> Red-zone efficiency, weapon quality and opposing pass defense are all genuinely stable traits — team receiving production split-halves at r=0.89 — and all three added <em>nothing</em> once the implied total was in. That is not a null result about football; it is the betting market having already priced them. Out of sample the passing model separates the top fifth of the board from the bottom fifth by 2.6× on Over 1.5, against 0.500 on a shuffled control.</li>
           <li><b>Only players on the active roster are priced.</b> The weekly roster feed carries every transaction, and reading it whole put 180 of 480 players on this board who could not take the field — 66 released, 31 on injured reserve, 80 on the practice squad, plus retired and exempt. They held 30% of the board's probability. That is bad on its own, but it is worse once snaps are normalized below: a cut player doesn't sit there harmlessly, he consumes part of his old team's snap budget and takes it off the players who are actually playing. The real players were left holding 1.51 expected scorers per team against the 2.04 that actually happens, which made every honest price about 35% too long. The board is now filtered to active status, and it prices 2.06 per team.</li>
@@ -2891,7 +2891,7 @@
         <ul>
           <li><b>Box score.</b> Pick a game (down the left on a computer, a tap on a phone) and it opens on its box score before it's played: our projection for every priced player, one row each, a column per market, with the even-money line and our fair odds under each number. Tap a number for its full card, a header to sort. In parlay mode a tap adds it to the slip. Once the game is final the same box fills in with what each player did, green where he cleared our line.</li>
           <li><b>Lines.</b> Each game shows DraftKings' spread and total via ESPN — the favorite carries the minus (e.g. <em>SEA -3.5</em>). These are the book's numbers, not ours.</li>
-          <li><b>Line movement.</b> Each game shows both teams' spread and moneyline, with the total beneath. A number drawn in blue has moved since it opened &mdash; the stronger the blue, the bigger the move &mdash; and a quiet <em>opened</em> line under it says where it started (e.g. <em>opened DET −9.5 · DET −440 · O/U 44.5</em>). The game card's <b>Lines</b> tab has open vs now for the spread, total and both moneylines, and every move our builds caught with the time they caught it — daily through the week, hourly on game days.</li>
+          <li data-od><b>Line movement.</b> Each game shows both teams' spread and moneyline, with the total beneath. A number drawn in blue has moved since it opened &mdash; the stronger the blue, the bigger the move &mdash; and a quiet <em>opened</em> line under it says where it started (e.g. <em>opened DET −9.5 · DET −440 · O/U 44.5</em>). The game card's <b>Lines</b> tab has open vs now for the spread, total and both moneylines, and every move our builds caught with the time they caught it — daily through the week, hourly on game days.</li>
           <li><b>Sort.</b> By kickoff, by spread (biggest favorite first), by total (highest first), or by line move (whichever game's spread and total have moved furthest from their opens).</li>
           <li><b>Live scores.</b> Once a game is played the card flips to its final score. Step through the season with the week buttons.</li>
         </ul>
@@ -3014,7 +3014,7 @@
           <li><b>The defense counts, about half as much.</b> A secondary that picks off passes adds to the price, at roughly half the weight of the quarterback's own bad-ball rate.</li>
           <li><b>What didn't matter.</b> Completion %, depth of throws, and wind &mdash; all tested, none predicted interceptions once the above were in.</li>
           <li><b>New or returning starters</b> with no recent starts throw about <b>17% more</b> interceptions than their numbers suggest, so they are marked up.</li>
-          <li><b>Honest scale.</b> This is the hardest market on the site. Prices only range from about +145 to &minus;155, and the model's edge over a coin flip is small. The value is in the gaps between quarterbacks, not in any one being a lock.</li>
+          <li data-od><b>Honest scale.</b> This is the hardest market on the site. Prices only range from about +145 to &minus;155, and the model's edge over a coin flip is small. The value is in the gaps between quarterbacks, not in any one being a lock.</li>
         </ul>
       </div>
     </div>
@@ -3513,9 +3513,7 @@
   // Fair American odds from a probability. No vig: a book will always price
   // worse than this, and that gap is their margin.
   const pbOdds = (p) => {
-    if (!(p > 0) || p >= 1) return '—';
-    return p >= 0.5 ? '-' + Math.round(100 * p / (1 - p))
-                    : '+' + Math.round(100 * (1 - p) / p);
+    return Odds.am(p);
   };
   // Cut lines carry the hit rate that cut actually produced in the walk-forward
   // backtest (pooled out-of-sample 2017-2025, base rate 17.3%) — so tightening
@@ -3526,18 +3524,18 @@
   const PB_MARKETS = {
     '1': { key: 'p', lab: '1+ TD', base: 17.3, cuts: [
       { v: 0,    lab: 'All',   hit: 17.3, per: 276 },
-      { v: 0.15, lab: '+567',  hit: 28.1, per: 130 },
-      { v: 0.20, lab: '+400',  hit: 32.1, per: 94 },
-      { v: 0.25, lab: '+300',  hit: 36.3, per: 65 },
-      { v: 0.30, lab: '+233',  hit: 40.7, per: 43 },
-      { v: 0.40, lab: '+150',  hit: 47.5, per: 17 },
+      { v: 0.15, lab: Odds.txt('+567'),  hit: 28.1, per: 130 },
+      { v: 0.20, lab: Odds.txt('+400'),  hit: 32.1, per: 94 },
+      { v: 0.25, lab: Odds.txt('+300'),  hit: 36.3, per: 65 },
+      { v: 0.30, lab: Odds.txt('+233'),  hit: 40.7, per: 43 },
+      { v: 0.40, lab: Odds.txt('+150'),  hit: 47.5, per: 17 },
     ] },
     '2': { key: 'p2', lab: '2+ TD', base: 2.8, cuts: [
       { v: 0,    lab: 'All',   hit: 2.8,  per: 308 },
-      { v: 0.05, lab: '+1900', hit: 9.2,  per: 55 },
-      { v: 0.08, lab: '+1150', hit: 14.1, per: 19 },
-      { v: 0.10, lab: '+900',  hit: 14.6, per: 17 },
-      { v: 0.15, lab: '+567',  hit: 19.7, per: 5 },
+      { v: 0.05, lab: Odds.txt('+1900'), hit: 9.2,  per: 55 },
+      { v: 0.08, lab: Odds.txt('+1150'), hit: 14.1, per: 19 },
+      { v: 0.10, lab: Odds.txt('+900'),  hit: 14.6, per: 17 },
+      { v: 0.15, lab: Odds.txt('+567'),  hit: 19.7, per: 5 },
     ] },
     // First TD is a competition, not an independent event: exactly one player
     // scores it, so a price is a SHARE of his game. Two backs at the same
@@ -3545,11 +3543,11 @@
     // likely scorers.
     '3': { key: 'pFirst', lab: '1st TD', base: 4.1, cuts: [
       { v: 0,    lab: 'All',   hit: 4.1,  per: 308 },
-      { v: 0.04, lab: '+2400', hit: 7.7,  per: 117 },
-      { v: 0.06, lab: '+1567', hit: 10.3, per: 59 },
-      { v: 0.08, lab: '+1150', hit: 11.7, per: 41 },
-      { v: 0.10, lab: '+900',  hit: 13.1, per: 25 },
-      { v: 0.12, lab: '+733',  hit: 15.4, per: 11 },
+      { v: 0.04, lab: Odds.txt('+2400'), hit: 7.7,  per: 117 },
+      { v: 0.06, lab: Odds.txt('+1567'), hit: 10.3, per: 59 },
+      { v: 0.08, lab: Odds.txt('+1150'), hit: 11.7, per: 41 },
+      { v: 0.10, lab: Odds.txt('+900'),  hit: 13.1, per: 25 },
+      { v: 0.12, lab: Odds.txt('+733'),  hit: 15.4, per: 11 },
     ] },
     // Same race as 1st TD, and the honest numbers say it is harder: the closing
     // score lands in Q4 (77% of them), when the field holds whoever is playing
@@ -3557,10 +3555,10 @@
     // AUC .702 against .733, and the top of the board separates far less.
     '4': { key: 'pLast', lab: 'Last TD', base: 4.1, cuts: [
       { v: 0,    lab: 'All',   hit: 4.1,  per: 308 },
-      { v: 0.04, lab: '+2400', hit: 7.1,  per: 120 },
-      { v: 0.06, lab: '+1567', hit: 9.1,  per: 63 },
-      { v: 0.08, lab: '+1150', hit: 10.8, per: 28 },
-      { v: 0.10, lab: '+900',  hit: 12.6, per: 13 },
+      { v: 0.04, lab: Odds.txt('+2400'), hit: 7.1,  per: 120 },
+      { v: 0.06, lab: Odds.txt('+1567'), hit: 9.1,  per: 63 },
+      { v: 0.08, lab: Odds.txt('+1150'), hit: 10.8, per: 28 },
+      { v: 0.10, lab: Odds.txt('+900'),  hit: 12.6, per: 13 },
     ] },
     // Passing TDs are a different model entirely — the TD model scores a QB as
     // a rusher, so his arm never entered it. Starting QBs only, and the line is
@@ -3568,10 +3566,10 @@
     // other four markets this one is a coin flip rather than a longshot.
     '5': { key: 'pPass', qbOnly: true, lab: 'Pass TD', line: 'Over 1.5', base: 44.1, cuts: [
       { v: 0,    lab: 'All',  hit: 44.1, per: 27 },
-      { v: 0.35, lab: '+186', hit: 49.1, per: 21 },
-      { v: 0.45, lab: '+122', hit: 54.6, per: 14 },
-      { v: 0.50, lab: '-100', hit: 60.9, per: 7 },
-      { v: 0.60, lab: '-150', hit: 63.7, per: 5 },
+      { v: 0.35, lab: Odds.txt('+186'), hit: 49.1, per: 21 },
+      { v: 0.45, lab: Odds.txt('+122'), hit: 54.6, per: 14 },
+      { v: 0.50, lab: Odds.txt('-100'), hit: 60.9, per: 7 },
+      { v: 0.60, lab: Odds.txt('-150'), hit: 63.7, per: 5 },
     ] },
   };
   const pbMkt = () => PB_MARKETS[pbF.mkt] || PB_MARKETS['1'];
@@ -3653,7 +3651,7 @@
   /** American odds text ("+400", "400") → probability; null if not a price. */
   const pbAmToP = (v) => { const a = +String(v ?? '').replace(/[+\s]/g, ''); return !a || isNaN(a) || Math.abs(a) < 100 ? null : a > 0 ? 100 / (a + 100) : -a / (-a + 100); };
   function setPbFx(k, v) {
-    if (k === 'fxLo') pbF.fxLo = pbAmToP(v) == null ? null : String(v).trim().replace(/^(\d)/, '+$1');
+    if (k === 'fxLo') pbF.fxLo = Odds.parse(v) == null ? null : Odds.usO(Odds.parse(v));
     else pbF[k] = !pbF[k];
     pbSave(); renderPicks();
   }
@@ -5280,7 +5278,7 @@
   // DraftKings via ESPN (scripts/espn-lines.js). `open` is the book's opening
   // number; `moves` is every change a build saw, [time, home spread, total,
   // home ML, away ML]. Spreads are the HOME side's (negative = home favoured).
-  const lnAm = (v) => v == null ? '—' : (v > 0 ? '+' : '') + v;
+  const lnAm = (v) => Odds.px(v);
   const lnNum = (v) => v == null ? '—' : String(v).replace('-', '−');
   /** "DET −6.5" / "PK" off a home-side spread */
   const lnFav = (sp, away, home) => sp == null ? null : sp === 0 ? 'PK' : sp < 0 ? `${home} ${lnNum(sp)}` : `${away} ${lnNum(-sp)}`;
@@ -6811,8 +6809,7 @@ let pairStacks = false;
     return m;
   }
   let _priceMap = null;
-  const parlayOdds = (p) => (!(p > 0) || p >= 1) ? '—'
-    : p >= 0.5 ? '-' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p);
+  const parlayOdds = (p) => Odds.am(p);
   /**
    * Correlation-aware price for a group, or null when any leg isn't on this
    * week's board (most historical pairs aren't — those stay history-only).
@@ -9035,7 +9032,7 @@ let pairStacks = false;
   }
   window.addEventListener('popstate', applyRouteState);
 
-  document.addEventListener('DOMContentLoaded', () => { updateThemeToggleIcon(); applyRouteState(); loadNfl(); });
+  document.addEventListener('DOMContentLoaded', () => { applyRouteState(); loadNfl(); });
 
   // Tools button badge: how many tools in the menu are tagged NEW. Cleared the
   // first time the menu is opened, and shown again whenever that set changes.

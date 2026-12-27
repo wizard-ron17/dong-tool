@@ -334,7 +334,7 @@
     const s = state(key);
     if (what === 'open' || what === 'noRed') s[what] = !s[what];
     else if (what === 'pos') s.pos[v] = !s.pos[v];
-    else if (what === 'lo' || what === 'hi') s[what] = amP(v) == null ? null : String(v).trim().replace(/^(\d)/, '+$1');
+    else if (what === 'lo' || what === 'hi') { const o = Odds.parse(v); s[what] = o == null ? null : Odds.usO(o); }
     else if (what === 'baseMax') s.baseMax = v === '' || isNaN(+v) ? null : +v;
     else if (what === 'min') { const [k, x] = v; s.min[k] = x === '' || isNaN(+x) ? null : +x; }
     save(key); run(re);
@@ -358,7 +358,7 @@
     const q = (k, t) => { const a = all.map(r => cfg.val(r, k)).filter(v => v != null && isFinite(v)).sort((x, y) => x - y); return a.length ? a[Math.floor(t * (a.length - 1))] : null; };
     const fin = ([k, lbl]) => { const p90 = q(k, 0.9), lo = q(k, 0), hi = q(k, 1), pos = !!s.pos[k];
       return `<label class="rfx-in${s.min[k] != null || pos ? ' on' : ''}" title="${lbl} tonight: ${lo?.toFixed(2)}–${hi?.toFixed(2)}× · top 10% from ${p90?.toFixed(2)}×"><button type="button" class="rfx-pos${pos ? ' on' : ''}" onclick="event.preventDefault();RonFx.set(${K},'pos','${k}',${RE})" title="${pos ? 'Clear' : 'Only'} ${lbl} over 1.00× (green)" aria-pressed="${pos}">+</button><span>${lbl} ≥</span><input type="number" step="0.01" min="0" placeholder="${p90 != null ? p90.toFixed(2) : '—'}" value="${s.min[k] ?? ''}" onchange="RonFx.set(${K},'min',['${k}',this.value],${RE})"></label>`; };
-    const odds = (w, lab, ph, tip) => `<label class="rfx-in${s[w] != null ? ' on' : ''}" title="${tip}"><span>${lab}</span><input type="text" inputmode="numeric" placeholder="${ph}" value="${s[w] ?? ''}" onchange="RonFx.set(${K},'${w}',this.value,${RE})"></label>`;
+    const odds = (w, lab, ph, tip) => `<label class="rfx-in${s[w] != null ? ' on' : ''}" title="${Odds.txt(tip)}"><span>${lab}</span><input type="text" inputmode="text" placeholder="${Odds.txt(ph)}" value="${s[w] != null ? Odds.px(s[w]) : ''}" onchange="RonFx.set(${K},'${w}',this.value,${RE})"></label>`;
     // the factor filters live in the board's filter sheet (RonUf): register them there, and mark the board
     RonUf.fx(RonUf.panelId(), { key, n, html: `<div class="rfx-body">
         <button class="rfx-tog${s.noRed ? ' on' : ''}" onclick="RonFx.set(${K},'noRed',null,${RE})" title="Nothing working against him: every factor 1.00× or better">🟢 No red</button>
@@ -391,12 +391,16 @@
   // Ron's Plays' Record tables had their Lane / Sport / Market names renumbered 1, 2, 3)
   const rankCol = (h, body) => ['', '#'].includes(lab(h.cells[0])) && [...(body?.rows || [])].every(tr => /^\d*$/.test((tr.cells[0]?.dataset.sv ?? tr.cells[0]?.textContent ?? '').trim()));
   const amP = (o) => o > 0 ? 100 / (o + 100) : -o / (100 - o);
-  function val(td) {
+  // a price cell in decimal odds is only known by its column (2.50 threes projected isn't a price)
+  const PRICED = /price|odds|fair|best|market|mkt|blend|close|^ron/i;
+  const first = (td) => { const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const t = w.currentNode.data.replace(/\u2212/g, '-').trim(); if (t && t !== '≈') return t.replace(/^≈\s*/, ''); } return ''; };
+  function val(td, th) {
     if (!td) return null;
     if (td.dataset.sv != null) return +td.dataset.sv;
     const t = td.textContent.replace(/\u2212/g, '-').trim();
     if (!t || /^[—–-]$/.test(t)) return null;
-    const am = t.match(/^([+-]\d{3,5})(?![\d.])/); if (am) return amP(+am[1]);
+    const f = first(td), am = f.match(/^([+-]\d{3,6})(?![\d.%])/); if (am) return amP(+am[1]);
+    if (window.Odds?.fmt === 'dec' && th && PRICED.test(lab(th)) && /^\d+(\.\d+)?~?$/.test(f) && parseFloat(f) > 1) return 1 / parseFloat(f);
     const pc = t.match(/^(\d{1,3}(?:\.\d+)?)%/); if (pc) return +pc[1] / 100;   // a prediction market's price (43.5%): its chance, like American odds above
     const n = t.match(/^[×x]?\s*([+-]?\d*\.?\d+)/); if (n) return +n[1];
     return t.toLowerCase();
@@ -422,7 +426,7 @@
     if (rk) for (const [tr] of groups) if (tr.cells[0].dataset.sv == null) tr.cells[0].dataset.sv = tr.cells[0].textContent.trim() || 0;
     if (!st) return;
     const cmp = (a, b) => {
-      const x = val(a[0].cells[st.i]), y = val(b[0].cells[st.i]);
+      const th = h.cells[st.i], x = val(a[0].cells[st.i], th), y = val(b[0].cells[st.i], th);
       if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
       if (typeof x !== typeof y) return typeof x === 'number' ? -1 : 1;
       return (x < y ? -1 : x > y ? 1 : 0) * st.d;

@@ -14,10 +14,10 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dec = (o) => o > 0 ? 1 + o / 100 : 1 + 100 / -o;
   const decAm = (d) => d >= 2 ? Math.round((d - 1) * 100) : -Math.round(100 / (d - 1));
-  const am = (o) => o > 0 ? '+' + o : String(o);
+  const am = (o) => Odds.px(o);
   const pc = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}%`;
   const usd = (x, sign) => `${x < 0 ? '−' : sign && x > 0 ? '+' : ''}$${Math.abs(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const amNum = (p) => p > 0 && p < 1 ? parseInt(Odds.am(p), 10) : null;
+  const amNum = (p) => p > 0 && p < 1 ? parseInt(Odds.us(p), 10) : null;
   const SP = { nhl: 'NHL', nba: 'NBA', nfl: 'NFL', mlb: 'MLB', soccer: 'Soccer' };
   const RES = { open: 'Open', win: 'Won', loss: 'Lost', push: 'Push / void', check: 'Check' };
 
@@ -126,7 +126,7 @@
         : `<div class="mb-what">${b.legs.length > 1 ? `${b.legs.length}-leg parlay${legs}` : esc(b.n)}</div>`}
       <div class="mb-grid">
         <label class="mb-f">Book<input id="mb-book" type="text" list="mb-books" maxlength="60" value="${esc(b.book)}"></label>
-        <label class="mb-f">Odds you got<input id="mb-odds" type="text" inputmode="text" placeholder="-110" value="${b.odds ? am(b.odds) : ''}"></label>
+        <label class="mb-f">Odds you got<input id="mb-odds" type="text" inputmode="text" placeholder="${Odds.txt('-110')}" value="${Odds.box(b.odds)}"></label>
         <label class="mb-f">Stake<input id="mb-stake" type="text" inputmode="decimal" placeholder="$" value="${b.stake || ''}"></label>
         ${byHand ? `<label class="mb-f">Starts<input id="mb-start" type="datetime-local" value="${b.start ? localDT(b.start) : ''}"></label>` : ''}
         ${isNew && !byHand ? '' : `<label class="mb-f">Result<select id="mb-res">${b.status === 'check' ? '<option value="check" selected>Check the payout</option>' : ''}${['open', 'win', 'loss', 'push'].map((s) => `<option value="${s}"${b.status === s ? ' selected' : ''}>${s === 'open' && !byHand ? 'Grade it for me' : RES[s]}</option>`).join('')}</select></label>`}
@@ -143,9 +143,9 @@
   function saveForm() {
     if (!cur) return;
     const v = (id) => document.getElementById(id)?.value?.trim() ?? '', say = (t) => { document.getElementById('mb-msg').textContent = t; };
-    const b = { ...cur.b }, odds = parseInt(v('mb-odds').replace('−', '-').replace(/[^\d-]/g, ''), 10), stake = parseFloat(v('mb-stake').replace(/[^\d.]/g, ''));
+    const b = { ...cur.b }, odds = Odds.parse(v('mb-odds')), stake = parseFloat(v('mb-stake').replace(/[^\d.]/g, ''));
     if (!b.legs.length) { b.n = v('mb-n'); if (!b.n) return say('Say what the bet is.'); b.start = v('mb-start') ? new Date(v('mb-start')).toISOString() : null; }
-    if (!(Math.abs(odds) >= 100 && Math.abs(odds) < 1e8)) return say('Enter American odds, like -110 or +150.');
+    if (!(Math.abs(odds) >= 100 && Math.abs(odds) < 1e8)) return say(Odds.fmt === 'dec' ? 'Enter decimal odds, like 1.91 or 2.50.' : 'Enter American odds, like -110 or +150.');
     if (!(stake > 0 && stake < 1e8)) return say('Enter a stake.');
     Object.assign(b, { book: v('mb-book'), odds, stake, free: document.getElementById('mb-free').checked ? 1 : 0 });
     const res = document.getElementById('mb-res')?.value;

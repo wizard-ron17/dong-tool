@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Dong Tool</title>
-<script src="/odds.js?v=2"></script>
+<script src="/odds.js?v=3"></script>
 <script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
@@ -291,7 +291,7 @@
     .tb-search { flex: 1 1 0; min-width: 0; width: auto; padding: 0.3rem 0.45rem; gap: 0.3rem; }
     .tb-search input { font-size: 0.8rem; }
     .tb-results { left: auto; right: 0; width: min(78vw, 300px); }
-    .theme-toggle { width: 30px; height: 30px; }
+    .set-btn { width: 30px; height: 30px; }
     /* z-index 230 keeps the whole bar (and the sheet inside it) above the
        page-dimming backdrop at 210. */
     /* Floating pill: detached from the screen edges with side + bottom gaps,
@@ -1973,7 +1973,7 @@
 
   /* Tip strip — quiet "buy me a coffee", homer edition. Bottom of home only. */
 
-  .theme-toggle { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
+  .set-btn { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
 
   footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 0.667rem; color: var(--dim); flex-wrap: wrap; gap: 0.4rem; }
   .panel { display: none; }
@@ -2389,7 +2389,7 @@
                oninput="siteSearch()" onfocus="tbWarm();siteSearch()" onkeydown="siteSearchKey(event)" aria-label="Search players and tools">
         <div class="tb-results" id="tb-results" hidden></div>
       </div>
-      <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark mode" title="Toggle light/dark"></button>
+      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: your books, odds format, theme"></button>
     </div>
   </header>
 <script>
@@ -2682,7 +2682,7 @@
         <div style="font-size:0.692rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin:0.7rem 0 0.35rem">Chalk vs Value</div>
         <ul>
           <li><b>🔒 Chalk = every starting bat, shortest price first.</b> Narrow it with <b>Max price</b> in Filters. The top 10% of the slate's bats (at most 15) are "on the board" and carry the badge on other tools; the top 15 make up the daily record. The most likely to go deep, and the market knows it: shop the price.</li>
-          <li><b>🎯 Value = Bueno's screen, experimental.</b> Longshots (+900 or longer) whose batter platoon, pitching vuln (starter and pen) and recent contact all sit in the <b>top 40% of today's slate</b>. Each of those alone predicts nothing beyond the market, but together they're the one idea that held up against Kalshi: +6.5% at the ask (945 picks) where every bat lost 4.1%. That's not proven yet, so it's tracked here until it is, or isn't.</li>
+          <li data-od><b>🎯 Value = Bueno's screen, experimental.</b> Longshots (+900 or longer) whose batter platoon, pitching vuln (starter and pen) and recent contact all sit in the <b>top 40% of today's slate</b>. Each of those alone predicts nothing beyond the market, but together they're the one idea that held up against Kalshi: +6.5% at the ask (945 picks) where every bat lost 4.1%. That's not proven yet, so it's tracked here until it is, or isn't.</li>
         </ul>
         <div style="font-size:0.692rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--accent);margin:0.7rem 0 0.35rem">Good to know</div>
         <ul>
@@ -2955,8 +2955,8 @@
         <ul>
           <li><b>Exp BB%</b> is the headline — the walk rate we'd expect in this matchup, via a log5 blend of the <b>pitcher's BB%</b> and the <b>opponent's team BB%</b> (walks drawn) against the league baseline. Higher = a wilder spot.</li>
           <li><b>~Proj BB</b> estimates the walks for his start: Exp BB% × the batters he actually averages per start (measured, not innings × a constant).</li>
-          <li><b>Projections are priced capped at 2.4.</b> Replaying every start this season, a pitcher projected above about 2.4 walks doesn't actually walk more &mdash; extreme walk rates regress, and a wild arm tends to get pulled before the walks pile up. Uncapped, arms projected 2.7+ were quoted around <b>&minus;360</b> on Over 1.5 and went over like <b>&minus;212 (68%)</b>; capped, the price is about &minus;224. The board still ranks by the raw projection, so the order doesn't change &mdash; a capped arm is marked <b>cap</b> with his raw number beside it.</li>
-          <li><b>Rank history on the top 8.</b> Each of the board's top 8 carries a small flag: how the board's arm at that spot has done on <b>Over 1.5</b> across every graded slate, in odds and percent (e.g. <b>#1 o1.5 hist &minus;229 · 70%</b>). The top three have gone over about 70% of the time however steep their own price looked, so it's a useful check against the book. It's a record of the rank &mdash; it isn't part of our price. The full table is on the Results tab.</li>
+          <li data-od><b>Projections are priced capped at 2.4.</b> Replaying every start this season, a pitcher projected above about 2.4 walks doesn't actually walk more &mdash; extreme walk rates regress, and a wild arm tends to get pulled before the walks pile up. Uncapped, arms projected 2.7+ were quoted around <b>&minus;360</b> on Over 1.5 and went over like <b>&minus;212 (68%)</b>; capped, the price is about &minus;224. The board still ranks by the raw projection, so the order doesn't change &mdash; a capped arm is marked <b>cap</b> with his raw number beside it.</li>
+          <li data-od><b>Rank history on the top 8.</b> Each of the board's top 8 carries a small flag: how the board's arm at that spot has done on <b>Over 1.5</b> across every graded slate, in odds and percent (e.g. <b>#1 o1.5 hist &minus;229 · 70%</b>). The top three have gone over about 70% of the time however steep their own price looked, so it's a useful check against the book. It's a record of the rank &mdash; it isn't part of our price. The full table is on the Results tab.</li>
           <li><b>Late-season flags.</b> From mid-September a start can carry a status flag, off last night's standings. Measured over the last four Augusts and Septembers, every club and starter against itself: starters <b>facing an eliminated lineup</b> walk about <b>1.2 points less</b> (a lineup with nothing to play for swings early); starters on <b>clinched</b> clubs are pulled about <b>5.4 pitches early</b>, on <b>eliminated</b> clubs about 2.5. Clubs still in the race are normal &mdash; teams in the hunt don't leave starters in longer. The flags are <b>information, not price</b>: folded into the projection they pointed the right way but over-corrected on 2026's starts.</li>
           <li><b>Ball rate</b> sits in the pitcher card: how often his pitches are called balls (league ~36%). It does carry signal beyond his walk rate, but only with the whole projection refit around it, and that version priced the top of the board too low &mdash; so it's context, not an input. Chase rate was tested too and adds nothing: it's already inside the walk rates.</li>
           <li><b>Why season-long?</b> Like K%, walk rate stabilizes fast (~120 batters faced), so a season rate is reliable and recency mostly adds noise. Rates are lightly regressed toward league for small samples.</li>
@@ -3162,7 +3162,7 @@ const PICKS_FILTER_DEFAULTS = { board: 'full', hideUnavailable: true, maxP: 0 };
 // keeps 15; a two-game playoff day (36) badges its best 4, not everyone.
 const CHALK_TOP_MAX = 15, CHALK_TOP_SHARE = 0.10;
 const chalkTop = () => Math.min(CHALK_TOP_MAX, Math.max(3, Math.round(CHALK_TOP_SHARE * 18 * ((todaySchedule || []).length || 15))));
-const CHALK_CUTS = [[0, 'All'], [0.2, '+400'], [0.143, '+600'], [0.1, '+900']];   // [min chance, "this price or shorter"]
+const CHALK_CUTS = [[0, 'All'], [0.2, Odds.txt('+400')], [0.143, Odds.txt('+600')], [0.1, Odds.txt('+900')]];   // [min chance, "this price or shorter"]
 // Bump this to force-reset everyone's saved Pick filters to the current defaults
 // once (older saved prefs are discarded on next load, then the version restamped).
 const PICKS_FILTER_VERSION = 3;
@@ -5981,7 +5981,7 @@ function renderScheduleKeepingOpen() {
   // DraftKings via ESPN (scripts/espn-lines.js). `open` is the book's opening
   // number; `moves` is every change a build saw, [time, home spread, total,
   // home ML, away ML]. Spreads are the HOME side's (negative = home favoured).
-  const lnAm = (v) => v == null ? '—' : (v > 0 ? '+' : '') + v;
+  const lnAm = (v) => Odds.px(v);
   const lnNum = (v) => v == null ? '—' : String(v).replace('-', '−');
   /** "DET −6.5" / "PK" off a home-side spread */
   const lnFav = (sp, away, home) => sp == null ? null : sp === 0 ? 'PK' : sp < 0 ? `${home} ${lnNum(sp)}` : `${away} ${lnNum(-sp)}`;
@@ -9276,7 +9276,7 @@ function muFltSet(k, v) {
   if (k === 'open' || k === 'noRed') muFlt[k] = !muFlt[k];
   else if (k === 'maxPow') muFlt.maxPow = v === '' || isNaN(+v) ? null : +v;
   else if (k === 'pos') muFlt.pos[v] = !muFlt.pos[v];
-  else if (k === 'oddsLo' || k === 'oddsHi') muFlt.odds[k === 'oddsLo' ? 'lo' : 'hi'] = amToP(v) == null ? null : String(v).trim().replace(/^(\d)/, '+$1');
+  else if (k === 'oddsLo' || k === 'oddsHi') muFlt.odds[k === 'oddsLo' ? 'lo' : 'hi'] = Odds.parse(v) == null ? null : Odds.usO(Odds.parse(v));
   else muFlt.min[k] = v === '' || isNaN(+v) ? null : +v;
   muFltSave(); renderMatchups();
 }
@@ -9398,8 +9398,8 @@ function muTableHtml() {
         ${nOn ? `<button class="due-filter-clear" onclick="muFltReset()">Reset ×</button>` : ''}
         <div class="mu-f-grid">
           ${MU_F_KEYS.map(([k, l]) => fin(k, l)).join('')}
-          <label class="mu-f-in${muFlt.odds.lo != null ? ' on' : ''}" title="Fair odds at least this long, e.g. +800 for longshots only"><span>Fair ≥</span><input type="text" inputmode="numeric" placeholder="+800" value="${muFlt.odds.lo ?? ''}" onchange="muFltSet('oddsLo', this.value)"></label>
-          <label class="mu-f-in${muFlt.odds.hi != null ? ' on' : ''}" title="Fair odds no longer than this, e.g. +400 for the likeliest bats"><span>Fair ≤</span><input type="text" inputmode="numeric" placeholder="+2000" value="${muFlt.odds.hi ?? ''}" onchange="muFltSet('oddsHi', this.value)"></label>
+          <label class="mu-f-in${muFlt.odds.lo != null ? ' on' : ''}" title="Fair odds at least this long, e.g. ${Odds.txt('+800')} for longshots only"><span>Fair ≥</span><input type="text" inputmode="text" placeholder="${Odds.txt('+800')}" value="${muFlt.odds.lo != null ? Odds.px(muFlt.odds.lo) : ''}" onchange="muFltSet('oddsLo', this.value)"></label>
+          <label class="mu-f-in${muFlt.odds.hi != null ? ' on' : ''}" title="Fair odds no longer than this, e.g. ${Odds.txt('+400')} for the likeliest bats"><span>Fair ≤</span><input type="text" inputmode="text" placeholder="${Odds.txt('+2000')}" value="${muFlt.odds.hi != null ? Odds.px(muFlt.odds.hi) : ''}" onchange="muFltSet('oddsHi', this.value)"></label>
           <label class="mu-f-in${muFlt.maxPow != null ? ' on' : ''}" title="Power ceiling — his HR rate per AB, in %. Set ~3.5 to hunt non-homer hitters in great spots."><span>Power ≤</span><input type="number" step="0.5" min="0" placeholder="%" value="${muFlt.maxPow ?? ''}" onchange="muFltSet('maxPow', this.value)"></label>
         </div>
         <div class="mu-f-hint">Tap <b>+</b> for only green (over 1.00×), or type a floor (1.20× = 20% juicier than neutral). The grey number is where today's top 10% starts — factors run on different scales (Contact rarely tops 1.10×, Spot reaches 2×+). Add Power ≤ 3.5 to hunt longshots.</div>
@@ -11006,8 +11006,7 @@ function hrToday() {
 const hrPOf = (pid) => ((picks || []).find(r => r.pid === String(pid)) || (value || []).find(r => r.pid === String(pid)))?.pHR ?? null;
 /** Table cell: the odds, the probability under it. */
 const hrFairCell = (p, cls = 'lb-num') => `<td class="${cls} pick-fair" title="${p > 0 ? hrFairPct(p) + ' to homer · ' : ''}${HR_FAIR_TIP}">${p > 0 ? `${kbbOdds(p)}<small class="pick-fair-pct">${hrFairPct(p)}</small>` : '—'}</td>`;
-const kbbOdds = p => (!(p > 0) || p >= 1) ? '—'
-  : p >= 0.5 ? '-' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p);
+const kbbOdds = p => Odds.am(p);
 
 // ── Ks / Walks results ──────────────────────────────────────────────────
 // Unlike the other Results tabs, this one isn't logged forward from the day it
@@ -12264,7 +12263,7 @@ function setStatus(type, text) {
 }
 
 // ── Boot ───────────────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => { updateThemeToggleIcon(); loadData(); });
+document.addEventListener('DOMContentLoaded', () => { loadData(); });
 
 // Register the service worker for its PWA/offline behavior in production only.
 // On localhost it's pure friction during dev: the shell is cached

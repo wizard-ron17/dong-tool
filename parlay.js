@@ -108,11 +108,10 @@
   }
   /** Canonical away@home key, so two legs in the same game always collide. */
   const parGame = (r) => r.home ? `${r.opp}@${r.team}` : `${r.team}@${r.opp}`;
-  const parDecAm = (d) => !(d > 1) ? '—' : d >= 2 ? '+' + Math.round((d - 1) * 100) : '-' + Math.round(100 / (d - 1));
-  /** "+1400", "1400" and "-110" all parse; anything else is null. */
+  const parDecAm = (d) => Odds.dec(d);
+  /** "+1400", "1400", "-110" and decimal odds ("2.5") all parse; anything else is null. */
   function parAmDec(s) {
-    const v = parseFloat(String(s).replace(/[^0-9.+-]/g, ''));
-    if (!isFinite(v) || Math.abs(v) < 100) return null;
+    const v = Odds.parse(s); if (v == null) return null;
     return v > 0 ? 1 + v / 100 : 1 + 100 / -v;
   }
   function parSave() {
@@ -771,7 +770,7 @@
       ${shared.length ? `<p class="par-note par-warn">${shared.map(v => `${v.length} legs in ${parEsc(v[0].g)}`).join(', ')}: we haven't measured how these same-game legs move together, so this is a multiplied estimate, not a fair same-game price.</p>` : ''}
       <div class="par-ev">
         <label for="par-book">${window.RonLive ? 'Book quotes different (SGP, boost)?' : "Your book's price"}</label>
-        <input type="text" id="par-book" inputmode="text" placeholder="${parEsc(window.RonLive?.slipPick?.()?.price || '+1400')}" value="${parEsc(PARLAY.book)}" oninput="parBook(this)">
+        <input type="text" id="par-book" inputmode="text" placeholder="${Odds.txt(parEsc(window.RonLive?.slipPick?.()?.price || '+1400'))}" value="${parEsc(PARLAY.book)}" oninput="parBook(this)">
         <span class="par-ev-out" id="par-ev-out"></span>
       </div>
       <div class="par-outs">

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Goal Tool</title>
-<script src="/odds.js?v=2"></script>
+<script src="/odds.js?v=3"></script>
 <script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
@@ -116,7 +116,7 @@
   @media (max-width: 600px) {
     .topbar { flex-wrap: nowrap; gap: 0.4rem; }
     h1 { font-size: 1.02rem; }
-    .theme-toggle { width: 30px; height: 30px; }
+    .set-btn { width: 30px; height: 30px; }
     .topbar { border-bottom: none; padding-bottom: 0; }
     :root { --nav-side: 0.75rem; --nav-bottom: calc(0.55rem + env(safe-area-inset-bottom)); --nav-h: 3.61rem; }
     nav { position: fixed; left: var(--nav-side); right: var(--nav-side); bottom: var(--nav-bottom); z-index: 230; margin: 0; border: 1px solid var(--border2); border-radius: 24px; background: color-mix(in srgb, var(--surface0) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 0.3rem 0.4rem 0.35rem; gap: 0; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
@@ -182,7 +182,7 @@
   .hm-score.hot, .hm-score.great { color: var(--accent); }
   .hm-score.warm, .hm-score.good { color: var(--gold); }
   .hm-score.mild, .hm-score.ok   { color: var(--warn); }
-  .theme-toggle { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
+  .set-btn { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
   .panel { display: none; }
   .panel.visible { display: block; }
   :root[data-theme="light"] .status-badge.ready    { background: rgba(16,167,88,0.12);  border-color: rgba(16,167,88,0.4); }
@@ -514,7 +514,7 @@
     <nav id="main-nav"></nav>
     </div>
     <div class="tb-right">
-      <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark mode" title="Toggle light/dark"></button>
+      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: your books, odds format, theme"></button>
     </div>
   </header>
 <script>
@@ -743,7 +743,7 @@
     if (x === 'F' || /^(CF|ST|LW|RW|LF|RF|FW)$/.test(x)) return 'FWD';
     return 'MID';
   }
-  const odds = (v) => v == null ? '' : (v > 0 ? '+' : '') + v;
+  const odds = (v) => v == null ? '' : Odds.px(v);
   /** A date string the feed keys on (yyyy-mm-dd) as a label in the reader's words. */
   function dayLabel(ymd, long) {
     const d = new Date(ymd + 'T12:00:00Z');
@@ -1735,7 +1735,7 @@
       </div>`;
   }
 
-  document.addEventListener('DOMContentLoaded', () => { updateThemeToggleIcon(); applyRouteState(); loadSoccer(); });
+  document.addEventListener('DOMContentLoaded', () => { applyRouteState(); loadSoccer(); });
 </script>
 <script src="/welcome.js?v=6" defer></script>
 </body>

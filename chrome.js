@@ -13,8 +13,8 @@
 // mount() fills whichever placeholders exist when it's called and remembers
 // the config, so a page whose footer comes later just calls RonChrome.mount()
 // again after it. The sport menu builds itself. Loaded in <head>, before the
-// page's own scripts, which use the globals at the bottom (toggleTheme,
-// closeNavTools, currentTheme, ...).
+// page's own scripts, which use the globals at the bottom (currentTheme,
+// closeNavTools, ...).
 // the holiday touches (/holiday.js): on a few days a year, by date. A ?holiday= preview is kept for the tab here, in <head>,
 // before the app's router strips the query (WebKit runs the deferred holiday.js after that)
 try { const hq = new URLSearchParams(location.search).get('holiday'); if (hq === 'off') sessionStorage.removeItem('ronHoliday'); else if (hq) sessionStorage.setItem('ronHoliday', hq); } catch (e) {}
@@ -59,10 +59,8 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   .nav-btn.active::after { content: ''; position: absolute; left: 0.7rem; right: 0.7rem; bottom: -0.1rem; height: 2px; border-radius: 2px; background: var(--accent); }
   .nav-btn:disabled { opacity: 0.32; cursor: not-allowed; }
   .nav-btn svg { display: none; width: 20px; height: 20px; }
-  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); background: var(--surface2); }
-  .theme-toggle svg { width: 18px; height: 18px; display: block; }
-  /* a narrow phone has no room for both buttons: the theme is in Settings there */
-  @media (max-width: 380px) { #theme-toggle { display: none; } }
+  .set-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--surface2); }
+  .set-btn svg { width: 18px; height: 18px; display: block; }
   :root[data-theme="light"] .status-badge.fetching { background: rgba(176,125,10,0.14); border-color: rgba(176,125,10,0.4); }
   .sport-switch { position: relative; display: inline-flex; vertical-align: middle; }
   .sport-switch-btn { margin-left: 0.5rem; width: 1.55rem; height: 1.55rem; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: var(--surface1); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); cursor: pointer; font-size: 0.766rem; line-height: 1; transition: color 0.12s, border-color 0.12s, background 0.12s; }
@@ -165,8 +163,6 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     ["Discord", "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M20.3 4.4A19.5 19.5 0 0 0 15.6 3c-.2.4-.5.9-.7 1.3a18 18 0 0 0-5.8 0c-.2-.4-.4-.9-.7-1.3a19.6 19.6 0 0 0-4.7 1.4C1.7 8 1 11.5 1.3 15a19.8 19.8 0 0 0 5.6 2.8c.4-.6.8-1.2 1.1-1.9-.6-.2-1.2-.5-1.7-.9.1-.1.3-.2.4-.3a14 14 0 0 0 11.8 0c.1.1.3.2.4.3-.5.4-1.1.7-1.7.9.3.7.7 1.3 1.1 1.9A19.8 19.8 0 0 0 22.7 15c.4-4-.6-7.5-2.4-10.6zM8.5 12.8c-.8 0-1.4-.7-1.4-1.6 0-.9.6-1.6 1.4-1.6.8 0 1.5.7 1.4 1.6 0 .9-.6 1.6-1.4 1.6zm7 0c-.8 0-1.4-.7-1.4-1.6 0-.9.6-1.6 1.4-1.6.8 0 1.5.7 1.4 1.6 0 .9-.6 1.6-1.4 1.6z\"/></svg>", "https://gmgsports.buildr.bet/"],
   ];
   const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.7l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.3 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.21l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-  const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>';
-  const MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.9A9 9 0 1 1 11.1 3a7 7 0 0 0 9.9 9.9z"/></svg>';
 
   let CFG = null;
   const themeHooks = [];
@@ -216,9 +212,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     if (!document.getElementById('sport-menu') && document.body) {
       document.body.insertAdjacentHTML('beforeend', `<div class="sport-menu" id="sport-menu">${sportMenuHtml(c.sport)}</div>`);
     }
-    updateThemeToggleIcon();
-    const tt = document.getElementById('theme-toggle');
-    if (tt && !document.getElementById('settings-btn')) tt.insertAdjacentHTML('beforebegin', `<button id="settings-btn" class="theme-toggle" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: the books you have, and more">${GEAR_SVG}</button>`);
+    fill(document.getElementById('settings-btn'), GEAR_SVG);
     if (c.tools && document.body) vsLoad();
   }
 
@@ -247,14 +241,11 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
 
   // ── Theme ─────────────────────────────────────────────────────────────────
   // The pre-paint script in each page's <head> already set data-theme; this
-  // wires the toggle, keeps its icon (what you'd switch TO) and tells the page.
+  // sets it from Settings and tells the page.
   function currentTheme() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
-  function updateThemeToggleIcon() { const b = document.getElementById('theme-toggle'); if (b) b.innerHTML = currentTheme() === 'light' ? MOON_SVG : SUN_SVG; }
-  function toggleTheme() {
-    const n = currentTheme() === 'light' ? 'dark' : 'light';
+  function setTheme(n) {
     document.documentElement.setAttribute('data-theme', n);
     try { localStorage.setItem('theme', n); } catch (e) {}
-    updateThemeToggleIcon();
     themeHooks.forEach(f => { try { f(n); } catch (e) { console.error(e); } });
   }
   /** Run on every flip: pages repaint their theme-matched team logos here. */
@@ -421,7 +412,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     for (const t of CFG.tools || []) if (t.nav && t.icon) m[t.nav] = { svg: t.icon, g: t.g };
     return m;
   }
-  window.RonChrome = { mount, onTheme, show, fresh, freshHtml, SPORTS, logo, status, support, settings, cfg: () => CFG, freshInfo: () => FRESH, icons };
-  Object.assign(window, { currentTheme, updateThemeToggleIcon, toggleTheme, sportBackdrop, placeSportMenu, toggleSportMenu, closeSportMenu, openNavTools, closeNavTools, toggleNavTools });
+  window.RonChrome = { mount, onTheme, setTheme, show, fresh, freshHtml, SPORTS, logo, status, support, settings, cfg: () => CFG, freshInfo: () => FRESH, icons };
+  Object.assign(window, { currentTheme, sportBackdrop, placeSportMenu, toggleSportMenu, closeSportMenu, openNavTools, closeNavTools, toggleNavTools });
   Object.defineProperty(window, 'navToolsOpen', { get: () => navToolsOpen, configurable: true });
 })();

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Plays</title>
-<script src="/odds.js?v=2"></script>
+<script src="/odds.js?v=3"></script>
 <script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
@@ -101,7 +101,7 @@
   @media (max-width: 600px) {
     .topbar { flex-wrap: nowrap; gap: 0.4rem; }
     h1 { font-size: 1.02rem; }
-    .theme-toggle { width: 30px; height: 30px; }
+    .set-btn { width: 30px; height: 30px; }
     .topbar { border-bottom: none; padding-bottom: 0; }
     :root { --nav-side: 0.75rem; --nav-bottom: calc(0.55rem + env(safe-area-inset-bottom)); --nav-h: 3.61rem; }
     nav { position: fixed; left: var(--nav-side); right: var(--nav-side); bottom: var(--nav-bottom); z-index: 230; margin: 0; border: 1px solid var(--border2); border-radius: 24px; background: color-mix(in srgb, var(--surface0) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 0.3rem 0.4rem 0.35rem; gap: 0; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
@@ -187,7 +187,7 @@
   .hm-score.hot, .hm-score.great { color: var(--accent); }
   .hm-score.warm, .hm-score.good { color: var(--gold); }
   .hm-score.mild, .hm-score.ok   { color: var(--warn); }
-  .theme-toggle { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
+  .set-btn { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
   .panel { display: none; }
   .panel.visible { display: block; }
   :root[data-theme="light"] .status-badge.ready    { background: rgba(16,167,88,0.12);  border-color: rgba(16,167,88,0.4); }
@@ -1242,7 +1242,7 @@
     <nav id="main-nav"></nav>
     </div>
     <div class="tb-right">
-      <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark mode" title="Toggle light/dark"></button>
+      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: your books, odds format, theme"></button>
     </div>
   </header>
 <script>
@@ -1273,9 +1273,9 @@
   // The server logs every pick on fixed rules (plays.mjs pickLog: first sighting a day, the lanes' hard ranges), and
   // plays_grade.py grades them against results and the closes: that's the Record. What's on screen here doesn't change it.
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const amStr = (o) => o > 0 ? '+' + o : String(o);
+  const amStr = (o) => Odds.px(o);
   // A prediction market's price also shows as the app shows it, a percentage (Kalshi, Polymarket, Novig: +129 43.5%, Ron
-  // 11/11); every other book prints American only. Parlay totals stay multipliers. The tracker's odds box stays American (it reads American).
+  // 11/11); every other book prints the price only.
   const PM = new Set(['kalshi', 'polymarket_us', 'polymarket', 'novig']);
   // American odds reach the page rounded, so the chance is snapped back onto the venue's grid (Kalshi / Polymarket a cent;
   // Novig half a cent, a tenth under 10c and over 90c: plays.mjs TICK) to print exactly what the app shows
@@ -1315,11 +1315,11 @@
   // the price range you'd actually bet: [shortest, longest] in American odds
   // each lane keeps its own: Grind's juice and Fun's longshots aren't the same question
   const ODDS = { tight: [-200, 200], mid: [-300, 500], fun: [-300, 600], wide: [-500, 1000], any: null };
-  const ODDS_LBL = { tight: '−200 to +200', mid: '−300 to +500', fun: '−300 to +600', wide: '−500 to +1000', any: 'Any', custom: 'Custom' };
+  const ODDS_LBL = { tight: Odds.txt('−200 to +200'), mid: Odds.txt('−300 to +500'), fun: Odds.txt('−300 to +600'), wide: Odds.txt('−500 to +1000'), any: 'Any', custom: 'Custom' };
   const ODDS_DEF = { grind: 'mid', fun: 'fun' };
-  const amIn = (v) => { const n = parseInt(String(v ?? '').replace(/[^\d+-]/g, ''), 10); return Number.isFinite(n) && Math.abs(n) >= 100 ? n : null; };
+  const amIn = (v) => { const n = parseInt(String(v ?? '').replace(/−/g, '-').replace(/[^\d+-]/g, ''), 10); return Number.isFinite(n) && Math.abs(n) >= 100 ? n : null; };
   const oddsRange = (lane) => { const o = F.lo[lane]; return o.odds === 'custom' ? [amIn(o.omin) ?? -100000, amIn(o.omax) ?? 100000] : ODDS[o.odds]; };
-  const oddsLbl = (lane) => { const r = oddsRange(lane); if (!r) return 'any odds'; const a = (n) => n <= -100000 ? 'any' : n >= 100000 ? 'any' : (n > 0 ? '+' : '−') + Math.abs(n);
+  const oddsLbl = (lane) => { const r = oddsRange(lane); if (!r) return 'any odds'; const a = (n) => n <= -100000 ? 'any' : n >= 100000 ? 'any' : Odds.px(n);
     return `${a(r[0])} to ${a(r[1])}`; };
   const inOdds = (o, lane) => { const r = oddsRange(lane); return !r || (o >= r[0] && o <= r[1]) || (r[0] < 0 && o < 0 && o >= r[0]); };
   // the short lists (lists.mjs): [label, subtitle]; the stake beside each listed play is the server's
@@ -1616,7 +1616,7 @@
     const tip = `${live ? `On the board now, for ${durS(A.live)}` : `Up ${durS(x[2], r)}`} at ${bk}, ${clk(x[0])}-${clk(x[1])}${x[3] > 1 ? ` (${x[3]} stints)` : ''}`
       + (A.b && A.a && A.a[2] > A.b[2] + 3 * 60e3 ? `; on the board at any book ${durS(A.a[2], r)}` : '')
       + (w ? `. It left: ${AV_TIP[why]}` : !live && !r ? '. Why it left: not logged (the server was down)' : '')
-      + (A.b && A.b[5] != null && A.b[6] != null && A.b[5] !== A.b[6] ? `. ${bk} went ${A.b[5] > 0 ? '+' : ''}${A.b[5]} to ${A.b[6] > 0 ? '+' : ''}${A.b[6]} while it was up` : '')
+      + (A.b && A.b[5] != null && A.b[6] != null && A.b[5] !== A.b[6] ? `. ${bk} went ${Odds.px(A.b[5])} to ${Odds.px(A.b[6])} while it was up` : '')
       + (r ? '. Rebuilt from the 10-minute board log (before 11/17): ±10 minutes, and why it left is known only when it lasted to the start.' : '.');
     return `<small class="rp-up${live ? ' live' : ''}" title="${esc(tip)}">${live ? '● ' : ''}up ${dur}${w ? ` · ${esc(w)}` : ''}</small>`;
   }
@@ -1641,7 +1641,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   const ladChip = (r) => r.lad ? ' ' + badge('lad', 'Ladder', ladTip(r)) : '';
   // another exchange's quote on this line unmoved an hour+ (11/12, stale_neighbors.py; local/plays.mjs stlOf logs the same)
   const stlOf = (r) => (r.px || []).filter(x => x.old && x.b !== r.top?.b);
-  const stlTip = (r) => `${stlOf(r).map(x => `${bookName(x.b)} ${bpx(x.b, x.o)} unmoved ${ageS(x.ag)}`).join(', ')}. Picks with another exchange's quote sitting an hour+ on the same line returned -3.7% vs +8.6% without (10/28-11/09, 5,000 picks; longshots +300 and up: -39% vs +43%), and the closing line didn't catch it. Possibly a sign of a thin, obscure line rather than the quote itself: being re-tested on new days.`;
+  const stlTip = (r) => `${stlOf(r).map(x => `${bookName(x.b)} ${bpx(x.b, x.o)} unmoved ${ageS(x.ag)}`).join(', ')}. Picks with another exchange's quote sitting an hour+ on the same line returned -3.7% vs +8.6% without (10/28-11/09, 5,000 picks; longshots ${Odds.txt('+300')} and up: -39% vs +43%), and the closing line didn't catch it. Possibly a sign of a thin, obscure line rather than the quote itself: being re-tested on new days.`;
   // the model's age (11/13, Ron: an EV play is worth less if the model hasn't updated in 10 hours; the data crons drop runs):
   // each sport's data.json build time, as the server's pricing core last loaded it. Over 4h (the boards' stale banner) = flagged
   const MODEL_OLD_H = 4;
@@ -1765,8 +1765,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const sec = (t, rows) => `<div class="rf-sec"><div class="rf-h">${t}</div>${rows.join('')}</div>`;
     const oddsRow = (l, lbl) => rowL(l, lbl, seg('odds:' + l, ['tight', 'mid', 'fun', 'wide', 'any'].map(v => [v, ODDS_LBL[v]]), F.lo[l].odds)
       + `<button class="rf-link${F.lo[l].odds === 'custom' ? ' on' : ''}" onclick="setF('odds:${l}','custom')">Custom</button>`
-      + (F.lo[l].odds === 'custom' ? `<span class="rf-custom"><input id="rp-omin-${l}" type="text" inputmode="numeric" placeholder="−400" value="${esc(F.lo[l].omin || '')}" oninput="setF('omin:${l}',this.value,true)" aria-label="Shortest price"> to
-          <input id="rp-omax-${l}" type="text" inputmode="numeric" placeholder="+600" value="${esc(F.lo[l].omax || '')}" oninput="setF('omax:${l}',this.value,true)" aria-label="Longest price"></span>` : ''));
+      + (F.lo[l].odds === 'custom' ? `<span class="rf-custom"><input id="rp-omin-${l}" type="text" inputmode="text" placeholder="${Odds.txt('−400')}" value="${esc(oBox('omin', l))}" oninput="setF('omin:${l}',this.value,true)" aria-label="Shortest price"> to
+          <input id="rp-omax-${l}" type="text" inputmode="text" placeholder="${Odds.txt('+600')}" value="${esc(oBox('omax', l))}" oninput="setF('omax:${l}',this.value,true)" aria-label="Longest price"></span>` : ''));
     const DEPTH = [3, 5, 10, 20], di = Math.max(0, DEPTH.indexOf(+F.depth));
     const booksOn = books.filter(bookOn).length;
     const fbody = [
@@ -1788,8 +1788,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       sec('Trust', [
         row('Market depth', `<div class="rf-slide"><input type="range" min="0" max="3" step="1" value="${di}" oninput="setF('depth',[3,5,10,20][this.value])" aria-label="Books behind the market's price"><b>${DEPTH[di]}+ books</b></div>`,
           'Books behind the market\'s price: the deeper, the more it\'s a real consensus.', F.depth > 3),
-        row('Old quote', seg('stl', [['all', 'Show'], ['long', 'Hide +300 and up'], ['hide', 'Hide all']], F.stl || 'all'),
-          'Another exchange\'s quote on the line sat an hour+. Own feed 11/12-12/09: +300 and up +3% vs +23% without; under +300 −0% vs +5%.', !!F.stl && F.stl !== 'all'),
+        row('Old quote', seg('stl', [['all', 'Show'], ['long', 'Hide ' + Odds.txt('+300') + ' and up'], ['hide', 'Hide all']], F.stl || 'all'),
+          'Another exchange\'s quote on the line sat an hour+. Own feed 11/12-12/09: ' + Odds.txt('+300 and up +3% vs +23% without; under +300 −0% vs +5%.'), !!F.stl && F.stl !== 'all'),
         row('Min liquidity', seg('lqmin', [[3, '$3'], [5, '$5'], [10, '$10'], [25, '$25'], [50, '$50']], F.lqmin ?? 3),
           'Dollars up at the exchange\'s price. Under it, the next price counts. Books and Polymarket post no size.', (F.lqmin ?? 3) !== 3),
         row('Max liquidity', seg('lqmax', [[0, 'None'], [100, '$100'], [500, '$500'], [2000, '$2k']], F.lqmax || 0), '', !!F.lqmax),
@@ -1961,7 +1961,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     }
     return out;
   }
-  const decAmS = (d) => d >= 2 ? '+' + Math.round((d - 1) * 100) : '-' + Math.round(100 / (d - 1));
+  const decAmS = (d) => Odds.dec(d);
   const PAGE = 30;
   const PSORT = { ev: P => P.ev, evo: P => P.evO, evc: P => P.evC, px: P => P.pay, fair: P => P.B.p, time: P => -Math.min(...P.legs.map(c => Date.parse(c.r.g.start))) };
   const shortName = (n) => String(n).replace(/^(\S)\S*\s+(?=\S)/, '$1. ');
@@ -2064,7 +2064,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
         <div class="rp-foot">${LOCAL ? 'Tap a book to track it there, or Bet ↗ to open the bet at that book.' : 'Tap a book, then Track to log your bet, or Bet ↗ to open it at that book.'} Exchange prices are shown after their fees.${r.px.some(x => x.old) ? ' Dimmed: exchange quotes over an hour old, never counted as the best price.' : ''}</div></div>${rungsHtml(r)}
       ${!LOCAL ? `<div class="rp-track"><div class="rp-acts"><button class="go" onclick="trackMine()" title="Save this bet in your tracker, in this browser only">Track at ${esc(bookName(cur.b))}</button><button onclick="pickParlay()" title="Add to the parlay slip">+ Parlay</button></div></div>` : `<div class="rp-track">
         <div class="rp-form">
-          <label>Odds you got<input id="rp-odds" type="text" inputmode="numeric" value="${amStr((r.px.find(x => x.b === cur.b) || r.top).o)}"></label>
+          <label>Odds you got<input id="rp-odds" type="text" inputmode="text" value="${Odds.box((r.px.find(x => x.b === cur.b) || r.top).o)}"></label>
           <label>Stake<input id="rp-stake" type="text" inputmode="decimal" placeholder="$"></label>
           <div class="rp-kind" role="group" aria-label="Bet type"><button class="on" data-k="cash" onclick="pickKind('cash')">Cash</button><button data-k="free" onclick="pickKind('free')">Free bet</button></div>
         </div>
@@ -2076,7 +2076,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   // the book rows: EV Blend leads (what Picks ranks by); the selected book is the one Track uses
   function pickRows() {
     const { r, b: sel } = cur, mine = new Set(F.books || defaultBooks());
-    const decAm = (d) => d >= 2 ? '+' + Math.round((d - 1) * 100) : '-' + Math.round(100 / (d - 1));
+    const decAm = (d) => Odds.dec(d);
     const ev = (q, d) => { const e = q * d - 1; return `<span class="rp-ev ${evCls(e)}">${pctS(e)}</span>`; };
     // "Every book": the books not shown (other regions, offshore skins, the ones off your list) after the shown ones
     // stale exchange quotes (an hour+ unmoved) never count as the best price, so they sit after the fresh ones, dimmed
@@ -2101,7 +2101,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   function rungsHtml(r) {
     if (!r.rg?.length || !r.px?.length) return '';
     const S = r.side === 'yes' ? 'O' : 'U', best = r.px.find(x => !x.old) || r.px[0], lgt = (p) => Math.log(p / (1 - p)), sgm = (z) => 1 / (1 + Math.exp(-z));
-    const decAm = (d) => d >= 2 ? '+' + Math.round((d - 1) * 100) : '-' + Math.round(100 / (d - 1));
+    const decAm = (d) => Odds.dec(d);
     const eqD = (g, d) => 1 / sgm(lgt(1 / d) + lgt(r.p) - lgt(g.r));          // its price, moved to this rung
     const gap = (x) => +Math.abs(x - r.L).toFixed(1);
     // from the bettor's seat at this pick: a higher number is room for an Under and a tax on an Over (and lower, the reverse)
@@ -2115,7 +2115,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     // the per-book table folds away, open by itself only when this line is thin (a ladder fair, or under 5 books)
     const top = near.slice().sort((a, b) => b.bk.length - a.bk.length || Math.abs(a.L - r.L) - Math.abs(b.L - r.L))[0];
     const tb = top.bk[0], tq = eqD(top, tb[2]), gain = best.d / tq - 1, buy = !roomy(top.L);
-    const line = `<div class="rp-rg-take" title="Your ${S} ${r.L} vs where ${top.bk.length} book${top.bk.length === 1 ? '' : 's'} hang him. ${esc(bookName(tb[0]))} ${tb[1] > 0 ? '+' : ''}${tb[1]} there is about ${decAm(tq)} moved to ${S} ${r.L} by our model's shape; ${esc(bookName(best.b))} pays ${pctS(gain)} ${gain >= 0 ? 'more' : 'less'} than that.">`
+    const line = `<div class="rp-rg-take" title="Your ${S} ${r.L} vs where ${top.bk.length} book${top.bk.length === 1 ? '' : 's'} hang him. ${esc(bookName(tb[0]))} ${Odds.px(tb[1])} there is about ${decAm(tq)} moved to ${S} ${r.L} by our model's shape; ${esc(bookName(best.b))} pays ${pctS(gain)} ${gain >= 0 ? 'more' : 'less'} than that.">`
       + `Books: <b>${S} ${top.L}</b> <span class="dim">(${top.bk.length} bk${top.bk.length === 1 ? '' : 's'})</span> · your ${buy ? '+' : '−'}${gap(top.L)} pt ${buy ? 'is worth' : 'costs'} <b>${(Math.abs(r.p - top.r) * 100).toFixed(1)}%</b> · ${esc(bookName(best.b))} pays ${ev(gain)} ${gain >= 0 ? 'more' : 'less'}</div>`;
     // only the lines inside the ladder's limit (past it a moved price is rough: ROUGH), nearest first
     const nearS = near.slice().sort((a, b) => gap(a.L) - gap(b.L));
@@ -2130,7 +2130,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   function pickBook(b) {
     const x = cur?.r.px.find(y => y.b === b) || cur?.r.pxR?.find(y => y.b === b); if (!x) return;
     cur.b = b; if (!LOCAL) { document.getElementById('rp-rows').innerHTML = pickRows(); document.querySelector('#rp-pick .rp-acts .go').textContent = `Track at ${bookName(b)}`; return; }
-    document.getElementById('rp-odds').value = amStr(x.o);
+    document.getElementById('rp-odds').value = Odds.box(x.o);
     document.getElementById('rp-rows').innerHTML = pickRows(); pickLabel();
   }
   function pickKind(k) { cur.kind = k; document.querySelectorAll('.rp-kind button').forEach(x => x.classList.toggle('on', x.dataset.k === k)); }
@@ -2147,11 +2147,11 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   }
   async function trackPick() {
     const { r, b, kind } = cur || {}; if (!r) return;
-    const odds = parseInt(String(document.getElementById('rp-odds').value).replace('+', ''), 10), stake = parseFloat(String(document.getElementById('rp-stake').value).replace('$', ''));
+    const odds = Odds.parse(document.getElementById('rp-odds').value), stake = parseFloat(String(document.getElementById('rp-stake').value).replace('$', ''));
     const msg = document.getElementById('rp-msg'), say = (t, bad) => { msg.textContent = t; msg.classList.toggle('bad', !!bad); };
     if (!(Math.abs(odds) >= 100)) return say('Enter the odds you got.', true);
     if (!(stake > 0)) return say('Enter a stake.', true);
-    const am = (p) => parseInt(Odds.am(p), 10);
+    const am = (p) => parseInt(Odds.us(p), 10);
     const bet = { league: LBL.sp[r.sp], event: `${titleCase(r.g.away)} @ ${titleCase(r.g.home)}`, market: LBL[r.sp][r.fam], betname: `${r.n} ${r.yn ? (r.side === 'no' ? 'No' : '') : (r.side === 'yes' ? 'o' : 'u') + r.L}`.trim(),
       book: FULL[bookName(b)] || bookName(b), odds, stake, kind, gametime: r.g.start, note: "Ron's Plays",
       fair: am(r.blend), fairRon: am(r.p), fairMkt: am(r.cons), fairBlend: am(r.blend), blendW: +r.w.toFixed(2),
@@ -2178,7 +2178,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   // cut at the Picks odds ranges' own edges (−200/+200, −300/+500, −300/+600, −500/+1000), so any range is whole buckets,
   // and at even money, where most picks sit
   const ODDS_B = [[-100000, -501, 'Shorter than −500'], [-500, -301, '−500 to −301'], [-300, -201, '−300 to −201'], [-200, -100, '−200 to −100'], [100, 200, '+100 to +200'],
-    [201, 500, '+201 to +500'], [501, 600, '+501 to +600'], [601, 1000, '+601 to +1000'], [1001, 100000, 'Longer than +1000']];
+    [201, 500, '+201 to +500'], [501, 600, '+501 to +600'], [601, 1000, '+601 to +1000'], [1001, 100000, 'Longer than +1000']].map(([a, b, l]) => [a, b, Odds.txt(l)]);
   // the Record's odds filter: the Picks presets, or each lane's range as Picks has it now
   const EV_B = [[0, 0.05, '3% to 5%'], [0.05, 0.08, '5% to 8%'], [0.08, 0.12, '8% to 12%'], [0.12, 0.15, '12% to 15%'], [0.15, 9, '15% and up']];
   // Two eras, never pooled unless you ask: SmartStake's odds until its access ended (11/10 00:13 ET), our own feed after.
@@ -2448,7 +2448,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     if (!RF.fl?.price) { const r = G(DRILL.price[1], ODDS_B.map(b => b[2])), tot = r.reduce((s, x) => s + x.a.n, 0);
       const core = r.filter(x => x.a.n >= tot * 0.1), keys = new Set(core.map(x => x.k)), ca = core.length ? agg(xs.filter(p => keys.has(bucket(ODDS_B, p.odds)))) : null, rest = core.length ? agg(xs.filter(p => !keys.has(bucket(ODDS_B, p.odds)))) : null;
       const bnd = core.length ? [ODDS_B.find(b => b[2] === core[0].k), ODDS_B.find(b => b[2] === core[core.length - 1].k)] : null;
-      const am = (o) => (o > 0 ? '+' : '−') + Math.abs(o);
+      const am = (o) => Odds.px(o);
       const span = bnd ? `${am(bnd[0][0] < -10000 ? -501 : bnd[0][0])} to ${am(bnd[1][1] > 10000 ? 1000 : bnd[1][1])}` : '';
       out.push(card('Price', ca && ca.n ? `${span} carries it: ${pctS(ca.roi)}` : 'Price range',
         ca && ca.n ? `${Math.round(ca.n / tot * 100)}% of bets live there (${nf(ca.n)}).${rest?.n ? ` The other ${nf(rest.n)} out on the ends return ${pctS(rest.roi)}; thin samples, faded below.` : ''}` : '',
@@ -2462,7 +2462,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       if (r.length > 1) out.push(card('Sides', rk.length >= 2 ? `${rk[0].k === 'Yes' || rk[0].k === 'No' ? `“${rk[0].k}” bets` : rk[0].k + 's'} lead` : 'Sides', rk.length >= 2 ? `${say(rk[0])} bets. ${say(rk[rk.length - 1])}.` : '',
         KEY(undefined, undefined, 1) + rankBars(r, k => drill('side', k), a => `${a.w}–${a.l} · ${uU(a.units)}`))); }
     if (RF.lane === 'all') { const r = G(p => p.lane === 'fun' ? 'Fun' : 'Grind', ['Grind', 'Fun']), rk = ranked(r);
-      if (r.length > 1) out.push(card('Lanes', rk.length >= 2 ? `${rk[0].k} is the better lane` : 'Lanes', rk.length >= 2 ? `${say(rk[0])} bets; ${say(rk[1])}. Grind is −300 to +300, Fun the longer prices.` : '',
+      if (r.length > 1) out.push(card('Lanes', rk.length >= 2 ? `${rk[0].k} is the better lane` : 'Lanes', rk.length >= 2 ? `${say(rk[0])} bets; ${say(rk[1])}. Grind is ${Odds.txt('−300 to +300')}, Fun the longer prices.` : '',
         KEY(undefined, undefined, 1) + rankBars(r, k => setR('lane', k.toLowerCase()), a => `${a.w}–${a.l} · ${uU(a.units)}`))); }
     if (!RF.fl?.fair && xs.some(p => p.lad)) { const r = G(DRILL.fair[1], ['The line itself', 'Ladder, between rungs', 'Ladder, past the end']), ln = r.find(x => x.k === 'The line itself'), ld = agg(xs.filter(p => p.lad));
       out.push(card("Market's fair", ld.n && ln ? (ld.roi >= ln.a.roi ? 'Ladder fairs hold up' : 'Ladder fairs trail the real line') : "Market's fair", ld.n && ln ? `Priced off the player's other rungs: ${pctS(ld.roi)} on ${nf(ld.n)}. Off the line's own books: ${pctS(ln.a.roi)} on ${nf(ln.a.n)}.` : '',
@@ -2747,13 +2747,17 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   }
 
   // ── State ──
+  // a custom odds range is kept in American; its boxes show what was typed until the page reloads
+  let oTyped = {};
+  const oBox = (k, l) => oTyped[k + l] ?? (F.lo[l][k] ? Odds.px(amIn(F.lo[l][k])) : '');
   function setF(k, v, typing) {
-    if (k === 'reset') {   // every filter back to its default (not the lane, view, bet type or search)
+    if (k === 'reset') { oTyped = {};   // every filter back to its default (not the lane, view, bet type or search)
       Object.assign(F, { sport: 'all', when: 'today', books: null, out: 0, depth: 3, lqmin: 3, lqmax: 0, held: 'all', stl: 'all', games: 'diff', boost: 0, rep: PAR_PER_LEG });
       F.lo = { grind: { odds: ODDS_DEF.grind }, fun: { odds: ODDS_DEF.fun } }; F.pg = 0; save(); render(); return;
     }
     const lk = k.match(/^(odds|omin|omax):(grind|fun)$/);
-    if (lk) F.lo[lk[2]][lk[1]] = v;
+    if (lk && lk[1] !== 'odds') { oTyped[lk[1] + lk[2]] = v; const o = Odds.parse(v); F.lo[lk[2]][lk[1]] = o == null ? '' : Odds.usO(o); }
+    else if (lk) F.lo[lk[2]][lk[1]] = v;
     else if (k === 'books') F.books = v === 'all' ? null : v === 'none' ? [] : F.books;
     else F[k] = v;
     if (k !== 'pg') F.pg = 0;

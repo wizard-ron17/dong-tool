@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Puck Tool</title>
-<script src="/odds.js?v=2"></script>
+<script src="/odds.js?v=3"></script>
 <script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
@@ -136,7 +136,7 @@
   @media (max-width: 600px) {
     .topbar { flex-wrap: nowrap; gap: 0.4rem; }
     h1 { font-size: 1.02rem; }
-    .theme-toggle { width: 30px; height: 30px; }
+    .set-btn { width: 30px; height: 30px; }
     .topbar { border-bottom: none; padding-bottom: 0; }
     :root { --nav-side: 0.75rem; --nav-bottom: calc(0.55rem + env(safe-area-inset-bottom)); --nav-h: 3.61rem; }
     nav { position: fixed; left: var(--nav-side); right: var(--nav-side); bottom: var(--nav-bottom); z-index: 230; margin: 0; border: 1px solid var(--border2); border-radius: 24px; background: color-mix(in srgb, var(--surface0) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 0.3rem 0.4rem 0.35rem; gap: 0; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
@@ -210,7 +210,7 @@
   .hm-bet b { font-weight: 700; }
   .hm-score.warm, .hm-score.good { color: var(--gold); }
   .hm-score.mild, .hm-score.ok { color: var(--warn); }
-  .theme-toggle { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
+  .set-btn { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
   footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 0.667rem; color: var(--dim); flex-wrap: wrap; gap: 0.4rem; }
   .panel { display: none; }
   .panel.visible { display: block; }
@@ -1207,7 +1207,7 @@
                oninput="siteSearch()" onfocus="loadPlayersLog();siteSearch()" onkeydown="siteSearchKey(event)" aria-label="Search players, teams and tools">
         <div class="tb-results" id="tb-results" hidden></div>
       </div>
-      <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark mode" title="Toggle light/dark"></button>
+      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: your books, odds format, theme"></button>
     </div>
   </header>
 <script>
@@ -1257,7 +1257,7 @@
           <li><b>Only the current roster is priced.</b> A skater's stats are filed under the club he finished last season with, so the board reads each team's roster directly &mdash; otherwise anyone who moved this summer would be priced for his old team.</li>
           <li><b>Seven markets off one model.</b> Pick a market in the filters. <b>2+ goals</b>, the <b>hat trick</b> and a <b>1st-period goal</b> come straight from his expected goals &mdash; goals are Poisson, so the tails follow (29% of goals are scored in the 1st). <b>First and last goal</b> are a race: exactly one skater scores each, so his price is his share of the expected goals of everyone who dresses in his game &mdash; the same anytime number is a better first-goal bet against a weak lineup. The healthy scratches are left out of that race, or every price would run about a fifth long. <b>Power-play goal</b> has its own model: his power-play minutes and power-play scoring, on a log scale, against the opponent's penalty kill. Out of sample every market lands within a third of a point of what happened.</li>
           <li><b>🔒 Chalk = every skater, shortest price first.</b> Narrow it with the cut lines in Filters.</li>
-          <li><b>🎯 Value = Bueno's screen, experimental.</b> Longshots (+400 or longer, anytime) whose <b>form</b> (shots over his last ten, against his position) and the <b>opponent's goals allowed</b> both sit in the <b>top 40% of tonight's slate</b>, sorted by <b>Bueno</b>, the two multiplied: MLB's P. Vuln × Contact × Platoon for hockey (there's no platoon here). Graded in Results on its own until it proves itself, or doesn't.</li>
+          <li data-od><b>🎯 Value = Bueno's screen, experimental.</b> Longshots (+400 or longer, anytime) whose <b>form</b> (shots over his last ten, against his position) and the <b>opponent's goals allowed</b> both sit in the <b>top 40% of tonight's slate</b>, sorted by <b>Bueno</b>, the two multiplied: MLB's P. Vuln × Contact × Platoon for hockey (there's no platoon here). Graded in Results on its own until it proves itself, or doesn't.</li>
           <li><b>Cut lines.</b> Each maximum-price filter shows the hit rate that cut actually produced out of sample &mdash; so tightening the board is a measured trade, not a guess.</li>
           <li><b>Honest limits.</b> Built on 182,608 skater-games across four seasons, never yet graded against a live night, and not measured against sportsbook prices &mdash; a fair number is not the same thing as an edge. No starting-goalie or line-combination data yet: those need a lineup feed the free NHL API does not have.</li>
         </ul>
@@ -2760,7 +2760,7 @@
   // Pre-game lines, /nfl's schedule treatment: the puck line and total as chips
   // on the row, the full market (moneyline, puck line, total, each priced) in
   // the expanded game. DraftKings via ESPN; display only, never a model input.
-  const amer = (v) => v == null ? '—' : (v > 0 ? '+' : '') + v;
+  const amer = (v) => Odds.px(v);
   // Line movement (scripts/espn-lines.js, g.move): the opening number struck
   // through before the current one, tinted by how far it moved — one neutral hue,
   // since a line moving is neither good nor bad. In hockey the puck line sits at
@@ -3092,9 +3092,7 @@
 
   /** Fair American odds. No vig — a book always prices worse than this. */
   const sgOdds = (p) => {
-    if (!(p > 0 && p < 1)) return '—';
-    const o = p >= 0.5 ? -100 * p / (1 - p) : 100 * (1 - p) / p;
-    return (o > 0 ? '+' : '') + Math.round(o);
+    return Odds.am(p);
   };
   /** The line whose price sits closest to even — the one worth quoting. */
   function sgBestLine(r, lines) {
@@ -3899,7 +3897,7 @@
   const pkSideLeg = (r) => parSideLeg(pkLeg(r), parSideGet('picks'), true);
   const pkCuts = () => {
     const M = pkMkt(), src = M.v === 'any' ? D.picks?.model?.cuts : D.picks?.model?.markets?.[M.key]?.cuts;
-    return [{ v: 0, lab: 'All' }, ...(src || []).filter(c => c.hit != null && c.per > 0).map(c => ({ v: c.v, lab: '+' + c.v, p: c.p, hit: c.hit, per: c.per }))];
+    return [{ v: 0, lab: 'All' }, ...(src || []).filter(c => c.hit != null && c.per > 0).map(c => ({ v: c.v, lab: Odds.px(c.v), p: c.p, hit: c.hit, per: c.per }))];
   };
   const pkBase = () => { const M = pkMkt(); return M.v === 'any' ? (D.picks?.model?.base || 0) * 100 : D.picks?.model?.markets?.[M.key]?.base ?? 0; };
   function setPkMkt(v) { pkF.mkt = v; pkF.cut = 0; pkSave(); renderPicks(); }
@@ -3996,7 +3994,7 @@
     singles: ['ice', 'pp', 'form', 'spot'], base: ['talent', 'Talent'], val: (r, k) => pkFx(r)[k], p: (r) => pkP(r), rerender: 'renderPicks()' };
   const pkAmToP = (v) => { const a = +String(v ?? '').replace(/[+\s]/g, ''); return !a || isNaN(a) || Math.abs(a) < 100 ? null : a > 0 ? 100 / (a + 100) : -a / (-a + 100); };
   function setPkFx(k, v) {
-    if (k === 'fxLo') pkF.fxLo = pkAmToP(v) == null ? null : String(v).trim().replace(/^(\d)/, '+$1');
+    if (k === 'fxLo') pkF.fxLo = Odds.parse(v) == null ? null : Odds.usO(Odds.parse(v));
     else { pkF.fxPos = { ...(pkF.fxPos || {}) }; pkF.fxPos[k] = !pkF.fxPos[k]; }
     pkSave(); renderPicks();
   }
@@ -4151,7 +4149,7 @@
     const cut = pkCuts().find(c => c.v === pkF.cut);
     const base = ((P.model?.base || 0) * 100).toFixed(1);
     const fxOn = pkView() === 'table' && RonFx.count('nhlGoals') > 0;
-    const body = !rows.length && pkF.mode === 'value' ? `<div class="empty">No skater passes the Value screen tonight. It takes a longshot (+400 or longer) in the top 40% of the slate on both form and the opponent's goals allowed. A small slate rarely has one; a full one usually has several. The closest are on the <a href="javascript:void(0)" onclick="setPkMode('chalk')">Chalk</a> board.</div>`
+    const body = !rows.length && pkF.mode === 'value' ? `<div class="empty">No skater passes the Value screen tonight. It takes a longshot (${Odds.txt('+400')} or longer) in the top 40% of the slate on both form and the opponent's goals allowed. A small slate rarely has one; a full one usually has several. The closest are on the <a href="javascript:void(0)" onclick="setPkMode('chalk')">Chalk</a> board.</div>`
       : !rows.length && !fxOn ? (() => {
       if (pkSearch.length) {
         const hits = P.picks.filter(x => pkSearch.some(t => pkMatch(x, t)));
@@ -4410,7 +4408,7 @@
     return `<details class="lr-bt"${window.pkBtOpen ? ' open' : ''} ontoggle="window.pkBtOpen = this.open"><summary>Backtest — ${(Mo.rows || 0).toLocaleString()} skater-games, every season predicted cold</summary>
       <div class="result-meta" style="margin-top:0.8rem">${esc(M.lab)}: ${base.toFixed(1)}% of skater-games. Skaters priced at or shorter than each cut, and how often they actually did it</div>
       <div class="rc-tablewrap"><table class="rc-table"><thead><tr><th>Priced</th><th class="num">Break-even</th><th class="num">Hit in backtest</th><th class="num">Edge</th></tr></thead>
-        <tbody>${cuts.map(c => `<tr><td>+${c.v} or shorter</td><td class="num">${(c.p * 100).toFixed(1)}%</td><td class="num"><b>${c.hit}%</b></td><td class="num">${c.hit - c.p * 100 >= 0 ? '+' : ''}${(c.hit - c.p * 100).toFixed(1)} pts</td></tr>`).join('')}</tbody></table></div>
+        <tbody>${cuts.map(c => `<tr><td>${Odds.px(c.v)} or shorter</td><td class="num">${(c.p * 100).toFixed(1)}%</td><td class="num"><b>${c.hit}%</b></td><td class="num">${c.hit - c.p * 100 >= 0 ? '+' : ''}${(c.hit - c.p * 100).toFixed(1)} pts</td></tr>`).join('')}</tbody></table></div>
       <div class="lr-note">${yrs ? `Seasons ${yrs}, each fitted only on the seasons before it. ` : ''}Break-even is what a price at the cut needs to hit; the backtest rate is what those skaters did.${Mo.note && M.v === 'any' ? ' ' + esc(Mo.note) : ''}</div>
     </details>`;
   }
@@ -6081,7 +6079,7 @@
       ${body}`;
   }
 
-  document.addEventListener('DOMContentLoaded', () => { updateThemeToggleIcon(); applyRouteState(); loadNhl(); });
+  document.addEventListener('DOMContentLoaded', () => { applyRouteState(); loadNhl(); });
 </script>
 <script src="/welcome.js?v=6" defer></script>
 </body>

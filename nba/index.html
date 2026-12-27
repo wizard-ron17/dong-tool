@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ron's Hoop Tool</title>
-<script src="/odds.js?v=2"></script>
+<script src="/odds.js?v=3"></script>
 <script src="/odds-live.js"></script>
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
@@ -118,7 +118,7 @@
   @media (max-width: 600px) {
     .topbar { flex-wrap: nowrap; gap: 0.4rem; }
     h1 { font-size: 1.02rem; }
-    .theme-toggle { width: 30px; height: 30px; }
+    .set-btn { width: 30px; height: 30px; }
     .topbar { border-bottom: none; padding-bottom: 0; }
     :root { --nav-side: 0.75rem; --nav-bottom: calc(0.55rem + env(safe-area-inset-bottom)); --nav-h: 3.61rem; }
     nav { position: fixed; left: var(--nav-side); right: var(--nav-side); bottom: var(--nav-bottom); z-index: 230; margin: 0; border: 1px solid var(--border2); border-radius: 24px; background: color-mix(in srgb, var(--surface0) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 0.3rem 0.4rem 0.35rem; gap: 0; box-shadow: 0 8px 30px rgba(0,0,0,0.5); }
@@ -188,7 +188,7 @@
   .hm-score.hot, .hm-score.great { color: var(--accent); }
   .hm-score.warm, .hm-score.good { color: var(--gold); }
   .hm-score.mild, .hm-score.ok   { color: var(--warn); }
-  .theme-toggle { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
+  .set-btn { flex-shrink: 0; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--muted); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s; }
   .panel { display: none; }
   .panel.visible { display: block; }
   :root[data-theme="light"] .status-badge.ready    { background: rgba(16,167,88,0.12);  border-color: rgba(16,167,88,0.4); }
@@ -1052,7 +1052,7 @@
                oninput="siteSearch()" onfocus="loadGameLog();siteSearch()" onkeydown="siteSearchKey(event)" aria-label="Search players, teams and tools">
         <div class="tb-results" id="tb-results" hidden></div>
       </div>
-      <button id="theme-toggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle light or dark mode" title="Toggle light/dark"></button>
+      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: your books, odds format, theme"></button>
     </div>
   </header>
 <script>
@@ -1240,7 +1240,7 @@
   }
   const posBadge = (p, pid) => { const f = POS_FAM[p] || 'F'; return `<span class="posb p-${f}">${esc(p || f)}</span>${roleTag(pid)}`; };
   const pct = (v, d = 1) => v == null ? '—' : (v * 100).toFixed(d) + '%';
-  const odds = (v) => v == null ? '' : (v > 0 ? '+' : '') + v;
+  const odds = (v) => v == null ? '' : Odds.px(v);
   const sgn = (v) => v == null ? '' : v > 0 ? '+' + v : v === 0 ? 'PK' : String(v);
 
   /** A date string the feed keys on (yyyy-mm-dd) as a label in the reader's words. */
@@ -2302,7 +2302,7 @@
   // 6,666 markets last season. The board is renderBoard('threes') below.
   const T3_TOP = 30;
   // under half a percent is a rounding error, and past 97% no book deals a price (-3233) — the % beside it still says it
-  const fairOdds = (p) => !(p >= 0.005 && p <= 0.97) ? '—' : p >= 0.5 ? String(-Math.round(100 * p / (1 - p))) : '+' + Math.round(100 * (1 - p) / p);
+  const fairOdds = (p) => !(p >= 0.005 && p <= 0.97) ? '—' : Odds.am(p);
   /** From a schedule card: open the threes board on that game. */
   function t3Set(k, v) { if (k === 'game') bdState('threes').game = v; }
 
@@ -2600,7 +2600,7 @@
       let lt = 0, le = 0; for (const x of xs) { if (x < v) lt++; if (x <= v) le++; } return (lt + le) / 2 / xs.length; };
     return r.p[1] <= 1 / 3 && rk('form') >= 0.6 && rk('opp') >= 0.6;
   }
-  const t3ModeBar = (nav, on) => nav !== 'threes' ? '' : `<div class="picks-mode"><button class="picks-mode-btn${on ? '' : ' active'}" id="picks-mode-chalk" onclick="setT3Mode('chalk')" title="Every rotation player, the best line nearest even money">🔒 Chalk</button><button class="picks-mode-btn${on ? ' active' : ''}" id="picks-mode-value" onclick="setT3Mode('value')" title="Bueno's screen: 2+ threes at +200 or longer with form and the opponent's threes allowed both in the top 40% of the slate (experimental)">🎯 Value</button></div>`;
+  const t3ModeBar = (nav, on) => nav !== 'threes' ? '' : `<div class="picks-mode"><button class="picks-mode-btn${on ? '' : ' active'}" id="picks-mode-chalk" onclick="setT3Mode('chalk')" title="Every rotation player, the best line nearest even money">🔒 Chalk</button><button class="picks-mode-btn${on ? ' active' : ''}" id="picks-mode-value" onclick="setT3Mode('value')" title="Bueno's screen: 2+ threes at ${Odds.txt('+200')} or longer with form and the opponent's threes allowed both in the top 40% of the slate (experimental)">🎯 Value</button></div>`;
   window.setT3Mode = (v) => {
     t3x.v = v === 'value'; const F = bdState('threes');
     if (t3x.v) { F.line = 1.5; t3x.s = 'bueno'; t3x.dir = 'desc'; } else { F.line = 'auto'; if (t3x.s === 'bueno') t3x.s = 'mu'; }
@@ -2758,8 +2758,8 @@
       ['Game', [['all', 'All games'], ...games.map(g => [g.gid, `${g.home ? g.opp : g.team} @ ${g.home ? g.team : g.opp}`])].map(([v, l]) => uiChip(set, 'game', v, l, F.game)).join('')],
       ...(F.view === 'table' ? [] : [['Sort', uiSort(set, F.sort, BD_SORT)]]),
     ], changed) + uiSearch(nav + '-search', set, F.q, 'Search a player, team or position…');
-    const meta = `<div class="result-meta"><b>${dayLabel(src.date, true)}</b> · ${t3val ? `🎯 <b>${rows.length}</b> longshot${rows.length === 1 ? '' : 's'} · ${t3ValueRecord()} · <b>The Value screen:</b> 2+ threes at +200 or longer, with form and the opponent's threes allowed both in the top 40% of the slate, sorted by Bueno (experimental). Graded from the first regular-season night on.` : `<b>${rows.length}</b> of ${lcRows(kind).length} players`} · fair odds, no vig</div>` + uiView(set, F.view, RonLive.evToggle(`renderBoard('${nav}')`) + parSideToggleHtml(nav, false, `renderBoard('${nav}')`, { both: true }));
-    if (!rows.length) { el.innerHTML = t3ModeBar(nav, t3val) + tabs + controls + meta + `<div class="empty">${t3val ? `No player passes the Value screen tonight. It takes 2+ threes at +200 or longer, in the top 40% of the slate on both form and the opponent's threes allowed. The closest are on the <a href="javascript:void(0)" onclick="setT3Mode('chalk')">Chalk</a> board.` : 'Nothing matches that filter.'}</div>`; return; }
+    const meta = `<div class="result-meta"><b>${dayLabel(src.date, true)}</b> · ${t3val ? `🎯 <b>${rows.length}</b> longshot${rows.length === 1 ? '' : 's'} · ${t3ValueRecord()} · <b>The Value screen:</b> 2+ threes at ${Odds.txt('+200')} or longer, with form and the opponent's threes allowed both in the top 40% of the slate, sorted by Bueno (experimental). Graded from the first regular-season night on.` : `<b>${rows.length}</b> of ${lcRows(kind).length} players`} · fair odds, no vig</div>` + uiView(set, F.view, RonLive.evToggle(`renderBoard('${nav}')`) + parSideToggleHtml(nav, false, `renderBoard('${nav}')`, { both: true }));
+    if (!rows.length) { el.innerHTML = t3ModeBar(nav, t3val) + tabs + controls + meta + `<div class="empty">${t3val ? `No player passes the Value screen tonight. It takes 2+ threes at ${Odds.txt('+200')} or longer, in the top 40% of the slate on both form and the opponent's threes allowed. The closest are on the <a href="javascript:void(0)" onclick="setT3Mode('chalk')">Chalk</a> board.` : 'Nothing matches that filter.'}</div>`; return; }
     const open = (r) => `openBoardCard('${nav}','${r.pid}')`;
     const started = (r) => new Date(r.start) <= new Date();
     const f = (r) => r.f || {};
@@ -3875,7 +3875,7 @@
       </div>`;
   }
 
-  document.addEventListener('DOMContentLoaded', () => { updateThemeToggleIcon(); applyRouteState(); loadNba(); });
+  document.addEventListener('DOMContentLoaded', () => { applyRouteState(); loadNba(); });
 </script>
 <script type="module">
   // the build's own reducers, for the Recap's live games (nbaLiveTick): a game being played reads like a final

@@ -1,9 +1,10 @@
-// Ron's Tools settings (12/27): the gear beside the light/dark button on every app. chrome.js loads this on first use
+// Ron's Tools settings (12/27): the gear in every app's header. chrome.js loads this on first use
 // (RonChrome.settings()). Everything is kept in this browser's localStorage, as the rest of the site's choices are; nothing is sent.
 //   Your books   which books you have. odds-live.js holds the list (ronBooks) and does the work: every best price, EV, +EV list
 //                and the parlay slip use only those. The market's fair still counts every book. Ron's Plays has its own filter.
 //   +EV against  which fair the "+EV only" filter uses (the same choice as the select beside that filter)
-//   Theme        the light/dark button's own setting
+//   Odds         American or decimal, site-wide (odds.js, ronOdds). The page reloads on closing, so nothing is left in the old one
+//   Theme        this is its only switch; a new theme is one more entry in THEMES
 (function () {
   // Every book the boards carry, so the list is whole on a page or a day with no odds up; any other a loaded board names is added.
   // s: a sharp or exchange, f: offshore, opt: off until you turn it on (the board's opt flag)
@@ -53,7 +54,8 @@
   @media (max-width: 480px) { .rs-h { flex-wrap: wrap; } .rs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rs-b { padding: 0.4rem 0.45rem; gap: 0.4rem; font-size: 0.75rem; line-height: 1.15; } .rs-b span { white-space: normal; } }
   `;
 
-  let sel = null, was = '';                 // sel: the ids turned on while the sheet is open
+  const THEMES = [['dark', 'Dark'], ['light', 'Light']];
+  let sel = null, was = '', fmtWas = '';                 // sel: the ids turned on while the sheet is open
   const every = () => books().filter(b => !b.opt).map(b => b.id);
   // every book but the opt-in ones is the site's default, so it's saved as no list at all (a book added later is then on)
   const listOf = () => { const d = every(); return sel.size === d.length && d.every(b => sel.has(b)) ? null : [...sel]; };
@@ -62,7 +64,7 @@
 
   function open() {
     if (!document.getElementById('rs-css')) document.head.insertAdjacentHTML('beforeend', `<style id="rs-css">${CSS}</style>`);
-    sel = new Set(window.RonLive?.bookPref?.() || every()); was = JSON.stringify(listOf());
+    sel = new Set(window.RonLive?.bookPref?.() || every()); was = JSON.stringify(listOf()); fmtWas = Odds.fmt;
     RonModal.open('rs-back', { cls: 'pm rs-dlg', label: 'Settings', onClose: save });
     // over any card it was opened from (The Market, a game)
     const back = document.getElementById('rs-back'); back.style.zIndex = 400;
@@ -72,6 +74,7 @@
   function save() {
     if (!sel.size) sel = new Set(every());
     const l = listOf(); if (JSON.stringify(l) !== was) window.RonLive?.setBooks(l);
+    if (Odds.fmt !== fmtWas) location.reload();
   }
   function draw() {
     const dlg = document.querySelector('#rs-back [role="dialog"]'); if (!dlg) return;
@@ -82,8 +85,9 @@
         ${sel.size ? `<p class="rs-p">Turn off the ones you don't have. Best prices, EV and the parlay slip then use only yours. The market's fair price still counts every book. Ron's Plays has its own book filter.</p>` : '<p class="rs-p warn">Pick at least one book, or every book will be used.</p>'}
         ${GROUPS.map(([g, l]) => { const bs = B.filter(b => b.g === g), on = bs.every(b => b.opt || sel.has(b.id)); return !bs.length ? '' : `<div class="rs-g"><span>${l}</span>${bs.length > 1 ? `<button class="rs-lnk" onclick="RonSettings.group('${g}',${!on})">${on ? 'None' : 'All'}</button>` : ''}</div>
           <div class="rs-grid">${bs.map(b => `<button class="rs-b${sel.has(b.id) ? ' on' : ''}" role="switch" aria-checked="${sel.has(b.id)}" onclick="RonSettings.toggle('${esc(b.id)}')">${logo(b)}<span>${esc(b.n)}</span></button>`).join('')}</div>`; }).join('')}</section>
+      <section class="rs-sec"><div class="rs-h"><h3>Odds format</h3>${seg('fmt', Odds.fmt, [['us', 'American'], ['dec', 'Decimal']])}</div><p class="rs-p">${Odds.fmt === 'dec' ? '2.50 pays $2.50 back on a $1 bet, stake included.' : '+150 pays $150 profit on a $100 bet.'}</p></section>
       <section class="rs-sec"><div class="rs-h"><h3>+EV against</h3>${seg('ev', ev, [['blend', 'Blend'], ['ron', 'Ron'], ['mkt', 'Market'], ['all', 'All 3']])}</div><p class="rs-p">Which fair price the "+EV only" filter on the boards has to beat.</p></section>
-      <section class="rs-sec"><div class="rs-h"><h3>Theme</h3>${seg('theme', th, [['dark', 'Dark'], ['light', 'Light']])}</div></section>
+      <section class="rs-sec"><div class="rs-h"><h3>Theme</h3>${seg('theme', th, THEMES)}</div></section>
       <p class="rs-p">Saved in this browser only.</p>`;
     dlg.scrollTop = y;
   }
@@ -94,5 +98,6 @@
     all: act(() => { sel = new Set(every()); }),
     plays: act(() => { const ids = new Set(books().map(b => b.id)); sel = new Set(playsBooks().filter(b => ids.has(b))); }),
     ev: act((v) => window.RonLive?.setEv(v)),
-    theme: act((v) => { if (v !== currentTheme()) toggleTheme(); }) };
+    fmt: act((v) => Odds.setFmt(v)),
+    theme: act((v) => { if (v !== currentTheme()) RonChrome.setTheme(v); }) };
 })();

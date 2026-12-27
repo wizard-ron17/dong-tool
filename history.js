@@ -13,7 +13,7 @@
   if (window.RonHistory) return;
   const imp = (o) => o > 0 ? 100 / (o + 100) : -o / (-o + 100);
   const am = (p) => { const a = Math.round(p >= 0.5 ? -100 * p / (1 - p) : 100 * (1 - p) / p); return a === -100 ? 100 : a; };
-  const amS = (p) => { const a = am(p); return a > 0 ? '+' + a : String(a); };
+  const amS = (p) => Odds.px(am(p));
   const lg = (p) => Math.log(p / (1 - p));
   const pct = (p) => (p * 100).toFixed(p < 0.1 ? 1 : 0) + '%';
   function power2(po, pu) { let lo = 0.5, hi = 3; for (let i = 0; i < 40; i++) { const k = (lo + hi) / 2; if (po ** k + pu ** k > 1) lo = k; else hi = k; } return po ** ((lo + hi) / 2); }
@@ -313,7 +313,7 @@
     // ticks: five even steps in log odds, labelled as American odds (no-vig odds in that view), rounded to a readable step
     const nice = (a) => { const m = Math.abs(a), r = m < 200 ? 5 : m < 1000 ? 10 : m < 5000 ? 50 : 100; return Math.sign(a) * Math.round(m / r) * r; };
     const ticks = []; for (let k = 0; k <= 4; k++) ticks.push(sgm(L0 + (L1 - L0) * k / 4));
-    const yLab = (p) => { const a = nice(am(p)); return a > 0 ? '+' + a : String(a === -100 ? 100 : a); };
+    const yLab = (p) => { const a = nice(am(p)); return Odds.px(a === -100 ? 100 : a); };
     const short = end - t0 < 30 * 3600e3;
     const tFmt = (t) => { const d = new Date(t); return (short ? d.toLocaleString([], { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString([], { weekday: 'short', hour: 'numeric' })).replace(':00', '').replace(' AM', 'a').replace(' PM', 'p'); };
     const NT = narrow ? 2 : 4, xt = []; for (let k = 0; k <= NT; k++) xt.push(t0 + (end - t0) * k / NT);
@@ -403,11 +403,11 @@
         .sort((a, b) => (a.s.kind === 'fair') === (b.s.kind === 'fair') ? a.v - b.v : a.s.kind === 'fair' ? -1 : 1);   // best price first (Ron 11/17)
       tip.innerHTML = '';
       const hd = document.createElement('div'); hd.className = 'rh-tiph'; hd.textContent = new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }); tip.appendChild(hd);
-      if (bAt && bAt[1] != null) { const row = document.createElement('div'); row.className = 'rh-tipr rh-tipbest'; const b = document.createElement('b'); b.textContent = bAt[2] != null ? (bAt[2] > 0 ? '+' + bAt[2] : String(bAt[2])) : amS(bAt[1]); row.appendChild(b); const n = document.createElement('span'); n.textContent = 'Best · ' + bAt[3]; row.appendChild(n); tip.appendChild(row); }
+      if (bAt && bAt[1] != null) { const row = document.createElement('div'); row.className = 'rh-tipr rh-tipbest'; const b = document.createElement('b'); b.textContent = bAt[2] != null ? Odds.px(bAt[2]) : amS(bAt[1]); row.appendChild(b); const n = document.createElement('span'); n.textContent = 'Best · ' + bAt[3]; row.appendChild(n); tip.appendChild(row); }
       for (const { s, v, o } of rows.slice(0, 14)) {
         const row = document.createElement('div'); row.className = 'rh-tipr' + (s.kind === 'fair' ? ' f' : '') + (bAt && s.name === bAt[3] ? ' top' : '');
         const k = document.createElement('span'); k.className = 'rh-k'; k.innerHTML = swatch(stroke(s), dashOf(s)) + (s.kind === 'book' ? logoH(s) : ''); row.appendChild(k);
-        const b = document.createElement('b'); b.textContent = st.mode === 'price' && s.kind === 'book' && o != null ? (o > 0 ? '+' + o : String(o)) : amS(v); row.appendChild(b);
+        const b = document.createElement('b'); b.textContent = st.mode === 'price' && s.kind === 'book' && o != null ? Odds.px(o) : amS(v); row.appendChild(b);
         if (st.mode === 'novig') { const q = document.createElement('small'); q.textContent = pct(v); row.appendChild(q); }
         const n = document.createElement('span'); n.textContent = s.name + (st.mode === 'price' && s.kind === 'fair' ? ' fair' : ''); row.appendChild(n);
         tip.appendChild(row);
