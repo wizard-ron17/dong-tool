@@ -61,6 +61,8 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   .nav-btn svg { display: none; width: 20px; height: 20px; }
   .theme-toggle:hover { color: var(--accent); border-color: var(--accent); background: var(--surface2); }
   .theme-toggle svg { width: 18px; height: 18px; display: block; }
+  /* a narrow phone has no room for both buttons: the theme is in Settings there */
+  @media (max-width: 380px) { #theme-toggle { display: none; } }
   :root[data-theme="light"] .status-badge.fetching { background: rgba(176,125,10,0.14); border-color: rgba(176,125,10,0.4); }
   .sport-switch { position: relative; display: inline-flex; vertical-align: middle; }
   .sport-switch-btn { margin-left: 0.5rem; width: 1.55rem; height: 1.55rem; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: var(--surface1); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); cursor: pointer; font-size: 0.766rem; line-height: 1; transition: color 0.12s, border-color 0.12s, background 0.12s; }

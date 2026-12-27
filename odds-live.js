@@ -879,7 +879,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       // the market agreeing first (Ron's Plays: both-agree +19.9%, model-only -2.9%), then the edge
       .sort((a, b) => (b.o.v.agree - a.o.v.agree) || (b.o.v.ev - a.o.v.ev));
     if (!rows.length) return { n: 0, html: '' };
-    return { n: rows.length, html: `<div class="bx-team">+EV at the books<small>${rows.length} of ${items.length} priced, best price ${mine ? 'at your books' : 'anywhere'} · ✓ the market agrees, listed first</small></div><div class="ol-bxl">${rows.map(({ it, o }) => {
+    return { n: rows.length, html: `<div class="bx-team" style="flex-wrap:wrap;gap:0 0.5rem">+EV at the books<small>${rows.length} of ${items.length} priced, best price ${mine ? 'at your books' : 'anywhere'} · ✓ the market agrees, listed first</small></div><div class="ol-bxl">${rows.map(({ it, o }) => {
       const { x, v } = o;
       return `<div class="ol-bxl-row ol-click"${window.parAttr && !it.look ? parAttr(it.leg) : ''} data-k="${key(x.row, x.mkt, x.p, x.side, x.sp)}" onclick="RonLive.open(this)">
         <span class="ol-bxl-nm"><b>${esc(it.name)}</b><small>${esc(label(x.mkt, x.sp).replace(/ (\d)/, ' o$1'))}</small></span>
@@ -1122,6 +1122,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       .ol-books::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.35em; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: 0.02em; }
       .ol-books.set::before { background: var(--accent); border-color: var(--accent); }
       .ol-books { white-space: nowrap; }
+      .ol-bkp-ev .ol-books { margin-right: 0.6rem; }
       .ol-mb { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
       .ol-offb { opacity: 0.5; }
       .ol-bxl-row:last-child { border-bottom: none; }

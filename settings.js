@@ -50,7 +50,7 @@
   .rs-seg button { border: 0; padding: 0.45rem 0.75rem; background: var(--surface1); color: var(--muted); font: 700 0.76rem var(--font-b); cursor: pointer; }
   .rs-seg button + button { border-left: 1px solid var(--border2); }
   .rs-seg button.on { background: var(--accent); color: #04120a; }
-  @media (max-width: 420px) { .rs-grid { grid-template-columns: 1fr 1fr; } .rs-b { padding: 0.4rem 0.45rem; gap: 0.4rem; font-size: 0.75rem; } }
+  @media (max-width: 480px) { .rs-h { flex-wrap: wrap; } .rs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rs-b { padding: 0.4rem 0.45rem; gap: 0.4rem; font-size: 0.75rem; line-height: 1.15; } .rs-b span { white-space: normal; } }
   `;
 
   let sel = null, was = '';                 // sel: the ids turned on while the sheet is open
@@ -80,7 +80,7 @@
     dlg.innerHTML = `<button class="pm-x" onclick="RonModal.close('rs-back')" aria-label="Close">×</button><div class="model-help-title">Settings</div>
       <section class="rs-sec"><div class="rs-h"><h3>Your books<small>${sel.size} of ${B.length}</small></h3><span>${P && !same(P) ? `<button class="rs-lnk" onclick="RonSettings.plays()">Copy from Ron's Plays</button>` : ''}<button class="rs-lnk" onclick="RonSettings.all()">Reset</button></span></div>
         ${sel.size ? `<p class="rs-p">Turn off the ones you don't have. Best prices, EV and the parlay slip then use only yours. The market's fair price still counts every book. Ron's Plays has its own book filter.</p>` : '<p class="rs-p warn">Pick at least one book, or every book will be used.</p>'}
-        ${GROUPS.map(([g, l]) => { const bs = B.filter(b => b.g === g), on = bs.every(b => sel.has(b.id)); return !bs.length ? '' : `<div class="rs-g"><span>${l}</span>${bs.length > 1 ? `<button class="rs-lnk" onclick="RonSettings.group('${g}',${!on})">${on ? 'None' : 'All'}</button>` : ''}</div>
+        ${GROUPS.map(([g, l]) => { const bs = B.filter(b => b.g === g), on = bs.every(b => b.opt || sel.has(b.id)); return !bs.length ? '' : `<div class="rs-g"><span>${l}</span>${bs.length > 1 ? `<button class="rs-lnk" onclick="RonSettings.group('${g}',${!on})">${on ? 'None' : 'All'}</button>` : ''}</div>
           <div class="rs-grid">${bs.map(b => `<button class="rs-b${sel.has(b.id) ? ' on' : ''}" role="switch" aria-checked="${sel.has(b.id)}" onclick="RonSettings.toggle('${esc(b.id)}')">${logo(b)}<span>${esc(b.n)}</span></button>`).join('')}</div>`; }).join('')}</section>
       <section class="rs-sec"><div class="rs-h"><h3>+EV against</h3>${seg('ev', ev, [['blend', 'Blend'], ['ron', 'Ron'], ['mkt', 'Market'], ['all', 'All 3']])}</div><p class="rs-p">Which fair price the "+EV only" filter on the boards has to beat.</p></section>
       <section class="rs-sec"><div class="rs-h"><h3>Theme</h3>${seg('theme', th, [['dark', 'Dark'], ['light', 'Light']])}</div></section>
@@ -90,7 +90,7 @@
   const act = (f) => (...a) => { f(...a); draw(); };
   window.RonSettings = { open,
     toggle: act((b) => { sel.has(b) ? sel.delete(b) : sel.add(b); }),
-    group: act((g, on) => { for (const b of books()) if (b.g === g) on ? sel.add(b.id) : sel.delete(b.id); }),
+    group: act((g, on) => { for (const b of books()) if (b.g === g) { if (!on) sel.delete(b.id); else if (!b.opt) sel.add(b.id); } }),
     all: act(() => { sel = new Set(every()); }),
     plays: act(() => { const ids = new Set(books().map(b => b.id)); sel = new Set(playsBooks().filter(b => ids.has(b))); }),
     ev: act((v) => window.RonLive?.setEv(v)),
