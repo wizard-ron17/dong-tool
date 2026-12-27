@@ -397,11 +397,21 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   }
 
   // ── Settings (/settings.js): the books you have, the theme and what +EV counts against; loaded on first use ──
+  // A settings link from another device (#set=...; settings.js makes and reads it). After the #, so it's never sent to a server;
+  // taken off the address here, before the page's router sees it, and nothing changes until the visitor says yes
+  const setLink = () => {
+    const m = location.hash.match(/^#set=(.{1,1500})$/); if (!m) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const go = () => settings(m[1]);
+    if (document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true });
+  };
+  window.addEventListener('popstate', setLink, true);   // opened in a tab already here: this comes before the router's own popstate, which clears the #
   let setP = null;
-  function settings() {
+  function settings(link) {
     setP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/settings.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    return setP.then(() => window.RonSettings.open(), () => { setP = null; });
+    return setP.then(() => typeof link === 'string' ? window.RonSettings.offer(link) : window.RonSettings.open(), () => { setP = null; });
   }
+  setLink();
 
   const logo = (sp) => { const s = SPORTS.find(x => x[0] === sp); return s ? `<img class="sp-logo" src="${s[1]}" alt="">` : ''; };
   /** nav -> { svg, g }: each tool's icon and group from the Tools menu, plus the main nav's (home.js puts them on home cards). */
