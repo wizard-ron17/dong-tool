@@ -162,6 +162,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     ["X", "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M18.9 2H22l-7.6 8.7L23 22h-6.6l-5.2-6.8L5 22H2l8.1-9.3L1.5 2h6.8l4.7 6.2L18.9 2z\"/></svg>", "https://x.com/GMGoBetting"],
     ["Discord", "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M20.3 4.4A19.5 19.5 0 0 0 15.6 3c-.2.4-.5.9-.7 1.3a18 18 0 0 0-5.8 0c-.2-.4-.4-.9-.7-1.3a19.6 19.6 0 0 0-4.7 1.4C1.7 8 1 11.5 1.3 15a19.8 19.8 0 0 0 5.6 2.8c.4-.6.8-1.2 1.1-1.9-.6-.2-1.2-.5-1.7-.9.1-.1.3-.2.4-.3a14 14 0 0 0 11.8 0c.1.1.3.2.4.3-.5.4-1.1.7-1.7.9.3.7.7 1.3 1.1 1.9A19.8 19.8 0 0 0 22.7 15c.4-4-.6-7.5-2.4-10.6zM8.5 12.8c-.8 0-1.4-.7-1.4-1.6 0-.9.6-1.6 1.4-1.6.8 0 1.5.7 1.4 1.6 0 .9-.6 1.6-1.4 1.6zm7 0c-.8 0-1.4-.7-1.4-1.6 0-.9.6-1.6 1.4-1.6.8 0 1.5.7 1.4 1.6 0 .9-.6 1.6-1.4 1.6z\"/></svg>", "https://gmgsports.buildr.bet/"],
   ];
+  const GEAR_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.7l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.3 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.21l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
   const SUN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2 12h2.4M19.6 12H22M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>';
   const MOON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.9A9 9 0 1 1 11.1 3a7 7 0 0 0 9.9 9.9z"/></svg>';
 
@@ -214,6 +215,8 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
       document.body.insertAdjacentHTML('beforeend', `<div class="sport-menu" id="sport-menu">${sportMenuHtml(c.sport)}</div>`);
     }
     updateThemeToggleIcon();
+    const tt = document.getElementById('theme-toggle');
+    if (tt && !document.getElementById('settings-btn')) tt.insertAdjacentHTML('beforebegin', `<button id="settings-btn" class="theme-toggle" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: the books you have, and more">${GEAR_SVG}</button>`);
     if (c.tools && document.body) vsLoad();
   }
 
@@ -400,6 +403,13 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     return supportP.then(() => window.RonSupport.open(), () => { supportP = null; window.open('https://ko-fi.com/tipron', '_blank', 'noopener'); });
   }
 
+  // ── Settings (/settings.js): the books you have, the theme and what +EV counts against; loaded on first use ──
+  let setP = null;
+  function settings() {
+    setP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/settings.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+    return setP.then(() => window.RonSettings.open(), () => { setP = null; });
+  }
+
   const logo = (sp) => { const s = SPORTS.find(x => x[0] === sp); return s ? `<img class="sp-logo" src="${s[1]}" alt="">` : ''; };
   /** nav -> { svg, g }: each tool's icon and group from the Tools menu, plus the main nav's (home.js puts them on home cards). */
   function icons() {
@@ -409,7 +419,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     for (const t of CFG.tools || []) if (t.nav && t.icon) m[t.nav] = { svg: t.icon, g: t.g };
     return m;
   }
-  window.RonChrome = { mount, onTheme, show, fresh, freshHtml, SPORTS, logo, status, support, cfg: () => CFG, freshInfo: () => FRESH, icons };
+  window.RonChrome = { mount, onTheme, show, fresh, freshHtml, SPORTS, logo, status, support, settings, cfg: () => CFG, freshInfo: () => FRESH, icons };
   Object.assign(window, { currentTheme, updateThemeToggleIcon, toggleTheme, sportBackdrop, placeSportMenu, toggleSportMenu, closeSportMenu, openNavTools, closeNavTools, toggleNavTools });
   Object.defineProperty(window, 'navToolsOpen', { get: () => navToolsOpen, configurable: true });
 })();

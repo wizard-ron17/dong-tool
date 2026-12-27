@@ -127,6 +127,8 @@
   .bx td.par-pick, .bx-c.par-pick { box-shadow: inset 0 0 0 1.5px var(--accent); }
   body.par-mode .bx td[data-leg] { padding-left: 0.6rem; }
   body.par-mode .bx td[data-leg]::after { display: none; }
+  .bx-top { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.6rem; margin-bottom: 0.4rem; }
+  .bx-top .bx-view { margin: 0.2rem 0; }
   .bx-view { display: inline-flex; gap: 0; margin: 0.2rem 0 0.7rem; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .bx-view button { font: 700 0.72rem var(--font-b); letter-spacing: 0.04em; text-transform: uppercase; padding: 0.4rem 0.85rem; border: 0; background: var(--surface1); color: var(--muted); cursor: pointer; }
   .bx-view button + button { border-left: 1px solid var(--border); }
@@ -271,10 +273,10 @@
     const ev = RonLive.boxList(items), v = boxView === 'ev' ? 'ev' : 'box';
     const sw = `<div class="bx-view">${[['box', 'Box score'], ['ev', `+EV prices <span>${ev.n}</span>`]].map(([k, l]) =>
       `<button class="${v === k ? 'on' : ''}" onclick="RonSlate.boxView('${k}')">${l}</button>`).join('')}</div>`;
-    return sum + sw + (v === 'ev' ? ev.html || '<div class="empty" style="padding:2rem 0">No +EV prices for this game right now.</div>' : teams + note);
+    return sum + `<div class="bx-top">${sw}${RonLive.booksBtn?.() || ''}</div>` + (v === 'ev' ? ev.html || `<div class="empty" style="padding:2rem 0">No +EV prices ${RonLive.bookPref?.() ? 'at your books ' : ''}for this game right now.</div>` : teams + note);
   }
 
   let boxView = (() => { try { return localStorage.getItem('ronBoxView') || 'box'; } catch (e) { return 'box'; } })();
   function setBoxView(k) { boxView = k; try { localStorage.setItem('ronBoxView', k); } catch (e) {} refresh(); }
-  window.RonSlate = { render, select, active, refresh, current, box, sortBy, onSort, railItem, boxView: setBoxView };
+  window.RonSlate = { render, select, active, refresh, current, box, sortBy, onSort, redraw: () => { refresh(); sortHooks.forEach(f => f()); }, railItem, boxView: setBoxView };
 })();

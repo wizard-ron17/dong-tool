@@ -25,6 +25,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
 //   RonLive.evOnly / RonLive.evToggle(redraw)   the "+EV only" switch
 //   RonLive.lineUp(row, r)                      a player card's market row moved to the books' main line (below)
 //   RonLive.mainLine(row, fam, near)            that main line for an O/U family (pra, sog...), or null
+//   RonLive.booksBtn()                          the button that opens Settings on the visitor's books; bookPref / setBooks hold the choice (below)
 //   RonLive.legHtml(leg) / RonLive.slipHtml(legs, p)   the parlay slip's prices: each leg's best, and a book with every leg
 //
 // It polls from page load: the page's own sport, plus any sport with a leg on the parlay slip (one
@@ -49,11 +50,12 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // market opens. Nothing else leaves the page: no Novig quotes, no tracker, no line history.
   const PUB = 'https://raw.githubusercontent.com/wizard-ron17/ron-odds/main/';
   const gameFile = (id) => String(id).replace(/[^\w@-]+/g, '_').replace(/@/g, '-at-');      // as publish.mjs names them
-  const src = { board: (sp) => local ? `/api/odds/${sp}` : `${PUB}${sp}.json`, weights: () => local ? '/api/odds/weights' : `${PUB}weights.json` };
+  const src = { board: (sp) => local ? `/api/odds/${sp}` : `${PUB}${sp}.json`, weights: () => local ? '/api/odds/weights' : `${PUB}weights.json`,
+    px: (sp) => local ? `/api/odds/${sp}/px` : `${PUB}${sp}-px.json` };
   const fopt = local ? { cache: 'no-store' } : {};
   // S: sport -> { B, idx }, every board we hold; B / idx are the page's own sport's
   let sport = (location.pathname.split('/')[1] || '').toLowerCase() || null, B = null, idx = null, css = false;
-  const S = {}, onLoad = [];
+  const S = {}, onLoad = [], views = new Map();   // views: every board drawn so far, to redraw when your books change
   let evOnly = false, evMode = 'blend';
   try { evOnly = localStorage.getItem('ronLiveEvOnly') === '1'; evMode = localStorage.getItem('ronLiveEvMode') || 'blend'; } catch (e) {}
   // +EV only keeps a row whose best price beats this fair (all = Ron's, the blend's and the market's at once)
@@ -114,7 +116,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // mf: a leg's market fair from Ron's Plays (the Over/Yes side), used where this rung's own market is thin (no fair, or
   // under 3 books, or one-sided): Plays priced it off the ladder, and the slip has to agree with the card it came from (11/12)
   function view(row, mkt, p, side, sp, mf) {
-    const pl = find(row, sp), m = pl?.m?.[mkt];
+    const e = findE(row, sp), m = e?.p.m?.[mkt];
     if (!m) return null;
     const yes = side !== 'no', ours = yes ? p : 1 - p;
     // a thin rung (the server's ladderize decided, by Plays' rule): the ladder fair, the same one Plays uses; before the
@@ -122,13 +124,13 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     const thin = m.f == null || m.how !== 'two' || (m.nf ?? 0) < 3;
     const fY = m.lf > 0 && m.lf < 1 ? m.lf : mf > 0 && mf < 1 && thin ? mf : m.f, lad = fY !== m.f;
     const fair = fY == null ? null : yes ? fY : 1 - fY;
-    const best = yes ? m.y : m.n;
+    const best = bestOf(e, mkt, yes, sp), none = best || !(yes ? m.y : m.n) ? null : S[sp || sport]?.px ? 'mine' : 'px';   // none: a book posts it, but not one of yours ('px': your books' prices didn't load)
     const us = best && ours > 0 ? ours / best.e - 1 : null;
     const mev = best && fair != null ? fair / best.e - 1 : null;
     const wt = m.w != null ? { w: m.w, trust: 'soccer closes, Aug to Nov' } : weightOf(sp || sport, mkt), w = wt?.w ?? 0.5;   // m.w: the board's own weight (soccer's moves once lineups are in)
     const blend = fair == null ? null : sg(w * lg(ours) + (1 - w) * lg(fair));
     const evb = best && blend != null ? blend / best.e - 1 : null;
-    return { m, fair, best, ev: us, mev, blend, w, wt, evb, agree: us > 0 && mev > 0, side: yes ? 'yes' : 'no', lad };
+    return { m, fair, best, ev: us, mev, blend, w, wt, evb, agree: us > 0 && mev > 0, side: yes ? 'yes' : 'no', lad, none };
   }
   const lg = (q) => { q = Math.min(0.999, Math.max(0.001, q)); return Math.log(q / (1 - q)); }, sg = (z) => 1 / (1 + Math.exp(-z));
   const blendTip = (v) => `${Math.round(v.w * 100)}% Ron, ${100 - Math.round(v.w * 100)}% market, in log-odds: ${v.wt ? `the weight our model earned in this market on closing lines (${v.wt.trust})` : 'no grade for this market yet, so an even split'}`;
@@ -141,6 +143,47 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // an opt-in book (the board's opt flag, 11/16: Hard Rock, which Ron bets only in VA) is hidden until he turns it on in
   // Ron's Plays' Books chooser (its saved filter, rpF.books, is the one switch for every page)
   const optOff = (bk) => { if (!info(bk)?.opt) return false; try { const F = JSON.parse(localStorage.getItem('rpF') || '{}'); return !(Array.isArray(F.books) && F.books.includes(bk)); } catch (e) { return true; } };
+  // ── Your books (12/27, a user's ask: "you have no way of turning ones off that you don't have"). Settings (settings.js, the gear
+  // by the light/dark button) keeps the books a visitor has in localStorage (ronBooks, a list of ids; none = every book). Every
+  // best price, EV and +EV list, a card's main line and the parlay slip then use only those. The market's fair still counts every
+  // book: it says what the line is worth, not where to bet it. Ron's Plays keeps its own Books filter.
+  // The board carries one best price a side, so with a list set the page also reads the sport's bare prices (<sport>-px.json).
+  const BKEY = 'ronBooks';
+  let mine = null;
+  const readBooks = () => { try { const v = JSON.parse(localStorage.getItem(BKEY) || 'null'); mine = Array.isArray(v) ? new Set(v.filter(b => /^[a-z0-9_]{2,30}$/.test(b))) : null; } catch (e) { mine = null; } };
+  readBooks();
+  const bookOff = (b) => mine ? !mine.has(b) : optOff(b);
+  // the best price among your books: the board's own when it's at one of them, else the cheapest of theirs, fees in
+  function bestOf(e, mkt, yes, sp) {
+    const m = e.p.m[mkt], top = yes ? m.y : m.n;
+    if (!mine) return top;
+    const at = top && mine.has(top.b) ? top : null, X = S[sp || sport]?.px, a = X?.g?.[e.g.id]?.[e.p.id]?.[mkt];
+    let best = at;
+    // an opt-in book (Hard Rock) is never the board's best, so it's checked even when the board's is yours
+    if (a) for (let i = 0; i < a.length; i += 3) {
+      const b = X.b[a[i]], o = a[i + (yes ? 1 : 2)];
+      if (!o || !mine.has(b) || b === at?.b || (at && !info(b)?.opt)) continue;
+      const c = cost(b, o, sp || sport);
+      if (!best || c < best.e) best = { o, e: c, b, x: null };
+    }
+    return best;
+  }
+  const loadPx = async (sp) => {
+    try { const r = await fetch(src.px(sp), fopt), j = r.ok ? await r.json() : null; return j && Date.now() - j.at < 30 * 60e3 ? j : null; } catch (e) { return null; }
+  };
+  const booksBtn = () => `<button class="pbf-chip ol-books${mine ? ' set' : ''}" onclick="event.stopPropagation();RonChrome.settings()" title="Pick the books you have: best prices, EV and the parlay slip then use only those">${mine ? `${mine.size} book${mine.size === 1 ? '' : 's'}` : 'All books'}</button>`;
+  // Settings closed with a new list (or another tab saved one): fetch what it needs, then redraw every board drawn so far
+  async function booksChanged() {
+    readBooks();
+    if (mine) await Promise.all(Object.keys(S).map(async (sp) => { S[sp].px = await loadPx(sp) || S[sp].px; }));
+    for (const f of views.values()) try { f(); } catch (e) { console.error(e); }
+    window.RonSlate?.redraw?.();
+    if (window.PARLAY?.legs?.length) window.parRender?.();
+    paint();
+  }
+  function setBooks(list) { try { if (list) localStorage.setItem(BKEY, JSON.stringify(list)); else localStorage.removeItem(BKEY); } catch (e) {} return booksChanged(); }
+  window.addEventListener('storage', (e) => { if (e.key === BKEY) booksChanged(); });
+  const NONE = { mine: 'None of your books post this', px: "Your books' prices didn't load" };
   const book = (b) => info(b)?.n || b;
   // the book's logo (Google's favicon for its site); no site, or the image fails, shows its initial
   const badLogo = new Set();
@@ -154,6 +197,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
 
   function tip(v) {
     const n = nBooks(v);
+    if (v.none) return NONE[v.none];
     return `${n} book${n === 1 ? '' : 's'} post this${v.best?.x ? `; max bet at ${book(v.best.b)}: $${Math.round(v.best.x).toLocaleString()}` : ''}\nClick for every book and how the market fair is made`;
   }
   const evHtml = (v) => v?.ev == null ? '<span class="ol-na">—</span>'
@@ -183,7 +227,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     return td('blend', ' ol-click', go) + td('mkt', ' ol-click', go) + td('best', ' ol-best ol-click', t + go) + td('ev', ' ol-evc') + td('evb', ' ol-evc') + td('evm', ' ol-evc');
   }
   // a card's market strip, along its foot: the best book and price, the edge, the market's own fair
-  const cardInner = (v) => !v?.best ? '<span class="ol-na">No book has posted this yet</span>'
+  const cardInner = (v) => !v?.best ? `<span class="ol-na">${v?.none ? NONE[v.none] : 'No book has posted this yet'}</span>`
     : `<span class="ol-bk">${logo(v.best.b)}<b>${hbpx(v.best.b, v.best.o)}</b><span class="ol-bn">${esc(book(v.best.b))}</span></span>`
     + (v.fair != null ? `<span class="ol-mkt">Mkt <b>${Odds.am(v.fair)}</b> ${Odds.pct(v.fair)}${v.m.fe ? '<i title="An estimate: no book posts both sides">~</i>' : ''}</span>`
        : nBooks(v) === 1 ? '<span class="ol-mkt" title="Only one book has posted this: no market to check it against">one book</span>' : '')
@@ -224,7 +268,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     const [, , , mkt, p, side] = a, yes = side !== 'no', ours = yes ? p : 1 - p, L = String(mkt).split('@')[1];
     const sd = L != null ? `${yes ? 'O' : 'U'} ${L}` : yes ? '' : 'No';
     const fair = `<span class="ol-hd-f">fair ${Odds.am(ours)} · ${Odds.pct(ours)}</span>`;
-    if (!v?.best) return `<span class="ol-hd-ev none" title="Our fair: no book has posted this yet, so no edge to show">${Odds.am(ours)}<small>fair</small></span><span class="ol-hd-bk">${sd ? `<b>${sd}</b>` : ''}no book yet</span><span class="ol-hd-f">${Odds.pct(ours)}</span>`;
+    if (!v?.best) return `<span class="ol-hd-ev none" title="Our fair: ${v?.none ? NONE[v.none] : 'no book has posted this yet'}, so no edge to show">${Odds.am(ours)}<small>fair</small></span><span class="ol-hd-bk">${sd ? `<b>${sd}</b>` : ''}${v?.none === 'mine' ? 'not at your books' : v?.none ? 'no prices' : 'no book yet'}</span><span class="ol-hd-f">${Odds.pct(ours)}</span>`;
     // green needs a real two-sided market fair: an estimated one (Yes-only books, v.m.fe) is the Plays gate's no too
     // (one-sided fairs filled the closes study with fake +EV longshots); it prints grey with a ~
     const e = v.evb ?? v.ev, est = !!v.m.fe, lit = v.agree && e > 0 && !est;
@@ -248,7 +292,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   }
   function th(sortCell) {
     if (!B) return '';
-    const mt = "The market's own fair price: every book holding both sides, devigged, the median", bt = 'The longest price at your books and the sharps (taker fees in)';
+    const mt = "The market's own fair price: every book holding both sides, devigged, the median", bt = mine ? 'The longest price at your books (taker fees in)' : 'The longest price at any book (taker fees in)';
     const H = [['blend', 'Blend', "Ron and the market's fair mixed in log-odds, weighted by what our model earned in this market on closing lines (no grade: 50/50)"], ['mkt', 'Market', mt], ['best', 'Best', bt],
       ['ev', 'EV Ron', 'EV against our fair at the best price: our chance × its payout − 1. ✓ = the market says +EV too'],
       ['evb', 'EV Blend', 'EV against the blend at the best price'], ['evm', 'EV Mkt', "EV against the market's devigged fair at the best price"]];
@@ -262,10 +306,11 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // then the nearest to `near`), or null when no book posts the family
   function mainLine(row, fam, near = 0) {
     if (!B) return null;
-    const pl = find(row);
-    let top = null;
-    for (const [k, m] of Object.entries(pl?.m || {})) {
-      if (!k.startsWith(fam + '@')) continue;
+    const e = findE(row);
+    let top = null, M = Object.entries(e?.p.m || {}).filter(([k]) => k.startsWith(fam + '@'));
+    // your books only: a line none of them posts isn't one you can bet, unless they post nothing here at all
+    if (mine) { const own = M.filter(([k]) => bestOf(e, k, true) || bestOf(e, k, false)); if (own.length) M = own; }
+    for (const [k, m] of M) {
       const L = +k.slice(fam.length + 1);
       const s = [m.how === 'two' ? m.nf : 0, m.cy ?? 0, -Math.abs(L - near)];
       const i = top ? s.findIndex((v, j) => v !== top.s[j]) : 0;
@@ -274,7 +319,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     // soccer: every book posts a whole ladder of Overs and no Unders, so the most-posted line is just the lowest. His line is the
     // one nearest ours among those nearly as many books post
     if (sport === 'soccer' && top && !top.s[0]) {
-      const L = Object.entries(pl.m).filter(([k, m]) => k.startsWith(fam + '@') && (m.cy ?? 0) >= Math.max(1, 0.6 * top.s[1])).map(([k]) => +k.slice(fam.length + 1));
+      const L = M.filter(([, m]) => (m.cy ?? 0) >= Math.max(1, 0.6 * top.s[1])).map(([k]) => +k.slice(fam.length + 1));
       return L.sort((a, b) => Math.abs(a - near) - Math.abs(b - near) || a - b)[0] ?? top.L;
     }
     return top ? top.L : null;
@@ -387,11 +432,19 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // Novig's pre-game taker fee from 12/01/2026, 0.03 x P(1-P) a contract (docs.novig.com fees; odds-core novigFee)
   const NOVIG_FROM = Date.parse('2026-12-01T05:00:00Z');
   const feeOf = (b) => FEE[b] ?? (b === 'novig' && Date.now() >= NOVIG_FROM ? 0.03 : 0);
+  const FEE2 = { prophetx: 'NHL: a taker fee of 0.035 × P(1−P) a contract. Other sports: 2% of winnings', betopenly: '1% of winnings', cdna: 'Taker fee 0.07 × P(1−P) a contract' };
   // the fee tag beside a book's name: Kalshi / Polymarket always, Novig too (its pre-game taker fee starts 12/01, Ron 11/25: show it like the others)
-  const feeTag = (b) => feeOf(b) || b === 'novig' ? `<small title="${b === 'novig' ? (Date.now() >= NOVIG_FROM ? 'Taker fee 0.03 × P(1−P) a contract pre-game (0.06 live); the price is before it, the EV after' : 'Taker fee from 12/1: 0.03 × P(1−P) a contract pre-game (0.06 live). Free until then') : 'Taker fee on the price paid; the price is before it, the EV after'}">&nbsp;fee</small>` : '';
-  const cost = (b, o) => { const q = imp(o), f = feeOf(b); return f ? q + f * q * (1 - q) : q; };
+  const feeTag = (b) => FEE2[b] ? `<small title="${FEE2[b]}; the price is before it, the EV after">&nbsp;fee</small>` : feeOf(b) || b === 'novig' ? `<small title="${b === 'novig' ? (Date.now() >= NOVIG_FROM ? 'Taker fee 0.03 × P(1−P) a contract pre-game (0.06 live); the price is before it, the EV after' : 'Taker fee from 12/1: 0.03 × P(1−P) a contract pre-game (0.06 live). Free until then') : 'Taker fee on the price paid; the price is before it, the EV after'}">&nbsp;fee</small>` : '';
+  // what $1 of payout costs at this price, fees in: the same rules as the board's own best (odds-core feeDec, where each fee's
+  // source is). 12/27: ProphetX, BetOpenly and Crypto.com were missing here, so The Market's EV ran high for them
+  const cost = (b, o, sp) => {
+    const q = imp(o);
+    if (b === 'prophetx') return sp === 'nhl' ? q + 0.035 * q * (1 - q) : 1 / (1 + (1 / q - 1) * 0.98);
+    if (b === 'betopenly') return 1 / (1 + (1 / q - 1) * 0.99);
+    const f = b === 'cdna' ? 0.07 : feeOf(b); return f ? q + f * q * (1 - q) : q;
+  };
   // every book's row for the open market, fetched when it opens and on each poll after
-  let openArgs = null, rowsOf = null;
+  let openArgs = null, rowsOf = null, showOff = false;   // showOff: The Market lists the books you don't have too
   // Ron's Plays' weight on ours per market, graded against the closes (odds-viewer plays-weights.json via the odds server),
   // for The Market's Blend row. Keyed the Odds API way: league|market.
   const WLEAGUE = { nhl: 'icehockey_nhl', nfl: 'americanfootball_nfl', nba: 'basketball_nba' };
@@ -419,7 +472,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   function open(el) {
     let a; try { a = JSON.parse(el.dataset.k); } catch (e) { return; }
     loadW();
-    openArgs = a; rowsOf = null; mTab = 'px';
+    openArgs = a; rowsOf = null; mTab = 'px'; showOff = false;
     RonModal.open('ol-mkt-back', { cls: 'pm model-help-dialog ol-modal', label: 'The market for this bet', onClose: () => { openArgs = null; } });
     fillModal(); loadRows();
   }
@@ -465,7 +518,8 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     const lab = label(a[3], a[7]), ou = a[3].includes('@'), Y = ou ? 'Over' : 'Yes', N = ou ? 'Under' : 'No';
     const pctx = (q) => (q * 100).toFixed(q < 0.1 ? 1 : 0) + '%';
     const all = rowsOf?.a === a ? rowsOf.all : null;
-    const rows = (all || []).filter(r => r[col] != null && !optOff(r[0])).sort((p, q) => cost(p[0], p[col]) - cost(q[0], q[col]));
+    const sp = a[7] || sport, posted = (all || []).filter(r => r[col] != null), offN = mine ? posted.filter(r => bookOff(r[0])).length : 0;
+    const rows = posted.filter(r => !bookOff(r[0]) || (mine && showOff)).sort((p, q) => cost(p[0], p[col], sp) - cost(q[0], q[col], sp));
     const fairOf = (r) => r[3] == null ? null : yes ? r[3] : 1 - r[3];
     const how = {
       two: `Each book that posts <b>both</b> ${Y} and ${N} is devigged on its own (${m.dv === 'add' ? 'additive: the same points off both sides, which matched results on anytime TDs where power ran longshots too long' : 'the power method, which held up best on 36,000 closing lines'}), and the market fair is the <b>median of those ${m.nf}</b>. A book posting one side only can't say where its margin is, so it doesn't count toward it.`,
@@ -480,7 +534,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     // Ron, the market and their blend as the table's first rows, priced like books: both sides at no vig, and
     // what the best price is worth against each
     const pBlend = v.blend;
-    const bestCost = v.best ? cost(v.best.b, v.best.o) : null, evAt = (q) => q != null && bestCost ? q / bestCost - 1 : null;
+    const bestCost = v.best ? v.best.e : null, evAt = (q) => q != null && bestCost ? q / bestCost - 1 : null;
     const refs = [
       ['Ron', '◆', ours, 'Our model', ''],
       pBlend != null ? ['Blend', '◑', pBlend, blendTip(v), `${Math.round(v.w * 100)}% Ron${v.wt ? '' : ' · no grade'}`] : null,
@@ -492,9 +546,9 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
         <td class="num"><b>${Odds.am(q)}</b></td><td class="num ol-dim ol-wide">${Odds.am(1 - q)}</td><td class="num ol-dim ol-wide">no vig</td>
         <td class="num">${Odds.inline(q)}</td><td class="num">${evCell(evAt(q))}</td><td class="ol-wide"></td><td></td></tr>`).join('');
     const body = rows.map(r => {
-      const o = r[col], f = fairOf(r), e = ours / cost(r[0], o) - 1, hold = r[1] != null && r[2] != null ? imp(r[1]) + imp(r[2]) - 1 : null;
+      const o = r[col], f = fairOf(r), e = ours / cost(r[0], o, sp) - 1, hold = r[1] != null && r[2] != null ? imp(r[1]) + imp(r[2]) - 1 : null;
       const max = r[col + 3], url = betLink(r[0], r[col + 5]);
-      return `<tr class="${r[0] === bestB ? 'ol-top' : ''}">
+      return `<tr class="${r[0] === bestB ? 'ol-top' : ''}${bookOff(r[0]) ? ' ol-offb' : ''}">
         <td><span class="ol-bkc">${logo(r[0])}<span class="ol-bkn">${esc(book(r[0]))}</span>${info(r[0])?.s ? '<small class="ol-sharp" title="A sharp book or exchange">sharp</small>' : ''}${feeTag(r[0])}</span></td>
         <td class="num"><b>${hbpx(r[0], o)}</b></td>
         <td class="num ol-dim ol-wide">${r[yes ? 2 : 1] != null ? hbpx(r[0], r[yes ? 2 : 1]) : '—'}</td>
@@ -508,12 +562,13 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     dlg.innerHTML = x(`<div class="model-help-title">The market</div>
       <div class="ol-sub">${esc(a[0])} · ${esc(lab)} · <b>${yes ? Y : N}</b></div>${tabs}
       <div class="model-help-eq">
-        <span><b>${v.best ? hbpx(v.best.b, v.best.o) : '—'}</b><small>best · ${v.best ? esc(book(v.best.b)) : ''}</small></span>
+        <span><b>${v.best ? hbpx(v.best.b, v.best.o) : '—'}</b><small>${v.best ? `best · ${esc(book(v.best.b))}` : v.none === 'mine' ? 'not at your books' : 'best'}</small></span>
         ${refs.map(([n, , q]) => { const e = evAt(q); return `<span><b class="ol-ev ${e > 0 ? 'pos' : 'neg'}">${e == null ? '—' : pc(e)}</b><small>vs ${n.toLowerCase()} · ${Odds.am(q)}</small></span>`; }).join('')}
       </div>
       <p class="model-help-intro"><b>How the market fair is made.</b> ${how}</p>
       <div class="ol-tw"><table class="ol-tbl"><thead><tr><th>Book</th><th class="num">${yes ? Y : N}</th><th class="num ol-wide">${yes ? N : Y}</th><th class="num ol-wide" title="Both sides' implied chances added, minus 100%">Hold</th><th class="num" title="What this book's own prices say the fair is, with its margin taken out">Its fair</th><th class="num" title="Our chance x this price's payout - 1, fees in">EV</th><th class="num ol-wide" title="The most it takes, where it says">Max</th><th></th></tr></thead><tbody>${refRows}${all ? body : '<tr><td colspan="8" class="ol-na">Loading every book…</td></tr>'}</tbody></table></div>
-      <p class="model-help-note">${rows.length} book${rows.length === 1 ? '' : 's'}: the US books and the sharps, longest price first, ${B?.px ? 'read about every 10 minutes' : local ? 'updating live' : `as of ${B?.at ? new Date(B.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'the last snapshot'}, refreshed every 5 minutes`}.${m.moreF ? ` The fair also counts ${m.moreF} other book${m.moreF === 1 ? "" : "s"} (Canadian, offshore, sweepstakes) not listed here.` : ''} Kalshi, Polymarket and Novig show their price before the taker fee; their EV includes it (Novig's pre-game fee starts 12/1). The top rows are ours, their blend and the market's, priced like books with no vig: their EV is the best price against each. A book's EV is against ours; ✓ means the market's own fair says the same.</p>`);
+      <div class="ol-mb">${booksBtn()}${offN ? `<button class="pbf-chip" onclick="RonLive.showOff()">${showOff ? 'Hide' : 'Show'} ${offN} you don't have</button>` : ''}</div>
+      <p class="model-help-note">${rows.length} book${rows.length === 1 ? '' : 's'}${mine ? '' : ': the US books and the sharps'}, longest price first, ${B?.px ? 'read about every 10 minutes' : local ? 'updating live' : `as of ${B?.at ? new Date(B.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'the last snapshot'}, refreshed every 5 minutes`}.${m.moreF ? ` The fair also counts ${m.moreF} other book${m.moreF === 1 ? "" : "s"} (Canadian, offshore, sweepstakes) not listed here.` : ''} A book tagged fee shows its price before the fee; its EV includes it.${mine ? ' The market fair counts every book, yours or not.' : ''} The top rows are ours, their blend and the market's, priced like books with no vig: their EV is the best price against each. A book's EV is against ours; ✓ means the market's own fair says the same.</p>`);
   }
 
   // new prices land in place: no redraw, so scroll, hover and an open row stay put
@@ -556,7 +611,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   function evToggle(redraw) {
     if (!B) return '';
     const sel = evOnly ? `<select class="ol-evm" onchange="RonLive.setEvMode(this.value);${redraw.replace(/"/g, '&quot;')}" title="+EV against which fair">${EV_MODES.map(([v, l]) => `<option value="${v}"${v === evMode ? ' selected' : ''}>vs ${l}</option>`).join('')}</select>` : '';
-    return `${stateHtml()}<span class="ol-evw"><button class="pbf-chip ol-tog${evOnly ? ' on' : ''}" onclick="RonLive.setEvOnly(${!evOnly});${redraw}" title="Only rows whose best price is +EV against the fair you pick: the blend, all three at once, Ron's or the market's">+EV only</button>${sel}</span>`;
+    return `${stateHtml()}${booksBtn()}<span class="ol-evw"><button class="pbf-chip ol-tog${evOnly ? ' on' : ''}" onclick="RonLive.setEvOnly(${!evOnly});${redraw}" title="Only rows whose best price is +EV against the fair you pick: the blend, all three at once, Ron's or the market's">+EV only</button>${sel}</span>`;
   }
   function setEvOnly(v) { evOnly = !!v; try { localStorage.setItem('ronLiveEvOnly', evOnly ? '1' : '0'); } catch (e) {} }
   function setEvMode(v) { if (EV_MODES.some(([k]) => k === v)) evMode = v; try { localStorage.setItem('ronLiveEvMode', evMode); } catch (e) {} }
@@ -576,7 +631,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
           if (!(Date.now() - b.at < 30 * 60e3)) { delete S[sp]; if (sp === sport) { B = null; idx = null; } continue; }
           b.games = b.games.filter(g => Date.parse(g.start) > Date.now());
         }
-        S[sp] = { B: b, idx: index(b) }; any = true;
+        S[sp] = { B: b, idx: index(b), px: mine ? await loadPx(sp) || S[sp]?.px : null }; any = true;
         if (sp === sport) { first = !B; B = b; idx = S[sp].idx; }
       } catch (e) { /* no odds server: the public page */ }
     }
@@ -593,6 +648,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   function start(sp, cb) {
     loadW();                                    // the blend's graded weights; cells repaint when they land
     if (!sport) sport = sp;
+    if (cb) views.set(String(cb), cb);
     if (cb && !B && !onLoad.some(f => String(f) === String(cb))) onLoad.push(cb);
   }
 
@@ -636,14 +692,14 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       const x = legOf(l), all = legRows.get(l.k); if (!x || !all) return null;
       for (const r of all) { const o = r[x.side === 'no' ? 2 : 1], sz = r[x.side === 'no' ? 5 : 4];
         if (o != null && SIZED.has(r[0]) && sz != null && sz < LIQ_MIN) continue;
-        if (o != null && !optOff(r[0])) (by.get(r[0]) || by.set(r[0], {}).get(r[0]))[l.k] = o;
+        if (o != null && (!bookOff(r[0]) || r[0] === slipBook)) (by.get(r[0]) || by.set(r[0], {}).get(r[0]))[l.k] = o;
         if (r[0] === 'novig' && o != null) nv.push(nvId(r[x.side === 'no' ? 7 : 6])); }
     }
     // a taker-fee venue (Kalshi, Polymarket) charges its fee on the price paid: taken off the legs' combined price, so a
     // straight here pays exactly what the market modal says (11/11: the slip had Kalshi best where the modal, after fees,
     // had Novig)
     const net = (b, d) => { const f = feeOf(b); if (!f) return d; const P = 1 / d; return 1 / (P + f * P * (1 - P)); };
-    const list = [...by].map(([b, at]) => ({ b, at, n: Object.keys(at).length, d: net(b, Object.values(at).reduce((a, o) => a * dec(o), 1)) }));
+    const list = [...by].map(([b, at]) => ({ b, at, n: Object.keys(at).length, d: legs.length === 1 ? 1 / cost(b, Object.values(at)[0], legs[0].sp) : net(b, Object.values(at).reduce((a, o) => a * dec(o), 1)) }));
     // a book missing a leg or two: its own legs multiplied, the missing ones at the market's fair with this book's vig
     // put back (its two-sided legs' median hold, else 5%), so a thin leg doesn't hide the book. An estimate, never Auto's pick
     const imp = (o) => o > 0 ? 100 / (o + 100) : -o / (-o + 100);
@@ -689,7 +745,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   function legInner(leg) {
     const x = legOf(leg); if (!x) return '';
     const v = view(x.row, x.mkt, x.p, x.side, x.sp, leg.mf);
-    if (!v?.best) return '<span class="ol-na">No book posts this</span>';
+    if (!v?.best) return `<span class="ol-na">${v?.none ? NONE[v.none] : 'No book posts this'}</span>`;
     const legs = (window.PARLAY?.legs || []).filter(legOf), c = chosen(slipBooks(legs), legs.length);
     const at = c && c.b !== v.best.b ? (c.at[leg.k] != null ? `<span class="ol-at">${esc(book(c.b))} <b>${hbpx(c.b, c.at[leg.k])}</b></span>` : `<span class="ol-at ol-miss">${esc(book(c.b))}: not posted</span>`) : '';
     return `<span class="ol-bk ol-click" onclick="event.stopPropagation();RonLive.open(this)" data-k="${key(x.row, x.mkt, x.p, x.side, x.sp)}" title="Every book on this leg">${logo(v.best.b)}<b>${hbpx(v.best.b, v.best.o)}</b><span class="ol-bn">${esc(book(v.best.b))}</span></span>${at}`
@@ -722,12 +778,12 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       return `<button class="ol-bkp-row${slipBook === x.b && !off ? ' on' : ''}${off ? ' off' : ''}"${off ? ' disabled' : ` onclick="RonLive.pickSlipBook('${esc(x.b)}')"`}>${logo(x.b)}<span class="ol-bkp-n">${esc(book(x.b))}${flag}${off ? '' : x.b === 'novig' && !miss ? ' ' + nvTag(x) : QUOTED.has(x.b) ? ' <span class="ol-dim" title="Quotes its own parlay price: check the odds there">· check</span>' : ''}</span>`
         + (miss && !x.est ? `<span class="ol-dim">misses ${miss}</span>`
           : `${miss ? `<span class="ol-dim" title="${esc(`${book(x.b)} doesn't post ${miss} of these legs: its other legs multiplied, the missing one${miss > 1 ? 's' : ''} at the market's fair with its usual vig. Check whether it has the line.`)}">${miss} leg${miss > 1 ? 's' : ''} est.</span>` : ''}<b class="ol-bkp-od${miss ? ' ol-est' : ''}">${miss ? '≈ ' : ''}${decAm(miss ? x.est : x.d)}</b>${e == null ? '' : `<span class="ol-e ${e > 0 ? 'pos' : 'neg'}${miss ? ' ol-est' : ''}">${pctS(e)}</span>`}`) + '</button>'; };
-    const list2 = `<div class="ol-bkp-list"><button class="ol-bkp-row${slipBook === 'auto' ? ' on' : ''}" onclick="RonLive.pickSlipBook('auto')"><span class="ol-bkp-n">Auto: the longest with every leg</span></button>${full.map(bkRow).join('')}${list.filter(x => x.n < priced.length && x.n > 0).sort((p, q) => (q.est || 0) - (p.est || 0)).map(bkRow).join('')}<div class="ol-bkp-ev">EV against the blend${boost ? ', boosted' : ''}</div></div>`;
+    const list2 = `<div class="ol-bkp-list"><button class="ol-bkp-row${slipBook === 'auto' ? ' on' : ''}" onclick="RonLive.pickSlipBook('auto')"><span class="ol-bkp-n">Auto: the longest with every leg</span></button>${full.map(bkRow).join('')}${list.filter(x => x.n < priced.length && x.n > 0).sort((p, q) => (q.est || 0) - (p.est || 0)).map(bkRow).join('')}<div class="ol-bkp-ev">${booksBtn()}<span>EV against the blend${boost ? ', boosted' : ''}</span></div></div>`;
     const nTake = full.filter(x => !cantTake(x.b)).length, more = `<span title="${esc(`${nTake} book${nTake === 1 ? ' posts' : 's post'} every leg${list.some(x => x.est) ? `, ${list.filter(x => x.est).length} more estimated` : ''}`)}">${nTake + list.filter(x => x.est).length} books</span>`;
     const whole = c && c.n === priced.length;
     let cur, out = '';
     if (!whole) {
-      cur = `<span class="ol-bkp-cur">${c ? `${logo(c.b)}${esc(book(c.b))}: misses ${priced.length - c.n}` : full.length ? 'Pick a book' : 'No one book posts every leg'}</span>`;
+      cur = `<span class="ol-bkp-cur">${c ? `${logo(c.b)}${esc(book(c.b))}: misses ${priced.length - c.n}` : full.length ? 'Pick a book' : mine ? 'None of your books posts every leg' : 'No one book posts every leg'}</span>`;
     } else {
       const d = 1 + (c.d - 1) * (1 + boost), f = slipFairs(priced, p);
       const ev = (q) => q > 0 ? q * d - 1 : null, eB = ev(f?.blend) ?? ev(p);
@@ -823,7 +879,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       // the market agreeing first (Ron's Plays: both-agree +19.9%, model-only -2.9%), then the edge
       .sort((a, b) => (b.o.v.agree - a.o.v.agree) || (b.o.v.ev - a.o.v.ev));
     if (!rows.length) return { n: 0, html: '' };
-    return { n: rows.length, html: `<div class="bx-team">+EV at the books<small>${rows.length} of ${items.length} priced, best price anywhere · ✓ the market agrees, listed first</small></div><div class="ol-bxl">${rows.map(({ it, o }) => {
+    return { n: rows.length, html: `<div class="bx-team">+EV at the books<small>${rows.length} of ${items.length} priced, best price ${mine ? 'at your books' : 'anywhere'} · ✓ the market agrees, listed first</small></div><div class="ol-bxl">${rows.map(({ it, o }) => {
       const { x, v } = o;
       return `<div class="ol-bxl-row ol-click"${window.parAttr && !it.look ? parAttr(it.leg) : ''} data-k="${key(x.row, x.mkt, x.p, x.side, x.sp)}" onclick="RonLive.open(this)">
         <span class="ol-bxl-nm"><b>${esc(it.name)}</b><small>${esc(label(x.mkt, x.sp).replace(/ (\d)/, ' o$1'))}</small></span>
@@ -1063,6 +1119,11 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       .bx-ol:empty { display: none; }
       .ol-bxl { border: 1px solid var(--border); border-radius: 12px; background: var(--surface1); overflow: hidden; }
       .ol-bxl-row { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--border); font-size: 0.78rem; }
+      .ol-books::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.35em; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: 0.02em; }
+      .ol-books.set::before { background: var(--accent); border-color: var(--accent); }
+      .ol-books { white-space: nowrap; }
+      .ol-mb { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
+      .ol-offb { opacity: 0.5; }
       .ol-bxl-row:last-child { border-bottom: none; }
       .ol-bxl-row:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
       .ol-bxl-nm { flex: 1 1 auto; min-width: 0; line-height: 1.2; }
@@ -1076,7 +1137,9 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   }
 
   window.RonLive = { tab: setTab, history: (spec) => (local || !(spec.by || spec.at)) && loadHist().then(() => window.RonHistory?.open(spec)), historyBet: (bet) => local && loadHist().then(() => window.RonHistory?.openBet(bet)), start, th, cells, card, ev, keep, keepLeg, evM, evB, mktP, blendP, bestP, lineUp, mainLine, rung, ladder, head, evToggle, setEvOnly, setEvMode, paint, open, badLogo: (d) => badLogo.add(d),
-    legCells, legRef, betLink, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList,
+    legCells, legRef, betLink, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList, booksBtn, setBooks, showOff: () => { showOff = !showOff; fillModal(); },
+    /** The visitor's books as a list, or null for every book; and the ones any loaded board names. */
+    bookPref: () => mine && [...mine], seenBooks: () => Object.assign({}, ...Object.values(S).map(x => x.B.books)), setEv: (v) => { setEvMode(v); booksChanged(); }, get evMode() { return evMode; },
     get on() { return !!B; }, get evOnly() { return !!B && evOnly; } };
   {
     // the public snapshot moves every 5 minutes: a look every 2.5 is enough (and each is GitHub's cached copy)
