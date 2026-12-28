@@ -540,6 +540,8 @@
 <div class="nav-tools-menu" id="nav-tools-menu"></div>
 <script>RonChrome.mount()</script>
 <div class="nav-tools-backdrop" id="nav-tools-backdrop" onclick="closeNavTools()"></div>
+<script src="/sgp.js"></script>
+<script src="/parlay.js"></script>
 <script>
   const APP_BASE = '/soccer';
 
@@ -986,7 +988,7 @@
       const cols = [COL_GOAL, { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }, { k: 'em', lab: 'MIN', title: 'Expected minutes' }];
       const teams = [g.away.ab, g.home.ab].map(t => ({ abbr: t, logo: logoImg(t, ''), sub: esc(teamName(t)), groups: [{ name: 'Player', cols,
         rows: G.filter(r => r.team === t).sort((a, b) => b.p - a.p).map(r => ({ name: r.name, pos: r.pos, sub: r.xi === 'XI' ? 'XI' : r.xi === 'bench' ? 'bench' : '', face: faceHtml(r.pid, r.name, r.hs),
-          open: `openGoalCard('${r.pid}','${g.id}')`, cells: { goal: { p: r.p, look: socLook(r, 'g1', r.p), open: `openGoalCard('${r.pid}','${g.id}')` },
+          open: `openGoalCard('${r.pid}','${g.id}')`, cells: { goal: { p: r.p, leg: socLeg(r, 'g1', r.p), open: `openGoalCard('${r.pid}','${g.id}')` },
             ...(r.sh ? { sh: shotCell(r, 'sh'), sot: shotCell(r, 'sot') } : {}), em: { info: true, big: `${r.em.toFixed(0)}'`, sort: r.em } } })) }] }));
       return RonSlate.box({ state: g.state === 'in' ? 'live' : 'pre', teams,
         note: 'Our price for every player in the rotation, if he plays (books void a player who doesn\'t): to score, and his projected shots and shots on target with the line closest to even and its fair price. Tap a number for the full ladder, a player for his goal price.',
@@ -1272,7 +1274,10 @@
   const gameLbl = (r) => `${r.home ? r.opp : r.team} @ ${r.home ? r.team : r.opp}`;
   // his row on the local odds board (odds-live.js): anytime goal, Yes
   const olPid = (r) => `${r.gid}|${r.pid}`;                           // the board's game and player ids are ESPN's too
-  const glLive = (r) => [{ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, 'any', r.p, 'yes'];
+  const glLive = (r) => [{ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, 'any', r.pO ?? r.p, parSideGet('goals') === 'under' ? 'no' : 'yes'];
+  /** A parlay leg, its Over / Yes (parlay.js). Keyed by game and player: a club can play twice inside the board's window. xi: his role is known. */
+  const socLeg = (r, m, p, L) => ({ m, k: `${m}|${olPid(r)}${L != null ? `|${L}` : ''}`, n: r.name, t: r.team, g: parGame(r), st: new Date(r.start).toISOString(), p, i: olPid(r), pid: olPid(r),
+    s: m === 'g1' ? 'Anytime goal' : `Over ${L} ${SK[m].unit}`, ...(L != null ? { L } : {}), ...(r.xi ? { xi: 1 } : {}) });
   function goalRows() {
     const S = { p: (r) => r.p, em: (r) => r.em, sh90: (r) => r.sh90, imp: (r) => r.imp ?? 0, ev: (r) => RonLive.evB(...glLive(r)) }[gF.sort] || ((r) => r.p);
     return dayScope(D.goals?.rows || []).filter(r => (r.p >= GOAL_MIN || gF.q) && (gF.game === 'all' || r.gid === gF.game)
@@ -1280,7 +1285,8 @@
       .sort((a, b) => S(b) - S(a) || b.p - a.p).map((r, i) => ({ ...r, rank: i + 1 }));
   }
   const xiTag = (r) => r.xi ? `<span class="pb-flag gl-xi${r.xi === 'XI' ? '' : ' bench'}">${r.xi === 'XI' ? 'XI' : 'BENCH'}</span>` : '';
-  const shareGoal = (r) => ({ name: r.name, p: r.p, tag: 'Yes',
+  const glLeg = (r) => parSideTag(socLeg(r, 'g1', r.p), r.side, true);      // a board row's leg, on the side it shows
+  const shareGoal = (r) => ({ name: r.name, p: r.p, tag: r.side === 'under' ? 'No' : 'Yes',
     img: faceUrl(r.pid, r.hs),
     logo: D?.teams?.[r.team]?.logoDark || D?.teams?.[r.team]?.logo || null,
     line: `${r.team} ${r.home ? 'vs' : '@'} ${r.opp} · ${r.em.toFixed(0)}' expected` });
@@ -1292,8 +1298,8 @@
     const games = dayGames();
     if (gF.game !== 'all' && !games.some(g => g.gid === gF.game)) gF.game = 'all';
     const GL_SORT = { p: ['Shortest price', r => r.p], em: ['Expected minutes', r => r.em], sh90: ['Shots / 90', r => r.sh90], g90: ['Goals / 90', r => r.g90], imp: ['Team goals', r => r.imp], pk: ['Penalties', r => r.pk || null], ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...glLive(r))] } : {}) };
-    const rows = uiSorted(goalRows(), gF.sort, GL_SORT);
-    RonShare.set('setGoalsF', () => ({ title: 'Anytime goal', sub: `${dayLabel(G.from)}${G.to && G.to !== G.from ? ' – ' + dayLabel(G.to) : ''} · fair odds`, rows: rows.map(shareGoal) }));
+    const rows = uiSorted(goalRows().map(r => parSideRow(r, 'goals')), gF.sort, GL_SORT), noSide = parSideGet('goals') === 'under';
+    RonShare.set('setGoalsF', () => ({ title: noSide ? 'No goal' : 'Anytime goal', sub: `${dayLabel(G.from)}${G.to && G.to !== G.from ? ' – ' + dayLabel(G.to) : ''} · fair odds`, rows: rows.map(shareGoal) }));
     const changed = (gF.game !== 'all') + (gF.pos !== 'ALL') + (gF.sort !== 'p');
     const controls = uiFilters('setGoalsF', gF.open, [
       ['Game', [['all', 'All games'], ...games.map(g => [g.gid, `${gameLbl(g)} · ${gameTime(g.start)}`])].map(([v, l]) => uiChip('setGoalsF', 'game', v, l, gF.game)).join('')],
@@ -1301,7 +1307,7 @@
       ...(gF.view === 'table' ? [] : [['Sort', uiSort('setGoalsF', gF.sort, GL_SORT)]]),
     ], changed) + uiSearch('goals-search', 'setGoalsF', gF.q, 'Search a player, team or position…');
     const ad = activeDay();
-    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${gF.q ? '' : ` at ${Math.round(GOAL_MIN * 100)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · anytime goal if he plays, fair odds, no vig</div>` + uiView('setGoalsF', gF.view, RonLive.evToggle('renderGoals()'));
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${gF.q ? '' : ` at ${Math.round(GOAL_MIN * 100)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · ${noSide ? 'no goal' : 'anytime goal'} if he plays, fair odds, no vig</div>` + uiView('setGoalsF', gF.view, RonLive.evToggle('renderGoals()') + parSideToggleHtml('goals', true, 'renderGoals()'));
     if (!rows.length) { el.innerHTML = dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
     const open = (r) => `openGoalCard('${r.pid}','${r.gid}')`;
     const started = (r) => new Date(r.start) <= new Date();
@@ -1315,7 +1321,7 @@
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
         <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num" title="Goals the line expects from his team">Team</th><th class="num" title="Expected minutes">Min</th><th class="num">SH/90</th><th class="num">G/90</th><th class="num" title="His share of his team's penalties">Pens</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `
-          <tr onclick="${open(r)}"${started(r) ? ' class="dim"' : ''}>
+          <tr onclick="${open(r)}"${started(r) ? ' class="dim"' : parAttr(glLeg(r))}>
             <td class="num dim">${r.rank}</td>
             <td><b>${esc(r.name)}</b> <span class="dim">${esc(r.pos || '')}</span> ${xiTag(r)}</td>
             ${uiFair(r.p)}${RonLive.on ? RonLive.cells(...glLive(r)) : ''}
@@ -1328,7 +1334,7 @@
           </tr>`).join('')}</tbody></table></div>`;
     } else {
       body = `<div class="pb-list">${rows.map(r => `
-        <div class="pb-card${started(r) ? ' t3-started' : ''}" onclick="${open(r)}">
+        <div class="pb-card${started(r) ? ' t3-started' : ''}" onclick="${open(r)}"${started(r) ? '' : parAttr(glLeg(r))}>
           <div class="pb-rank">${r.rank}</div>${faceHtml(r.pid, r.name, r.hs)}
           <div class="pb-info">
             <div class="pb-nm">${esc(r.name)}${posBadge(r.pos)}${xiTag(r)}</div>
@@ -1337,7 +1343,7 @@
           <div class="pb-facts">${facts(r)}</div>
           ${RonLive.on ? RonLive.head(...glLive(r)) : `<div class="pb-price">
             <span class="pb-odds${r.p < 0.5 ? ' dog' : ''}">${Odds.am(r.p)}</span>
-            <span class="pb-pct">to score · ${Odds.pct(r.p)}</span>
+            <span class="pb-pct">${noSide ? 'no goal' : 'to score'} · ${Odds.pct(r.p)}</span>
           </div>${RonLive.card(...glLive(r))}`}
         </div>`).join('')}</div>`;
     }
@@ -1421,6 +1427,7 @@
         <div class="pm-hero-price"><div class="pm-hero-od${r.p < 0.5 ? ' dog' : ''}">${Odds.am(r.p)}</div><div class="pm-hero-lbl">to score if he plays · ${Odds.pct(r.p)}</div></div>
       </div>
       <div class="pm-body">
+        <div class="lc-add" style="text-align:center;margin:0.2rem 0 0.7rem">${gcAddBtn(r)}</div>
         ${r.fx ? `<div class="pm-sec">What moves the price</div>${goalTornado(r)}` : ''}
         <div class="pm-sec">The numbers</div>
         <div class="pm-stats">
@@ -1438,6 +1445,15 @@
           ${r.xi ? ` Lineups are out: he's ${r.xi === 'XI' ? 'in the starting XI' : 'on the bench'}, and the price knows it.` : ''}</p>
       </div>`;
     RonModal.navState('gc-back', gcAt, gcDeck.length);
+  }
+  const gcAddBtn = (r) => new Date(r.start) <= new Date() ? '' : parAddPair(socLeg(r, 'g1', r.p), (side) => `socAdd('g1','${side}')`, { binary: true, lab: 'Anytime goal' });
+  /** The open card's leg into the slip, either side. */
+  function socAdd(m, side) {
+    const r = m === 'g1' ? gcDeck[gcAt] : scRow(); if (!r) return;
+    const leg = m === 'g1' ? parSideLeg(socLeg(r, 'g1', r.p), side, true) : parSideLeg(socLeg(r, m, pOver(r[m].pmf, sc.line), sc.line), side, false);
+    if (!PARLAY.on) parMode(true);
+    parToggleLeg(parLeg(leg));
+    document.querySelectorAll('.lc-add').forEach(el => { el.innerHTML = m === 'g1' ? gcAddBtn(r) : scAddBtn(r); });
   }
   function goalCardStep(d) { const r = gcDeck[gcAt + d]; if (r) openGoalCard(r.pid, r.gid); }
 
@@ -1469,10 +1485,12 @@
   }
   // each row's market on the local odds board (odds-live.js): [row, board key, our chance of the over, side]
   const shLive = (r) => [{ name: r.name, team: r.team, start: r.start, pos: r.pos, pid: olPid(r) }, `${sF.kind}@${r.L}`, pOver(r.S.pmf, r.L), sF.side === 'under' ? 'no' : 'yes'];
+  const shLeg = (r) => parSideTag(socLeg(r, sF.kind, r.pAt, r.L), sF.side, false);
   const roleTxt = (S) => S.ps >= 0.97 ? 'starting' : S.ps <= 0.01 && S.pb > 0 ? 'on the bench' : `${Math.round(S.ps * 100)}% to start`;
   function renderShots() {
     const el = dataGate('shots-content'); if (!el) return;
     const G = D.goals, k = sF.kind, C = SK[k];
+    sF.side = parSideGet('shots');                                    // the Over / Under toggle every parlay board has (parlay.js)
     if (!G?.rows?.some(r => r[k])) { el.innerHTML = '<div class="empty">No games to price yet. The board fills in once the next games are on the schedule.</div>'; return; }
     const games = dayGames();
     if (sF.game !== 'all' && !games.some(g => g.gid === sF.game)) sF.game = 'all';
@@ -1490,17 +1508,16 @@
     rows = uiSorted(rows, sF.sort, SH_SORT);
     RonShare.set('setShotsF', () => ({ title: C.lab, sub: `Next game · ${sF.side} · fair odds`, rows: rows.map(r => ({ ...shareGoal(r), p: r.pAt, tag: `${sF.side === 'under' ? 'u' : 'o'}${r.L}`,
       line: `${r.team} ${r.home ? 'vs' : '@'} ${r.opp} · ${r.S.mu.toFixed(1)} proj` })) }));
-    const changed = (sF.line !== 'auto') + (sF.side !== 'over') + (sF.game !== 'all') + (sF.pos !== 'ALL') + (sF.sort !== 'mu');
+    const changed = (sF.line !== 'auto') + (sF.game !== 'all') + (sF.pos !== 'ALL') + (sF.sort !== 'mu');
     const tabs = uiTabs('setShotsF', k, [['sh', 'Shots'], ['sot', 'On target']]);
     const controls = uiFilters('setShotsF', sF.open, [
       ['Line', ['auto', ...C.lines].map(v => uiChip('setShotsF', 'line', v, v === 'auto' ? 'Best line' : 'o' + v, sF.line)).join('')],
-      ['Side', [['over', 'Over'], ['under', 'Under']].map(([v, l]) => uiChip('setShotsF', 'side', v, l, sF.side)).join('')],
       ['Game', [['all', 'All games'], ...games.map(g => [g.gid, `${gameLbl(g)} · ${gameTime(g.start)}`])].map(([v, l]) => uiChip('setShotsF', 'game', v, l, sF.game)).join('')],
       ['Position', [['ALL', 'All'], ['FWD', 'Forwards'], ['MID', 'Midfield'], ['DEF', 'Defenders']].map(([v, l]) => uiChip('setShotsF', 'pos', v, l, sF.pos)).join('')],
       ...(sF.view === 'table' ? [] : [['Sort', uiSort('setShotsF', sF.sort, SH_SORT)]]),
     ], changed) + uiSearch('shots-search', 'setShotsF', sF.q, 'Search a player, team or position…');
     const ad = activeDay();
-    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players · ${C.unit}, ${sF.line === 'auto' ? 'his line closest to even' : 'o' + sF.line} · ${sF.side} · if he plays, fair odds, no vig</div>` + uiView('setShotsF', sF.view, RonLive.evToggle('renderShots()'));
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players · ${C.unit}, ${sF.line === 'auto' ? 'his line closest to even' : 'o' + sF.line} · ${sF.side} · if he plays, fair odds, no vig</div>` + uiView('setShotsF', sF.view, RonLive.evToggle('renderShots()') + parSideToggleHtml('shots', false, 'renderShots()'));
     if (!rows.length) { el.innerHTML = tabs + dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
     const open = (r) => `openShotCard('${k}','${r.pid}','${r.gid}')`;
     const started = (r) => new Date(r.start) <= new Date();
@@ -1511,7 +1528,7 @@
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
         <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num">Proj</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num" title="Shots a game the opponent allows (its last 20)">Opp allows</th><th class="num" title="His chance to start">Start</th><th class="num">${k === 'sh' ? 'SH' : 'SOT'}/90</th><th>Game</th></tr></thead>
         <tbody>${rows.map(r => `
-          <tr onclick="${open(r)}"${started(r) ? ' class="dim"' : ''}>
+          <tr onclick="${open(r)}"${started(r) ? ' class="dim"' : parAttr(shLeg(r))}>
             <td class="num dim">${r.rank}</td>
             <td><b>${esc(r.name)}</b> <span class="dim">${esc(r.pos || '')}</span> ${xiTag(r)}</td>
             <td class="num"><b>${r.S.mu.toFixed(2)}</b></td>
@@ -1523,7 +1540,7 @@
           </tr>`).join('')}</tbody></table></div>`;
     } else {
       body = `<div class="pb-list">${rows.map(r => `
-        <div class="pb-card${started(r) ? ' t3-started' : ''}" onclick="${open(r)}">
+        <div class="pb-card${started(r) ? ' t3-started' : ''}" onclick="${open(r)}"${started(r) ? '' : parAttr(shLeg(r))}>
           <div class="pb-rank">${r.rank}</div>${faceHtml(r.pid, r.name, r.hs)}
           <div class="pb-info">
             <div class="pb-nm">${esc(r.name)}${posBadge(r.pos)}${xiTag(r)}</div>
@@ -1561,6 +1578,7 @@
   }
   function scSetLine(x) { sc.line = x; scRender(); }
   function scSetKind(k) { sc.kind = k; const r = scRow(); if (!r) return; sc.line = evenLine(r[k].pmf, SK[k].lines); scRender(); }
+  const scAddBtn = (r) => new Date(r.start) <= new Date() ? '' : parAddPair(socLeg(r, sc.kind, pOver(r[sc.kind].pmf, sc.line), sc.line), (side) => `socAdd('${sc.kind}','${side}')`, { line: sc.line });
   function scRender() {
     const r = scRow(); if (!r) return;
     const k = sc.kind, C = SK[k], S = r[k], pmf = S.pmf, top = pmf.length - 1, deck = sc.deck, at = deck.findIndex(x => x.pid === r.pid && x.gid === r.gid);
@@ -1597,6 +1615,7 @@
               <div class="ydc-wrap">${RonLadder.chart(pmf, sc.line, { unit: C.unit, plus: true, mark: od.mark })}</div>
               <div class="ydm-probs">${side.probs}</div>
             </div>
+            <div class="lc-add" style="text-align:center;margin:0.2rem 0 0.7rem">${scAddBtn(r)}</div>
             <div class="ydl-mob-wrap"><div class="ydl ydl-mob" id="lc-ladder-m">${side.ladder}</div></div>
           </section>
           ${od.panel || ''}
@@ -1625,14 +1644,12 @@
     }
     return out;
   }
-  /** A cell's market on the odds board, in a parlay leg's shape (odds-live.js legOf); soccer has no parlay slip, so it only shows. */
-  const socLook = (r, m, p, L) => ({ sp: 'soccer', m, k: `soccer:${m}|${r.pid}${L != null ? `|${L}` : ''}`, n: r.name, t: r.team, st: r.start, p, L, pid: olPid(r) });
-  const OL_NOTE = () => RonLive.on ? ' <b>At the books:</b> these are sold as Overs only, with large margins, so most prices are well short of fair; the market\'s fair is an estimate from how each book\'s past prices landed.' : '';
+  const OL_NOTE = () => RonLive.on ? ' <b>At the books:</b> these are sold as Overs only, with large margins, so most prices are well short of fair; the market\'s fair is an estimate from how each book\'s past prices landed. Some books void the bet if he comes off the bench (ProphetX, Novig and Polymarket always; DraftKings, Caesars and Bovada on shots): their EV is worked out on his chance if he starts.' : '';
   /** Before kickoff: his projection, his line closest to even and its price, off the stored distribution. */
   function shotCell(r, k) {
     const S = r[k]; if (!S) return null;
     const L = evenLine(S.pmf, SK[k].lines);
-    return { proj: S.mu, dp: 1, line: L, p: pOver(S.pmf, L), look: socLook(r, k, pOver(S.pmf, L), L), open: `openShotCard('${k}','${r.pid}','${r.gid}')` };
+    return { proj: S.mu, dp: 1, line: L, p: pOver(S.pmf, L), leg: socLeg(r, k, pOver(S.pmf, L), L), open: `openShotCard('${k}','${r.pid}','${r.gid}')` };
   }
 
   // Our last pre-kickoff price for every priced player (soccer/goals-history.json): Recap and Schedule grade off it.

@@ -287,6 +287,9 @@ async function build(L) {
           // chance of sitting comes out (it put a fringe player at +4595 against a book's +307)
           const P0 = goalPrice(f, { imp, home }, GM, xi), play = P0.ps + P0.pb;
           if (!(play > 0.01)) continue;
+          // some books void the bet unless he STARTS (DraftKings and Caesars on shots, ProphetX and Polymarket on everything,
+          // 12/28), so before the lineups each row also carries its prices if he starts: pSt, and st per line (sh / sot)
+          const split = xi == null && P0.ps / play < 0.995;
           const P = { ...P0, p: P0.p / play }, FX = goalFactors(f, { imp, home }, GM, P);
           // shots and on target: the distribution (its last bucket the tail) and the role it assumes
           const shot = {};
@@ -295,11 +298,12 @@ async function build(L) {
             const cond = S.pmf.map((v, i) => Math.max(0, i === 0 ? v - (1 - play) : v) / play);    // if he plays
             const top = PMF_TOP[kind], pmf = cond.slice(0, top); pmf.push(Math.max(0, 1 - pmf.reduce((x, y) => x + y, 0)));
             shot[kind] = { pmf: pmf.map(v => +v.toFixed(4)), ps: +S.ps.toFixed(3), pb: +S.pb.toFixed(3),
-              mu: +(S.mu / play).toFixed(3), muSt: +S.muStart.toFixed(2), muSub: +S.muSub.toFixed(2), r90: +(kind === 'sh' ? S.sh90 : S.sot90).toFixed(2) };
+              mu: +(S.mu / play).toFixed(3), muSt: +S.muStart.toFixed(2), muSub: +S.muSub.toFixed(2), r90: +(kind === 'sh' ? S.sh90 : S.sot90).toFixed(2),
+              ...(split ? { st: SM[kind].lines.map(L => +Math.max(0, 1 - S.pmfSt.slice(0, Math.floor(L) + 1).reduce((x, y) => x + y, 0)).toFixed(4)) } : {}) };
           }
           if (shot.sh) Object.assign(shot, { stMin: f.stMin, subMin: f.subMin, osha: tf.osha == null ? null : +tf.osha.toFixed(1) });
           rows.push({ gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: ab, opp, home, pos: squad[a.id]?.pos || f.pos, hs: squad[a.id]?.hs || 0,
-            p: +P.p.toFixed(4), pAll: +P0.p.toFixed(4), play: +play.toFixed(3), ps: +P.ps.toFixed(3), pb: +P.pb.toFixed(3), mu: +(P.mu / play).toFixed(3), muPk: +P.muPk.toFixed(3), em: +P.x.em.toFixed(1), st5: f.st5, imp, noLine: imp == null ? 1 : 0, xi,
+            p: +P.p.toFixed(4), ...(split ? { pSt: +P0.pSt.toFixed(4) } : {}), pAll: +P0.p.toFixed(4), play: +play.toFixed(3), ps: +P.ps.toFixed(3), pb: +P.pb.toFixed(3), mu: +(P.mu / play).toFixed(3), muPk: +P.muPk.toFixed(3), em: +P.x.em.toFixed(1), st5: f.st5, imp, noLine: imp == null ? 1 : 0, xi,
             g90: +P.x.g90.toFixed(3), sh90: +P.x.sh90.toFixed(2), sot90: +P.x.sot90.toFixed(2), pk: +(f.pkShare || 0).toFixed(2), pkN: f.pkN,
             apps: f.apps, np: f.np, shots: f.sh, sots: f.sot, min: f.min, fx: FX, ...shot });
         }

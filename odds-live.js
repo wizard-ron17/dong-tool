@@ -139,6 +139,10 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   const evTip = (v) => v.mev == null ? 'EV against our fair. No market fair here (no book posts both sides).'
     : `EV at the best price. Ron ${pc(v.ev)} · blend ${pc(v.evb)} · market ${pc(v.mev)}.${v.agree ? ' Ron and the market both say +EV.' : ''}`;
 
+  // Soccer (12/28): some books void the bet unless he STARTS (the board's books carry vs, the markets it's so for). Such a price is worth
+  // its payout x P(if he starts) over P(if he plays), m.sk = [yes, no], against our if-he-plays price; costM is cost() with that in.
+  const voidsSub = (b, mkt, sp) => (sp || sport) === 'soccer' && !!info(b)?.vs?.split(' ').includes(String(mkt).split('@')[0]);
+  const costM = (b, o, sp, m, mkt, yes) => cost(b, o, sp || sport) / (m?.sk && voidsSub(b, mkt, sp) ? m.sk[yes ? 0 : 1] : 1);
   const info = (b) => B?.books?.[b] || Object.values(S).map(x => x.B.books?.[b]).find(Boolean) || null;
   // an opt-in book (the board's opt flag, 11/16: Hard Rock, which Ron bets only in VA) is hidden until he turns it on in
   // Ron's Plays' Books chooser (its saved filter, rpF.books, is the one switch for every page)
@@ -163,7 +167,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     if (a) for (let i = 0; i < a.length; i += 3) {
       const b = X.b[a[i]], o = a[i + (yes ? 1 : 2)];
       if (!o || !mine.has(b) || b === at?.b || (at && !info(b)?.opt)) continue;
-      const c = cost(b, o, sp || sport);
+      const c = costM(b, o, sp, m, mkt, yes);
       if (!best || c < best.e) best = { o, e: c, b, x: null };
     }
     return best;
@@ -519,7 +523,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     const pctx = (q) => (q * 100).toFixed(q < 0.1 ? 1 : 0) + '%';
     const all = rowsOf?.a === a ? rowsOf.all : null;
     const sp = a[7] || sport, posted = (all || []).filter(r => r[col] != null), offN = mine ? posted.filter(r => bookOff(r[0])).length : 0;
-    const rows = posted.filter(r => !bookOff(r[0]) || (mine && showOff)).sort((p, q) => cost(p[0], p[col], sp) - cost(q[0], q[col], sp));
+    const rows = posted.filter(r => !bookOff(r[0]) || (mine && showOff)).sort((p, q) => costM(p[0], p[col], sp, m, a[3], yes) - costM(q[0], q[col], sp, m, a[3], yes));
     const fairOf = (r) => r[3] == null ? null : yes ? r[3] : 1 - r[3];
     const how = {
       two: `Each book that posts <b>both</b> ${Y} and ${N} is devigged on its own (${m.dv === 'add' ? 'additive: the same points off both sides, which matched results on anytime TDs where power ran longshots too long' : 'the power method, which held up best on 36,000 closing lines'}), and the market fair is the <b>median of those ${m.nf}</b>. A book posting one side only can't say where its margin is, so it doesn't count toward it.`,
@@ -546,10 +550,10 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
         <td class="num"><b>${Odds.am(q)}</b></td><td class="num ol-dim ol-wide">${Odds.am(1 - q)}</td><td class="num ol-dim ol-wide">no vig</td>
         <td class="num">${Odds.inline(q)}</td><td class="num">${evCell(evAt(q))}</td><td class="ol-wide"></td><td></td></tr>`).join('');
     const body = rows.map(r => {
-      const o = r[col], f = fairOf(r), e = ours / cost(r[0], o, sp) - 1, hold = r[1] != null && r[2] != null ? imp(r[1]) + imp(r[2]) - 1 : null;
+      const o = r[col], f = fairOf(r), e = ours / costM(r[0], o, sp, m, a[3], yes) - 1, hold = r[1] != null && r[2] != null ? imp(r[1]) + imp(r[2]) - 1 : null;
       const max = r[col + 3], url = betLink(r[0], r[col + 5]);
       return `<tr class="${r[0] === bestB ? 'ol-top' : ''}${bookOff(r[0]) ? ' ol-offb' : ''}">
-        <td><span class="ol-bkc">${logo(r[0])}<span class="ol-bkn">${esc(book(r[0]))}</span>${info(r[0])?.s ? '<small class="ol-sharp" title="A sharp book or exchange">sharp</small>' : ''}${feeTag(r[0])}</span></td>
+        <td><span class="ol-bkc">${logo(r[0])}<span class="ol-bkn">${esc(book(r[0]))}</span>${info(r[0])?.s ? '<small class="ol-sharp" title="A sharp book or exchange">sharp</small>' : ''}${feeTag(r[0])}${voidsSub(r[0], a[3], sp) ? '<small class="ol-vs" title="This book voids the bet if he comes off the bench: only a start counts">must start</small>' : ''}</span></td>
         <td class="num"><b>${hbpx(r[0], o)}</b></td>
         <td class="num ol-dim ol-wide">${r[yes ? 2 : 1] != null ? hbpx(r[0], r[yes ? 2 : 1]) : '—'}</td>
         <td class="num ol-dim ol-wide">${hold != null ? (hold * 100).toFixed(1) + '%' : '—'}</td>
@@ -686,6 +690,12 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // 11/16 (Ron: Poly US legs at +3233 / +4900 he couldn't put a cent on priced the slip at +145823): an exchange leg with under
   // $3 behind it isn't a price, so that book doesn't post the leg here. Same floor and venues as the board's Best (odds-core THIN)
   const SIZED = new Set(['novig', 'kalshi', 'prophetx', '4cx', 'betopenly', 'cdna', 'polymarket_us']), LIQ_MIN = 3;
+  // soccer: at a book that voids a sub, a leg is worth its chance if he STARTS (m.sk). k = that over if-he-plays, across the slip's legs
+  function legStart(b, legs) {
+    let k = 1; const vs = [];
+    for (const l of legs) { const x = legOf(l); if (!x || !voidsSub(b, x.mkt, x.sp)) continue; vs.push(l.n); const s = view(x.row, x.mkt, x.p, x.side, x.sp, l.mf)?.m?.sk; if (s) k *= s[x.side === 'no' ? 1 : 0]; }
+    return vs.length ? { k, vs: [...new Set(vs)] } : {};
+  }
   function slipBooks(legs) {
     const by = new Map(), nv = [];
     for (const l of legs) {
@@ -699,7 +709,8 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     // straight here pays exactly what the market modal says (11/11: the slip had Kalshi best where the modal, after fees,
     // had Novig)
     const net = (b, d) => { const f = feeOf(b); if (!f) return d; const P = 1 / d; return 1 / (P + f * P * (1 - P)); };
-    const list = [...by].map(([b, at]) => ({ b, at, n: Object.keys(at).length, d: legs.length === 1 ? 1 / cost(b, Object.values(at)[0], legs[0].sp) : net(b, Object.values(at).reduce((a, o) => a * dec(o), 1)) }));
+    const list = [...by].map(([b, at]) => ({ b, at, n: Object.keys(at).length, d: legs.length === 1 ? 1 / cost(b, Object.values(at)[0], legs[0].sp) : net(b, Object.values(at).reduce((a, o) => a * dec(o), 1)),
+      ...legStart(b, legs.filter(l => at[l.k] != null)) }));
     // a book missing a leg or two: its own legs multiplied, the missing ones at the market's fair with this book's vig
     // put back (its two-sided legs' median hold, else 5%), so a thin leg doesn't hide the book. An estimate, never Auto's pick
     const imp = (o) => o > 0 ? 100 / (o + 100) : -o / (-o + 100);
@@ -772,7 +783,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     const full = list.filter(x => x.n === priced.length), c = chosen(list, priced.length);
     const boost = window.PARLAY?.boost || 0, fb = slipFairs(priced, p)?.blend;
     // the book picker: every book that posts the legs, its parlay price and EV Blend, the longest first
-    const evAt = (x) => fb > 0 ? fb * (1 + (x.d - 1) * (1 + boost)) - 1 : null;
+    const evAt = (x) => fb > 0 ? fb * (x.k || 1) * (1 + (x.d - 1) * (1 + boost)) - 1 : null;
     const bkRow = (x) => { const miss = priced.length - x.n, e = miss ? (x.est ? evAt({ d: x.est }) : null) : evAt(x), off = cantTake(x.b);
       const flag = off ? ` <span class="ol-bkp-flag" title="${esc(`${book(x.b)} doesn't take parlays. Its legs multiplied stay here as a baseline of what this should pay`)}">no parlays</span>` : '';
       return `<button class="ol-bkp-row${slipBook === x.b && !off ? ' on' : ''}${off ? ' off' : ''}"${off ? ' disabled' : ` onclick="RonLive.pickSlipBook('${esc(x.b)}')"`}>${logo(x.b)}<span class="ol-bkp-n">${esc(book(x.b))}${flag}${off ? '' : x.b === 'novig' && !miss ? ' ' + nvTag(x) : QUOTED.has(x.b) ? ' <span class="ol-dim" title="Quotes its own parlay price: check the odds there">· check</span>' : ''}</span>`
@@ -786,7 +797,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       cur = `<span class="ol-bkp-cur">${c ? `${logo(c.b)}${esc(book(c.b))}: misses ${priced.length - c.n}` : full.length ? 'Pick a book' : mine ? 'None of your books posts every leg' : 'No one book posts every leg'}</span>`;
     } else {
       const d = 1 + (c.d - 1) * (1 + boost), f = slipFairs(priced, p);
-      const ev = (q) => q > 0 ? q * d - 1 : null, eB = ev(f?.blend) ?? ev(p);
+      const ev = (q) => q > 0 ? q * (c.k || 1) * d - 1 : null, eB = ev(f?.blend) ?? ev(p);
       const tag = c.b === 'novig' && (c.q || c.qe || c.wait) ? nvTag(c) : QUOTED.has(c.b) ? `<span class="ol-dim" title="${esc(book(c.b))} quotes its own parlay price: the real odds will differ from the legs multiplied. Check them there.">check</span>` : '';
       cur = `<span class="ol-bkp-cur">${logo(c.b)}${esc(book(c.b))}${slipBook === 'auto' ? '<span class="ol-dim">auto</span>' : ''}</span><b class="ol-sb-od"${c.sgpE ? ` title="${esc(`The legs multiply to ${decAm(c.mult)}; as a same-game parlay ${book(c.b)} prices the correlation in, about ${decAm(c.d)}`)}"` : ''}>${c.sgpE ? '≈ ' : ''}${decAm(c.d)}</b>${tag}`
         + (eB == null ? '' : `<span class="ol-e big ${eB > 0 ? 'pos' : 'neg'}" title="EV against the ${f?.blend > 0 ? 'blend' : 'our fair'}">${pctS(eB)}<small> EV</small></span>`);
@@ -800,7 +811,8 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
           : sgp && !c.q ? `<p class="par-note">That's its legs <b>multiplied</b>. A same-game parlay at ${esc(book(c.b))} may price it differently: type its real SGP price below.</p>` : '');
     }
     const picker = `<div class="ol-bkp${bookOpen ? ' open' : ''}"><button class="ol-bkp-btn" onclick="RonLive.toggleBooks()" aria-expanded="${bookOpen}" title="Change book">${cur}<span class="ol-bkp-more">${more}<span class="ol-bkp-chev">▾</span></span></button>${bookOpen ? list2 : ''}</div>`;
-    return `${head}${picker}${out}`
+    const vs = whole && c.vs ? `<p class="par-note">${esc(book(c.b))} voids ${esc(c.vs.join(' and '))} unless he starts, so that leg would drop out. The EV here counts it as if he does.</p>` : '';
+    return `${head}${picker}${out}${vs}`
       + (priced.length < legs.length ? `<p class="par-note">${legs.length - priced.length} leg${legs.length - priced.length === 1 ? '' : 's'} no odds board carries, left out.</p>` : '');
   }
   // Formats read off the feed's own links (11/02). theScore's indexed market_selection_id[] and Fanatics' legs list are
@@ -1053,6 +1065,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
       .ol-tbl td small { color: var(--muted); font-size: 0.66rem; }
       .ol-tbl tr.ol-top td { background: color-mix(in srgb, var(--good) 10%, transparent); }
       .ol-bkc { display: inline-flex; align-items: center; }
+      .ol-vs { margin-left: 5px; font-size: .62rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
       .ol-sharp { margin-left: 5px; font-size: .58rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 3px; line-height: 1.35; }
       .ol-bkn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       @media (max-width: 560px) {

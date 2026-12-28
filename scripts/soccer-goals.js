@@ -144,7 +144,7 @@ export function goalPrice(f, ctx, M, xi = null) {
   const S = goalRole(f, ctx, M, 1), B = goalRole(f, ctx, M, 0), c = M.cal[xi == null ? 'pre' : 'known'];
   const p = ps * (1 - Math.exp(-c.a * S.mu ** c.k)) + pb * (1 - Math.exp(-c.a * B.mu ** c.k));
   const em = ps * S.em + pb * B.em;      // the minutes the price expects (the board's MIN)
-  return { p, ps, pb, S, B, mu: ps * S.mu + pb * B.mu, muPk: ps * S.pk + pb * B.pk,
+  return { p, pSt: 1 - Math.exp(-c.a * S.mu ** c.k), ps, pb, S, B, mu: ps * S.mu + pb * B.mu, muPk: ps * S.pk + pb * B.pk,
     x: { em, g90: S.g90, sh90: S.sh90, sot90: S.sot90 } };
 }
 

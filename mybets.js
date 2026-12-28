@@ -50,9 +50,14 @@
   const BIN = { any: ['any', 0.5], first: ['first', 0.5], last: ['last', 0.5], g2: ['any', 1.5], g3: ['any', 2.5], td2: ['any', 1.5], pass2: ['pass2', 1.5], dd: ['dd', 0.5], td: ['td', 0.5] };
   const statOf = (m) => { const [f, L] = String(m).split('@'); return L != null ? [f, +L] : BIN[f] || null; };
   const canGrade = (b) => b.legs.length > 0 && b.legs.every((l) => l.sp && l.g && l.p && l.m && statOf(l.m));
-  function gradeLeg(l, d) {
+  // Soccer: some books void a man who comes off the bench (the odds board's soccer.mjs VOID_SUB holds the sources; keep the two the same)
+  const VOID_SUB = [[/prophet|novig|polymarket|pinnacle/i, /^(any|sh|sot)$/], [/draft ?kings|^dk$|caesars|^czr$|bovada/i, /^(sh|sot)$/]];
+  const subVoid = (book, f) => VOID_SUB.some(([b, m]) => b.test(book || '') && m.test(f));
+  function gradeLeg(l, d, book) {
     if (!d?.final || !d.r) return null;
     const [f, L] = statOf(l.m), r = d.r[l.p]; if (!r) return null;
+    if (l.sp === 'soccer' && r.sub && subVoid(book, f)) return { res: 'void', act: r[f] ?? null };
+    if (d.et && f !== 'any') return null;                                                // extra time: his shots in the 90 aren't split out
     const a = r[f]; if (a == null) return { res: 'void', act: null };                    // no box-score line: he didn't play
     return { act: a, res: a === L ? 'void' : (a > L) === (l.side === 'yes') ? 'win' : 'loss' };
   }
@@ -76,7 +81,7 @@
         if (kb != null && c.every((q) => q[1] != null)) x.cb = prob(c.reduce((a, q) => a * q[1], 1) * kb);
       }
     }
-    x.legs.forEach((l, i) => { const r = gradeLeg(l, D[i]); if (r) Object.assign(l, r); });
+    x.legs.forEach((l, i) => { const r = gradeLeg(l, D[i], x.book); if (r) Object.assign(l, r); });
     if (!x.hand && x.status === 'open') {
       const r = x.legs.map((l) => l.res);
       if (r.includes('loss')) x.status = 'loss';
@@ -243,7 +248,7 @@
         ${tile('Open', s.open, `${usd(s.risk)} at risk`)}</div>
       <div class="mb-tabs" role="tablist">${[['open', 'Open', open.length], ['done', 'Settled', done.length]].map(([k, l, n]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" onclick="RonBets.tab('${k}')">${l} <small>${n}</small></button>`).join('')}</div>
       <div class="mb-list">${list.slice(0, show).map(row).join('') || `<div class="mb-empty">${tab === 'open' ? 'Nothing open.' : 'Nothing settled yet.'}</div>`}</div>${list.length > show ? `<button class="mb-btn" onclick="RonBets.more()">Show ${Math.min(100, list.length - show)} more</button>` : ''}
-      <p class="mb-foot">Saved in this browser only, never sent to us. ${bk ? `Last backup ${new Date(bk).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${fresh ? `, ${fresh} bet${fresh === 1 ? '' : 's'} since` : ''}.` : 'Not backed up yet.'} Safari can clear a site you haven\'t opened in a week, so back up now and then. Bets grade about 15 minutes after a final. A player with no box-score line counts as void; if your book ruled it differently, tap the bet to change it.</p>`}`;
+      <p class="mb-foot">Saved in this browser only, never sent to us. ${bk ? `Last backup ${new Date(bk).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${fresh ? `, ${fresh} bet${fresh === 1 ? '' : 's'} since` : ''}.` : 'Not backed up yet.'} Safari can clear a site you haven\'t opened in a week, so back up now and then. Bets grade about 15 minutes after a final. A player with no box-score line counts as void, and so does a soccer substitute at a book that only counts starters; if your book ruled it differently, tap the bet to change it.</p>`}`;
   }
   function panel(el) { if (host !== el || !el.querySelector('.mb-bar')) { host = el; draw(); } grade(); }
   setInterval(() => { if (!document.hidden && host?.isConnected && host.offsetParent) grade(); }, 5 * 60e3);

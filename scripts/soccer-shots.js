@@ -79,5 +79,5 @@ export function shotLadder(f, tf, ctx, MM, kind, xi = null) {
   const P = a.map((v, i) => ps * v + pb * b[i]); P[0] += 1 - ps - pb;
   const p = {};
   for (const L of M.lines) p[L] = 1 - P.slice(0, Math.floor(L) + 1).reduce((x, y) => x + y, 0);
-  return { mu: ps * S.mu + pb * B.mu, p, pmf: P, ps, pb, muStart: S.mu, muSub: B.mu, sh90: S.sh90, sot90: S.sot90, stMin: S.em, subMin: B.em };
+  return { mu: ps * S.mu + pb * B.mu, p, pmf: P, pmfSt: a, ps, pb, muStart: S.mu, muSub: B.mu, sh90: S.sh90, sot90: S.sot90, stMin: S.em, subMin: B.em };
 }

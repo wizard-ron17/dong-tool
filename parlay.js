@@ -1,4 +1,4 @@
-// Ron's Tools parlay slip — one module for every app (/mlb /nfl /nhl /nba).
+// Ron's Tools parlay slip — one module for every app (/mlb /nfl /nhl /nba /soccer).
 //
 // Every priced row on the site tags itself with parAttr({...}), a small JSON
 // payload naming the bet. Parlay mode draws a checkbox on each one, and one
@@ -20,6 +20,7 @@
 //   NHL  anytime-goal groups and scorer + assist stacks (data.json parlay),
 //        else the copula over research/sgp_nhl.py's ρs
 //   NBA  the copula over research/sgp_nba.py's ρs (same player, teammates, opponents)
+//   Soccer  the copula over research/sgp_soccer.py's ρs, by line, before and after the lineups
 //
 // Data some rules need (the NFL/NHL multipliers in each sport's data.json) is
 // handed over by that sport's page with RonParlay.provide(sport, {...}) and
@@ -29,9 +30,9 @@
 // uses the globals below (PARLAY, parAttr, parLeg, parGame, parMode, ...).
 (function () {
   const APP = (location.pathname.split('/')[1] || '').toLowerCase();
-  const PAR_SPORT = ['mlb', 'nfl', 'nhl', 'nba'].includes(APP) ? APP : 'mlb';
+  const PAR_SPORT = ['mlb', 'nfl', 'nhl', 'nba', 'soccer'].includes(APP) ? APP : 'mlb';
   const PAR_KEY = 'dtParlay', CTX_KEY = 'dtParlayCtx', SIDE_KEY = 'dtParSides';
-  const PAR_SPORT_LBL = { mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA' };
+  const PAR_SPORT_LBL = { mlb: 'MLB', nfl: 'NFL', nhl: 'NHL', nba: 'NBA', soccer: 'Soccer' };
   const PAR_BOOSTS = [0, 0.25, 0.5, 1];
   const PARLAY = { on: false, open: false, legs: [], boost: 0, book: '' };
   let PAR_SIDES = {};
@@ -584,8 +585,53 @@
     return { p: naive, corr: null, ...(ban.length ? { notes: ban } : {}) };
   }
 
+  // ── Soccer ────────────────────────────────────────────────────────────────
+  // Same-game correlations, measured: research/sgp_soccer.py, 336,000 player-games in 11,253 games across the eight leagues, the
+  // shipped models' walk-forward if-he-plays prices as margins. [before the lineups, his role known]; 0 = measured independent.
+  // One player's markets are nested: a goal is a shot on target, a shot on target is a shot. So a goal with 1+ shot is just the
+  // goal, and only the pairs where neither settles the other carry a rho. Two men in one game barely move together: teammates'
+  // goals are independent, and one man's goal takes a little off a teammate's shots.
+  const SGP_SOC = { 'same|g|sh1.5': [0.529, 0.504], 'same|g|sh2.5': [0.451, 0.423], 'same|g|sh3.5': [0.395, 0.362], 'same|g|sh4.5': [0.363, 0.337], 'same|g|sot1.5': [0.66, 0.646], 'same|g|sot2.5': [0.594, 0.575], 'same|sot0.5|sh1.5': [0.692, 0.67], 'same|sot0.5|sh2.5': [0.632, 0.601], 'same|sot0.5|sh3.5': [0.601, 0.573], 'same|sot0.5|sh4.5': [0.572, 0.544], 'same|sot1.5|sh2.5': [0.743, 0.72], 'same|sot1.5|sh3.5': [0.687, 0.664], 'same|sot1.5|sh4.5': [0.655, 0.632], 'same|sot2.5|sh3.5': [0.76, 0.742], 'same|sot2.5|sh4.5': [0.719, 0.704], 'team|g|g': [0, 0], 'opp|g|g': [0, 0], 'team|g|sh': [-0.021, -0.02], 'opp|g|sh': [0.011, 0.013], 'team|g|sot': [0, 0], 'opp|g|sot': [0, 0], 'team|sh|sh': [0.031, 0.042], 'opp|sh|sh': [-0.024, -0.028], 'team|sh|sot': [0.01, 0.015], 'opp|sh|sot': [0, 0], 'team|sot|sot': [0.018, 0.013], 'opp|sot|sot': [0, -0.009] };
+  const SOC_WHY = { same: 'his shots are his goal chances', team: 'teammates share the ball', opp: 'one side has the ball' };
+  const socKind = (l) => l.m === 'g1' ? 'g' : l.m === 'sh' || l.m === 'sot' ? l.m : null;
+  /** For one player: does an Over on a make b's Over certain? A goal is 1+ on target and 1+ shot, 2+ on target is 2+ shots. */
+  function socIn(a, b) {
+    const ka = socKind(a), kb = socKind(b);
+    if (a.i !== b.i || ka === kb || !ka || !kb) return false;
+    if (ka === 'g') return b.L === 0.5;
+    return ka === 'sot' && kb === 'sh' && b.L <= a.L;
+  }
+  const socRho = (a, b) => {
+    if (a.sp !== 'soccer' || b.sp !== 'soccer' || !a.g || a.g !== b.g) return 0;
+    const ka = socKind(a), kb = socKind(b); if (!ka || !kb) return 0;
+    const sg = side(a) * side(b);
+    if (socIn(a, b) || socIn(b, a)) return 0.98 * sg;
+    if (a.i === b.i) {
+      if (ka === kb) return 0;
+      const nm = (l, k) => k === 'g' ? 'g' : k + Math.min(l.L, k === 'sh' ? 4.5 : 2.5), x = nm(a, ka), y = nm(b, kb);
+      const r = SGP_SOC[`same|${x}|${y}`] || SGP_SOC[`same|${y}|${x}`];
+      return r ? sg * r[a.xi && b.xi ? 1 : 0] : 0;
+    }
+    const [x, y] = ['g', 'sh', 'sot'].filter(k => k === ka || k === kb).concat(ka === kb ? [ka] : []);
+    const r = SGP_SOC[`${a.t === b.t ? 'team' : 'opp'}|${x}|${y}`]; return r ? sg * r[a.xi && b.xi ? 1 : 0] : 0;
+  };
+  function priceSoccer(legs, naive) {
+    if (legs.length < 2 || !window.SGP) return { p: naive, corr: null };
+    // his goal with his Under 0.5 shots: they can't both land
+    for (const a of legs) for (const b of legs) if (side(a) > 0 && side(b) < 0 && socIn(a, b))
+      return { p: 1e-6, corr: 'sgp', why: ['two legs can\'t both win'], notes: [`<b>${parEsc(a.n)}</b>: ${parEsc(a.s)} and ${parEsc(b.s)} can't both win. Take one out.`] };
+    // a leg another one settles adds nothing: 1+ shot beside his goal, or No goal beside Under 0.5 on target
+    const core = legs.filter(l => !legs.some(o => o !== l && (side(l) > 0 && side(o) > 0 ? socIn(o, l) : side(l) < 0 && side(o) < 0 && socIn(l, o))));
+    const res = SGP.price(core, socRho), same = (q) => core[q.a].i === core[q.b].i ? 'same' : core[q.a].t === core[q.b].t ? 'team' : 'opp';
+    const shared = legs.some((a, i) => legs.some((b, j) => j > i && a.g && a.g === b.g));
+    if (!res.pairs.length && core.length === legs.length) return shared ? { p: naive, corr: 'indep', notes: ['Same-game legs, but measured independent over 11,253 games: multiplying them is the fair same-game price.'] } : { p: naive, corr: null };
+    const why = [...new Set(res.pairs.map(q => (q.rho > 0 ? '▲ ' : '▼ ') + SOC_WHY[same(q)]))];
+    if (core.length < legs.length) why.push('one leg already settles another');
+    return { p: res.p, corr: 'sgp', why, notes: [sgpNote(why, res.p, naive)] };
+  }
+
   const sgpNote = (why, p, naive) => `Priced as a same-game parlay with measured correlations, not by multiplying: ${why.join('; ')}. Straight multiplication says <b>${am(naive)}</b>; this slip hits <b>${moreLess(p, naive)}</b> often than that.`;
-  const RULES = { mlb: priceMLB, nfl: priceNFL, nhl: priceNHL, nba: priceNBA };
+  const RULES = { mlb: priceMLB, nfl: priceNFL, nhl: priceNHL, nba: priceNBA, soccer: priceSoccer };
 
   /**
    * The slip's fair price. Each sport prices its own legs with its measured
