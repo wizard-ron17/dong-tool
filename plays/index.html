@@ -1799,7 +1799,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
         row('Your bets', seg('held', [['all', 'Show all'], ['nobet', 'Hide already bet'], ['new', 'Hide games I\'m in']], F.held), '', F.held !== 'all'),
         `<details class="rf-books${F.books ? ' chg' : ''}"${F.books ? ' open' : ''}><summary><span class="rf-l">Books</span><span><b>${F.books ? `${booksOn} of ${books.length}` : 'Every book'}</b> <span class="dim">${F.books ? '' : `· ${books.length}`}</span></span><span class="rf-more">Choose</span></summary>${(() => {
         const on = bookOn, nOn = books.filter(on).length;
-        const G = [['us', 'US books'], ['sharp', 'Sharps & exchanges'], ['off', 'Offshore']].map(([g, lab]) => {
+        const G = [['us', 'US books'], ['sharp', 'Sharps & exchanges'], ['off', 'Offshore & international']].map(([g, lab]) => {
           const bs = books.filter(b => bookGroup(b) === g); if (!bs.length) return '';
           return `<div class="rp-bg"><div class="rp-bg-h"><span>${lab} <small>${bs.filter(on).length}/${bs.length}</small></span><span><button onclick="setBooks('${g}',true)">All</button><button onclick="setBooks('${g}',false)">None</button></span></div>
             <div class="rp-bg-grid">${bs.map(b => `<button class="rp-bt${on(b) ? ' on' : ''}" onclick="toggleBook('${b}')" title="${on(b) ? 'Tap to leave this book out' : 'Tap to add this book'}">${bookLogo(b)}<span>${esc(bookName(b))}</span></button>`).join('')}</div></div>`;
@@ -1847,7 +1847,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
           </div>
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = kinds + lanes + controls + meta + body + `<div class="t3-note">A pick clears two bars: its price is more than 3% +EV against our fair <i>and</i> against the market's (the sharp books and exchanges, each devigged, the median right now; every book's when no sharp book prices it), and the two fairs sit close enough that the gap isn't news our model missed. Graded on the closes, picks that cleared both returned +19.9%; ones only our model liked lost. Ranked by EV against the blend, which leans on whichever side has graded sharper in that market. Tap a pick for every book${LOCAL ? ' and to track it' : ''}; in parlay mode a tap adds it to the slip.</div>`;
+    el.innerHTML = kinds + lanes + controls + meta + body + `<div class="t3-note">A pick clears two bars: its price is more than 3% +EV against our fair <i>and</i> against the market's (the sharp books and exchanges, each devigged, the median right now; every book's when no sharp book prices it), and the two fairs sit close enough that the gap isn't news our model missed. Graded on the closes, picks that cleared both returned +19.9%; ones only our model liked lost. Ranked by EV against the blend, which leans on whichever side has graded sharper in that market. Picks here can be at any book; the Record leaves out Pinnacle, Circa and Bovada. Tap a pick for every book${LOCAL ? ' and to track it' : ''}; in parlay mode a tap adds it to the slip.</div>`;
   }
 
   // ── Parlays: the picks on screen, combined at one book ──
@@ -2082,14 +2082,12 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     // stale exchange quotes (an hour+ unmoved) never count as the best price, so they sit after the fresh ones, dimmed
     // (11/12: Poly +456, 4h old, led the card over the pick's Novig +413)
     const fresh = (a) => [...a.filter(x => !x.old), ...a.filter(x => x.old)];
-    // 11/23 Ron: Pinnacle shows in the list like any book (by price, untagged); it stays out of the book pickers and never books a pick.
-    // 12/10 Ron ("start showing it, especially for goals"): Circa the same (feed src/adapters/circa.ts, reference only)
-    const PIN = new Set(['pinnacle', 'circa']), pin = (r.pxR || []).filter(x => PIN.has(x.b)), R = (r.pxR || []).filter(x => !PIN.has(x.b));
-    const main = [...r.px, ...pin].sort((a, b) => b.d - a.d), rows = cur.all ? [...fresh(main), ...R.map(x => ({ ...x, other: 1 }))] : fresh(main);
+    // 12/27 Ron: "no hidden books". Pinnacle, Circa and Bovada are books like any other here and in the pickers
+    const R = r.pxR || [], main = r.px, rows = cur.all ? [...fresh(main), ...R.map(x => ({ ...x, other: 1 }))] : fresh(main);
     const more = R.length ? `<tr class="rp-more"><td colspan="6"><button onclick="event.stopPropagation();pickAll()">${cur.all ? 'Only the shown books' : `Every book · ${R.length} more`}</button>${!cur.all && R[0].d > r.px[0].d ? ` <span class="dim">best of them ${bpx(R[0].b, R[0].o)} ${esc(bookName(R[0].b))}</span>` : ''}</td></tr>` : '';
     return rows.map(x => { const fee = Math.abs(x.d - (x.o > 0 ? 1 + x.o / 100 : 1 + 100 / -x.o)) > 1e-6;
-      return `<tr class="${x.b === sel ? 'rp-sel' : ''}${(mine && !mine.has(x.b) && !PIN.has(x.b)) || x.other ? ' rp-notmine' : ''}${x.old || (SIZED.has(x.b) && !liqOk(x)) || x.thin ? ' rp-stale' : ''}" onclick="pickBook('${x.b}')"${x.old ? ` title="${esc(oldTip(x))} Not counted as the best price."` : ''}>
-        <td><span class="rp-bk">${bookLogo(x.b)}<span>${esc(bookName(x.b))}</span></span>${(u => u ? `<a class="rp-go" href="${esc(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open this bet at ${esc(bookName(x.b))}">Bet ↗</a>` : '')(window.RonLive?.betLink?.(x.b, x.u))}${x.other ? '<small class="dim"> not shown</small>' : mine && !mine.has(x.b) && !PIN.has(x.b) ? '<small class="dim"> not yours</small>' : ''}</td>
+      return `<tr class="${x.b === sel ? 'rp-sel' : ''}${(mine && !mine.has(x.b)) || x.other ? ' rp-notmine' : ''}${x.old || (SIZED.has(x.b) && !liqOk(x)) || x.thin ? ' rp-stale' : ''}" onclick="pickBook('${x.b}')"${x.old ? ` title="${esc(oldTip(x))} Not counted as the best price."` : ''}>
+        <td><span class="rp-bk">${bookLogo(x.b)}<span>${esc(bookName(x.b))}</span></span>${(u => u ? `<a class="rp-go" href="${esc(u)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Open this bet at ${esc(bookName(x.b))}">Bet ↗</a>` : '')(window.RonLive?.betLink?.(x.b, x.u))}${x.other ? '<small class="dim"> not shown</small>' : mine && !mine.has(x.b) ? '<small class="dim"> not yours</small>' : ''}</td>
         <td class="num"><b>${hbpx(x.b, x.o)}</b>${fee ? `<small class="dim" title="After the exchange's fee">${decAm(x.d)}</small>` : ''}${r.on?.b?.[x.b] ? `<small class="dim" title="Clearing both fairs at ${esc(bookName(x.b))} since ${clk(r.on.b[x.b])}">edge ${durS(Date.now() - r.on.b[x.b])}</small>` : ''}${x.h ? `<small class="dim" title="${esc(bookName(x.b))}'s quote dropped out of the feed ${x.h} min ago: shown at its last price (it usually comes back unchanged)">held ${x.h}m</small>` : ''}${x.ag != null ? `<small class="${x.old ? 'rp-old' : 'dim'}" title="${esc(x.old ? oldTip(x) : `${bookName(x.b)}'s price last moved ${ageS(x.ag)} ago`)}">price ${ageS(x.ag)}${x.old ? ' old' : ''}</small>` : ''}</td>
         <td class="num rp-lead">${ev(r.blend, x.d)}</td><td class="num">${ev(r.p, x.d)}</td><td class="num">${ev(r.cons, x.d)}</td>
         <td class="num dim"${SIZED.has(x.b) && !liqOk(x) ? ` title="${esc(liqS(x.x))} up: outside your liquidity range, so it isn't the best price"` : ''}>${x.x ? liqS(x.x) : ''}</td></tr>`; }).join('') + more;
@@ -2771,8 +2769,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   const bookOn = (b) => F.books ? F.books.includes(b) : !D?.books?.[b]?.opt;
   const sameAsDefault = (s) => { const d = defaultBooks(); return s.size === d.length && d.every(b => s.has(b)); };
   // the Your books groups: sharps and exchanges (the board's sharp tag), the offshore books, the rest are US books
-  const OFFSHORE = new Set(['betonline', 'propbuilder', 'betus', 'mybookie', 'bovada', 'bodog', 'jazzsports', 'heritage', 'bet105']);
-  const bookGroup = (b) => D.books[b]?.s ? 'sharp' : OFFSHORE.has(b) ? 'off' : 'us';
+  const OFFSHORE = new Set(['pinnacle', 'betonline', 'propbuilder', 'betus', 'mybookie', 'bovada', 'bodog', 'jazzsports', 'heritage', 'bet105']);
+  const bookGroup = (b) => OFFSHORE.has(b) ? 'off' : D.books[b]?.s && b !== 'circa' ? 'sharp' : 'us';
   function setBooks(group, on) {
     const all = shownBooks(), s = new Set(F.books || defaultBooks());
     for (const b of all) if (bookGroup(b) === group) on ? s.add(b) : s.delete(b);

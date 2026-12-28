@@ -13,17 +13,17 @@
   const BOOKS = {
     draftkings: ['DraftKings', 'draftkings.com'], fanduel: ['FanDuel', 'fanduel.com'], betmgm: ['BetMGM', 'betmgm.com'], caesars: ['Caesars', 'caesars.com'],
     betrivers: ['BetRivers', 'betrivers.com'], fanatics: ['Fanatics', 'sportsbook.fanatics.com'], bet365: ['bet365', 'bet365.com'], thescore: ['theScore Bet', 'thescorebet.com'],
-    hard_rock: ['Hard Rock Bet', 'hardrock.bet', 'us', 1],
+    circa: ['Circa', 'circasports.com'], hard_rock: ['Hard Rock Bet', 'hardrock.bet', 'us', 1],
     novig: ['Novig', 'novig.us', 's'], prophetx: ['ProphetX', 'prophetx.co', 's'], kalshi: ['Kalshi', 'kalshi.com', 's'], polymarket_us: ['Polymarket US', 'polymarket.com', 's'],
     cdna: ['Crypto.com', 'crypto.com', 's'], '4cx': ['4Cx', '4cx.io', 's'], betopenly: ['BetOpenly', 'betopenly.com', 's'],
-    propbuilder: ['PropBuilder', null, 'f'],
+    pinnacle: ['Pinnacle', 'pinnacle.com', 'f'], bovada: ['Bovada', 'bovada.lv', 'f'], propbuilder: ['PropBuilder', null, 'f'],
   };
-  const GROUPS = [['us', 'Sportsbooks'], ['s', 'Exchanges & prediction markets'], ['f', 'Offshore']];
+  const GROUPS = [['us', 'Sportsbooks'], ['s', 'Exchanges & prediction markets'], ['f', 'Offshore & international']];
   const OFFSHORE = /^(betonline|propbuilder|betus|mybookie|bovada|bodog|jazzsports|heritage|bet105)$/;
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function books() {
     const out = Object.entries(BOOKS).map(([id, [n, d, g = 'us', opt]]) => ({ id, n, d, g, opt }));
-    for (const [id, b] of Object.entries(window.RonLive?.seenBooks?.() || {})) if (!BOOKS[id] && !b.h && !/^(pinnacle|circa)$/.test(id))
+    for (const [id, b] of Object.entries(window.RonLive?.seenBooks?.() || {})) if (!BOOKS[id] && !b.h)
       out.push({ id, n: b.n, d: b.d, g: b.s ? 's' : OFFSHORE.test(id) ? 'f' : 'us', opt: b.opt });
     return out;
   }

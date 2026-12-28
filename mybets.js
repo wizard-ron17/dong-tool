@@ -114,7 +114,7 @@
 
   // ── The bet form: one for every way in (a pick, the slip, by hand, an edit) ──
   let cur = null;
-  const BOOKS = ['DraftKings', 'FanDuel', 'BetMGM', 'Caesars', 'Fanatics', 'bet365', 'theScore Bet', 'BetRivers', 'Hard Rock Bet', 'Kalshi', 'Novig', 'ProphetX', 'Polymarket', 'Crypto.com', 'BetOnline', 'Bovada'];
+  const BOOKS = ['DraftKings', 'FanDuel', 'BetMGM', 'Caesars', 'Fanatics', 'bet365', 'theScore Bet', 'BetRivers', 'Hard Rock Bet', 'Kalshi', 'Novig', 'ProphetX', 'Polymarket', 'Crypto.com', 'BetOnline', 'Bovada', 'Pinnacle', 'Circa'];
   const localDT = (s) => { const d = new Date(s); return new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16); };
   function form(b, { isNew = true, hint = '' } = {}) {
     css(); cur = { b, isNew };
