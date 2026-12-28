@@ -5,7 +5,8 @@
 //   * passing: a QB's yards and attempts plus the Vegas total and spread. YPA,
 //     EPA, CPOE, air yards, sack rate and every defense stat added nothing.
 //   * receiving / rushing: recent ROLE — last-3 snap share, target share,
-//     carries, yards — on top of the averages. Defense added nothing.
+//     carries, yards — on top of the averages. Defense added nothing as a
+//     two-season average; this season's run defense does help backs (rush-room.js).
 // Priors are 2-season windowed and shrunk k=3 toward the position mean, the
 // same rule as the Receptions board. Pricing is not a normal or a Poisson:
 // yards are skewed (receiving mean 42, median 34), so P(over) is read off the

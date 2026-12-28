@@ -23,6 +23,7 @@
 import fs from 'node:fs';
 import { REL, fetchText, fetchOptional, parseCsv, num } from './nflverse.js';
 import { loadWind } from './wind.js';
+import { rushRoom } from './rush-room.js';
 import { skillYardsFeatures, qbYardsFeatures, startKeys, scoreMu as ydsMu, quantile as ydsQ, qbRushSums, qbRushScale,
          YARDS_MODEL, thinQuantiles, thinTier, thinOver, qMean, qMedian, THIN_MIN_SNAP, recLow } from './yards.js';
 import { kickerFeatures, muFgm, muPat, pOverFgm, pOverPat, pOverPts, contributions as kickParts,
@@ -602,6 +603,7 @@ export async function loadPbpLogs(seasons) {
   const recLog = new Map(), teamPassLog = new Map();
   const retAgg = new Map();     // `${pid}|${team}` -> return counts, both seasons
   const windLog = new Map();    // `${team}|${season}|${week}` -> wind mph as played
+  const runDef = new Map();     // defteam -> [{season, week, yds}] rushing yards allowed
   const defLog = new Map();     // defteam -> [{season, week, att, cmp}] faced
   const rushLog = new Map();    // pid -> [{season, week, car, yds, team}]
   const kickLog = new Map();    // kicker pid -> [{season, week, team, name, fga, fgm, fga50, fgm50, long, pata, patm}]
@@ -616,6 +618,7 @@ export async function loadPbpLogs(seasons) {
     const qb  = new Map();        // `${pid}|${week}` -> { att, ptd, cmp, team }
     const dfPass = new Map();     // `${defteam}|${week}` -> { att, cmp } faced
     const ru = new Map();         // `${pid}|${week}` -> { car, yds, team }
+    const runD = new Map();       // `${defteam}|${week}` -> rushing yards allowed
     const kw = new Map();         // `${kicker}|${week}` -> kicking line
     const td  = new Map();        // `${pid}|${week}` -> { n, team }
     const rc  = new Map();        // `${pid}|${week}` -> { rec, tgt, air, n, team }
@@ -731,8 +734,9 @@ export async function loadPbpLogs(seasons) {
       // rushing yards are kept.
       if (r[idx.rush_attempt] === '1' && r[idx.rusher_player_id]) {
         const k = `${r[idx.rusher_player_id]}|${r[idx.week]}`;
-        const e = ru.get(k) ?? { car: 0, yds: 0, team: r[idx.posteam] };
-        e.car += 1; e.yds += num(r[idx.rushing_yards]) || 0;
+        const e = ru.get(k) ?? { car: 0, yds: 0, cy: 0, team: r[idx.posteam] }, ry = num(r[idx.rushing_yards]) || 0;
+        e.car += 1; e.yds += ry; e.cy += Math.min(12, Math.max(-3, ry));   // cy: each run capped, for his yards a carry (rush-room.js)
+        if (r[idx.defteam]) runD.set(`${r[idx.defteam]}|${r[idx.week]}`, (runD.get(`${r[idx.defteam]}|${r[idx.week]}`) ?? 0) + ry);
         ru.set(k, e);
       }
       // Offensive touchdowns, for td_share. build_dataset.py credits a passing
@@ -795,7 +799,11 @@ export async function loadPbpLogs(seasons) {
     }
     for (const [k, v] of ru) {
       const [pid, wk] = k.split('|');
-      (rushLog.get(pid) ?? rushLog.set(pid, []).get(pid)).push({ season: y, week: +wk, car: v.car, yds: v.yds, team: v.team });
+      (rushLog.get(pid) ?? rushLog.set(pid, []).get(pid)).push({ season: y, week: +wk, car: v.car, yds: v.yds, cy: v.cy, team: v.team });
+    }
+    for (const [k, v] of runD) {
+      const [dt, wk] = k.split('|');
+      (runDef.get(dt) ?? runDef.set(dt, []).get(dt)).push({ season: y, week: +wk, yds: v });
     }
     for (const [k, v] of dfPass) {
       const [dt, wk] = k.split('|');
@@ -830,7 +838,7 @@ export async function loadPbpLogs(seasons) {
   for (const v of recLog.values()) v.sort(bySeasonWeek);
   for (const v of defLog.values()) v.sort(bySeasonWeek);
   for (const v of rushLog.values()) v.sort(bySeasonWeek);
-  return { rzLog, passLog, tdLog, recLog, teamPassLog, retAgg, windLog, defLog, rushLog, kickLog, tempLog, touchLog, glLog };
+  return { rzLog, passLog, tdLog, recLog, teamPassLog, retAgg, windLog, defLog, rushLog, kickLog, tempLog, touchLog, glLog, runDef };
 }
 
 /** Back-compat wrapper — dump-features.js only wants the red-zone half. */
@@ -1038,7 +1046,7 @@ export function absenceFeatures({ byWeek, snapLog, pid, team, position, season, 
  * @param schedule  the parsed upcoming-season schedule (needs week/total/spread)
  * @param target    {season, week} to score; defaults to the next unplayed week
  */
-export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1 }) {
+export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1, rushX = 1, rrX = 1 }) {
   const snapSeasons = [];
   for (let y = SNAP_FROM; y <= upcomingSeason; y++) snapSeasons.push(y);
   const rzSeasons = [];
@@ -1061,7 +1069,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
 
   const { xwalk, birth, shot, espn } = await loadPlayers();
   const snapLog = await loadSnapLog(snapSeasons, xwalk);
-  const { rzLog, passLog, tdLog, recLog, teamPassLog, retAgg, windLog, defLog, rushLog, kickLog, touchLog, glLog } = await loadPbpLogs(rzSeasons);
+  const { rzLog, passLog, tdLog, recLog, teamPassLog, retAgg, windLog, defLog, rushLog, kickLog, touchLog, glLog, runDef } = await loadPbpLogs(rzSeasons);
   const roster = await loadRoster(upcomingSeason, target ? week : undefined);
   // a past week (target) sees the chart as it stood the day before its first game
   const depthAsOf = target ? (() => { const d0 = games.map(g => g.gameday).filter(Boolean).sort()[0];
@@ -1189,6 +1197,8 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
       for (const [pid] of room) roomUp.set(pid, 1 + vac / T);  // (c + vac x c/T) / c
     }
   }
+  // His share of tonight's backs' carries, the run defense this season, last game's snaps, yards a carry this season.
+  const rRoom = rushX ? rushRoom({ season, week, roster, outIds, snapLog, rushLog, runDef }) : null;
   const roomMu = (board, pid) => Math.pow(roomUp.get(pid) ?? 1, (DEPTH_MODEL.room?.[board] ?? 0) * roomX);
   // ── Returners ───────────────────────────────────────────────────────────
   // Built from TWO seasons rather than one. The old build read a single
@@ -1547,15 +1557,19 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         add(yards.rr, 'rr', 'rr');
         continue;
       }
+      let rushAdd = 0;                              // what the rushing step moved, carried into rush + receiving
       const rs = roleS(pid);
       for (const k of ['snap_l3', 'share_l3', 'car_l3', 'ryds_l3', 'rush_l3', 'rr_l3']) f[k] *= rs;
       const base = row0(pid, info.name, info.team, info.position, ctx);
       const common = { snapL3: +f.snap_l3.toFixed(3), implied: r1(ctx.implied), fav: r1(ctx.fav), games: f._games,
                        roleX: +(role.get(pid)?.x ?? 1).toFixed(2), depth: role.get(pid)?.rank ?? null, q: questionable.has(pid) };
       if (info.position === 'RB' && f.car_prior >= 4) {
-        const mu = ydsMu('rush', f) * starterX('rush', pid, 'RB') * roleMu('rush', pid) * roomMu('rush', pid);
+        const mu0 = ydsMu('rush', f) * starterX('rush', pid, 'RB') * roleMu('rush', pid) * roomMu('rush', pid);
+        const rf = rRoom?.features(pid, info.team, ctx.opp), mu = rf ? mu0 * rRoom.scale(mu0, rf) : mu0;
+        rushAdd = mu - mu0;
         yards.rush.push({ ...base, m: 'rush', mu: r1(mu), med: r1(ydsQ('rush', mu)),
-          f: { ...common, avg: r1(f.rush_prior), car: r1(f.car_prior), l3: r1(f.rush_l3), carL3: r1(f.car_l3), ypc: +f.ypc.toFixed(2) } });
+          f: { ...common, avg: r1(f.rush_prior), car: r1(f.car_prior), l3: r1(f.rush_l3), carL3: r1(f.car_l3), ypc: +f.ypc.toFixed(2),
+               ...(rf ? { roomSh: +rf.share.toFixed(3), defRush: rf.defYds == null ? null : r1(rf.defYds) } : {}) } });
       }
       const recF = { ...common, avg: r1(f.ryds_prior), tgt: r1(f.tgt_prior), l3: r1(f.ryds_l3), shareL3: +f.share_l3.toFixed(3), ypt: +f.ypt.toFixed(2) };
       if (f.tgt_prior >= 2) {
@@ -1568,7 +1582,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         if (lo && qMedian(lo.tq) >= 3) yards.rec.push({ ...base, m: 'rec', mu: r1(lo.mu), med: r1(qMedian(lo.tq)), tq: lo.tq, f: { ...recF, recent: true, tgtL3: r1(f.tgt_l3) } });
       }
       if (f.tgt_prior + f.car_prior >= 5) {
-        const mu = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid) * (info.position === 'RB' ? roomMu('rr', pid) : 1);
+        const mu = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid) * (info.position === 'RB' ? roomMu('rr', pid) : 1) + rushAdd * rrX;
         yards.rr.push({ ...base, m: 'rr', mu: r1(mu), med: r1(ydsQ('rr', mu)),
           f: { ...common, avg: r1(f.rr_prior), l3: r1(f.rr_l3), tgt: r1(f.tgt_prior), car: r1(f.car_prior), rec: r1(f.ryds_prior), rushAvg: r1(f.rush_prior) } });
       }
