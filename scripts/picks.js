@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import { REL, fetchText, fetchOptional, parseCsv, num } from './nflverse.js';
 import { loadWind } from './wind.js';
 import { rushRoom } from './rush-room.js';
+import { recRoom } from './rec-room.js';
 import { skillYardsFeatures, qbYardsFeatures, startKeys, scoreMu as ydsMu, quantile as ydsQ, qbRushSums, qbRushScale,
          YARDS_MODEL, thinQuantiles, thinTier, thinOver, qMean, qMedian, THIN_MIN_SNAP, recLow } from './yards.js';
 import { kickerFeatures, muFgm, muPat, pOverFgm, pOverPat, pOverPts, contributions as kickParts,
@@ -1046,7 +1047,7 @@ export function absenceFeatures({ byWeek, snapLog, pid, team, position, season, 
  * @param schedule  the parsed upcoming-season schedule (needs week/total/spread)
  * @param target    {season, week} to score; defaults to the next unplayed week
  */
-export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1, rushX = 1, rrX = 1 }) {
+export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1, rushX = 1, recX = 1 }) {
   const snapSeasons = [];
   for (let y = SNAP_FROM; y <= upcomingSeason; y++) snapSeasons.push(y);
   const rzSeasons = [];
@@ -1199,6 +1200,8 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
   }
   // His share of tonight's backs' carries, the run defense this season, last game's snaps, yards a carry this season.
   const rRoom = rushX ? rushRoom({ season, week, roster, outIds, snapLog, rushLog, runDef }) : null;
+  // The same for catches and receiving yards: his share of the available room's targets, and this season's numbers.
+  const cRoom = recX ? recRoom({ season, week, roster, outIds, snapLog, recLog }) : null;
   const roomMu = (board, pid) => Math.pow(roomUp.get(pid) ?? 1, (DEPTH_MODEL.room?.[board] ?? 0) * roomX);
   // ── Returners ───────────────────────────────────────────────────────────
   // Built from TWO seasons rather than one. The old build read a single
@@ -1557,7 +1560,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         add(yards.rr, 'rr', 'rr');
         continue;
       }
-      let rushAdd = 0;                              // what the rushing step moved, carried into rush + receiving
+      let rushAdd = 0, recAdd = 0;                  // what the rushing and receiving steps moved, carried into rush + receiving
       const rs = roleS(pid);
       for (const k of ['snap_l3', 'share_l3', 'car_l3', 'ryds_l3', 'rush_l3', 'rr_l3']) f[k] *= rs;
       const base = row0(pid, info.name, info.team, info.position, ctx);
@@ -1573,7 +1576,9 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
       }
       const recF = { ...common, avg: r1(f.ryds_prior), tgt: r1(f.tgt_prior), l3: r1(f.ryds_l3), shareL3: +f.share_l3.toFixed(3), ypt: +f.ypt.toFixed(2) };
       if (f.tgt_prior >= 2) {
-        const mu = ydsMu('rec', f) * roleMu('rec', pid);
+        const mu0 = ydsMu('rec', f) * roleMu('rec', pid), cf = cRoom?.features(pid, info.team);
+        const mu = cf ? mu0 * cRoom.scale('rec', mu0, cf) : mu0;
+        recAdd = mu - mu0; if (cf) recF.roomSh = +cf.share.toFixed(3);
         yards.rec.push({ ...base, m: 'rec', mu: r1(mu), med: r1(ydsQ('rec', mu)), f: recF });
       } else {
         // a low two-season average but targets lately (a backup back his team
@@ -1582,7 +1587,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         if (lo && qMedian(lo.tq) >= 3) yards.rec.push({ ...base, m: 'rec', mu: r1(lo.mu), med: r1(qMedian(lo.tq)), tq: lo.tq, f: { ...recF, recent: true, tgtL3: r1(f.tgt_l3) } });
       }
       if (f.tgt_prior + f.car_prior >= 5) {
-        const mu = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid) * (info.position === 'RB' ? roomMu('rr', pid) : 1) + rushAdd * rrX;
+        const mu = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid) * (info.position === 'RB' ? roomMu('rr', pid) : 1) + rushAdd + recAdd;
         yards.rr.push({ ...base, m: 'rr', mu: r1(mu), med: r1(ydsQ('rr', mu)),
           f: { ...common, avg: r1(f.rr_prior), l3: r1(f.rr_l3), tgt: r1(f.tgt_prior), car: r1(f.car_prior), rec: r1(f.ryds_prior), rushAvg: r1(f.rush_prior) } });
       }
@@ -1629,7 +1634,8 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
     const rs = roleS(pid);                      // depth chart + injuries, see "Role, sitewide"
     row.snap_l3 *= rs; row.share_l3 *= rs; row.rec_l3 *= rs;
     const track = recTrack(pid, info.position, season, week);
-    const mu = scoreMu(row, track) * starterX('recn', pid, info.position) * roleMu('recn', pid);
+    const mu0 = scoreMu(row, track) * starterX('recn', pid, info.position) * roleMu('recn', pid), cf = cRoom?.features(pid, info.team);
+    const mu = cf && mu0 > 0 ? mu0 * cRoom.scale('recn', mu0, cf) : mu0;
     if (mu < 0.35) continue;                    // nothing to quote
     receptions.push({
       pid, name: info.name, team: info.team, opp: ctx.opp, pos: info.position,
@@ -1640,6 +1646,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         recL3: +row.rec_l3.toFixed(3),
         recPrior: +row.rec_prior.toFixed(3),
         shareL3: +row.share_l3.toFixed(4),
+        ...(cf ? { roomSh: +cf.share.toFixed(3) } : {}),
         snapL3: +row.snap_l3.toFixed(4),
         catch: +row.catch_prior.toFixed(3),
         teamPass: +row.team_pass_prior.toFixed(2),

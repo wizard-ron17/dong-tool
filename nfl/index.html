@@ -3053,7 +3053,7 @@
         <ul>
           <li><b>The median is the number.</b> Yards are lopsided &mdash; one long catch drags the average up &mdash; so a book's line sits near the <em>median</em>, and that is what each card leads with.</li>
           <li><b>Passing.</b> A quarterback's own yards and attempts, plus how many points his team is expected to score and the spread. We tested yards per attempt, EPA, completion % over expected, depth of throws, sack rate, and every defensive stat &mdash; none of them added anything once the Vegas total was in.</li>
-          <li><b>Rushing and receiving.</b> His averages, then his <b>recent role</b>: carries, targets, snap share and target share over his last three games. That recent workload is the strongest signal we found; for receiving, the opposing defense added nothing.</li>
+          <li><b>Rushing and receiving.</b> His averages, then his <b>recent role</b>: carries, targets, snap share and target share over his last three games. That recent workload is the strongest signal we found; for receiving, the opposing defense added nothing. Receivers, tight ends and backs also get their <b>share of the targets among the players available tonight</b>, last game's snaps, how much their team throws this season, and this season's catch rate and yards per target.</li>
           <li><b>Running backs get four more things.</b> His <b>share of the carries among the backs available tonight</b> (so a teammate going out or coming back moves him right away), the rushing yards his opponent has allowed <b>this season</b>, his snaps last game, and his yards per carry this season. Run defense only helps when it's this season's: a two-season average hides it, which is why an earlier test here found nothing.</li>
           <li><b>Quarterbacks run too.</b> Rushing includes starting QBs on their own model &mdash; filter by position to see them.</li>
           <li><b>Any line.</b> Prices come from how real games spread around the projection, not a textbook curve. Open a player and type your book's line to get the fair over and under.</li>
@@ -3078,8 +3078,8 @@
           <li><b>Prices are negative binomial, not Poisson.</b> This matters and it is not a technicality. Catch counts are more spread out than a Poisson allows &mdash; variance runs 1.1&ndash;1.3&times; the mean &mdash; so pricing them Poisson pushes too much probability past the line. It would have over-priced the over by 3 points at 2.5 catches and <b>9 points at 6.5</b>. The wider distribution fixes it.</li>
           <li><b>Wind is in, and nothing else about the weather is.</b> Every outdoor game carries a forecast at kickoff and the projection is scaled by a measured multiplier &mdash; about &minus;2% at 10&nbsp;mph, &minus;6% at 15, &minus;15% at 25. Two mechanisms, both measured: teams throw less (37.0 attempts in calm air, 34.2 at 20+) and complete less of what they throw (66.3% down to 63.0%). Domes and closed roofs are unaffected by definition. Temperature, indoors and game script were each tested against this market and are nulls.</li>
           <li><b>Why a multiplier and not a coefficient.</b> Wind started life as a term inside the fit and it did not work, which the Results tab is what caught: 20+&nbsp;mph games were projected at 2.25 catches and actually caught 1.71. Two reasons. The term used a threshold at 15&nbsp;mph, but the real decay is continuous from calm and accelerating, so everything below 15 was thrown away. And a coefficient fitted against a column that is zero in 89% of rows comes out far too weak. It is now measured directly from out-of-sample error by wind bin.</li>
+          <li><b>His share of who's actually playing.</b> Each player's recent targets are split among the receivers, tight ends and backs available for this game, so a teammate going out or coming back moves everyone. This season's own numbers come in too: his snaps last game, how often his team throws, and his catch rate and yards per target.</li>
           <li><b>Opposing defense is a null here too.</b> Receptions allowed to a position carries no predictive weight once usage and team pass volume are in &mdash; the fifth time defense has failed a test on this site.</li>
-          <li><b>No wind forecast is wired up yet</b>, so every game on this board is currently priced calm. When it is added, windy games will move and nothing else will.</li>
         </ul>
       </div>
     </div>
@@ -7952,7 +7952,8 @@ let pairStacks = false;
     if (r.m === 'rush') out.push([ydIco('run'), f.carL3.toFixed(1), 'Carries, last 3', 'Carries per game, last three'], [ydIco('ball'), pct(f.snapL3), 'Snaps', 'Snap share, last three games'], [ydIco('trend'), f.ypc.toFixed(1), 'Yds / carry', 'Yards per carry, shrunk toward league average'],
       ...(f.roomSh != null ? [[ydIco('bars'), pct(f.roomSh), 'Backfield share', 'His expected share of the carries among the backs available for this game']] : []),
       ...(f.defRush != null ? [[ydIco('spread'), f.defRush.toFixed(0), 'Opp rush allowed', 'Rushing yards a game his opponent has allowed this season']] : []));
-    if (r.m === 'rec') out.push([ydIco('target'), pct(f.shareL3), 'Tgt share', 'Share of his team’s targets, last three games'], [ydIco('ball'), pct(f.snapL3), 'Snaps', 'Snap share, last three games'], [ydIco('trend'), f.ypt.toFixed(1), 'Yds / tgt', 'Yards per target, shrunk toward league average']);
+    if (r.m === 'rec') out.push([ydIco('target'), pct(f.shareL3), 'Tgt share', 'Share of his team’s targets, last three games'], [ydIco('ball'), pct(f.snapL3), 'Snaps', 'Snap share, last three games'], [ydIco('trend'), f.ypt.toFixed(1), 'Yds / tgt', 'Yards per target, shrunk toward league average'],
+      ...(f.roomSh != null ? [[ydIco('bars'), pct(f.roomSh), 'Share tonight', 'His expected share of the targets among the players available for this game']] : []));
     if (r.m === 'rr') out.push([ydIco('target'), f.rec.toFixed(0), 'Rec avg', 'Receiving yards per game, last two seasons'], [ydIco('run'), f.rushAvg.toFixed(0), 'Rush avg', 'Rushing yards per game, last two seasons'], [ydIco('ball'), pct(f.snapL3), 'Snaps', 'Snap share, last three games']);
     out.push([ydIco('team'), f.implied.toFixed(1), 'Team total', 'Points his team is implied to score'], [ydIco('spread'), spread, 'Spread', 'His team’s point spread']);
     return out.map(([ic, v, l, t]) => `<div class="ydk" title="${t}"><span class="ydk-ic">${ic}</span><b>${v}</b><span>${l}</span></div>`).join('');
@@ -8117,7 +8118,7 @@ let pairStacks = false;
           ['clock', String(f.games ?? 0), 'NFL games'], ['team', (f.implied ?? 0).toFixed(1), 'Team total']];
         const w = nflData.wind?.[r.gameId];
         const wf = w != null ? rcWindFactor(w) : 1;
-        return [['ball', pct(f.snapL3), 'Snaps, last 3'], ['target', pct(f.shareL3), 'Tgt share, last 3'], ['clock', (f.recL3 ?? 0).toFixed(1), 'Catches, last 3'],
+        return [['ball', pct(f.snapL3), 'Snaps, last 3'], ['target', pct(f.shareL3), 'Tgt share, last 3'], ...(f.roomSh != null ? [['bars', pct(f.roomSh), 'Share tonight']] : []), ['clock', (f.recL3 ?? 0).toFixed(1), 'Catches, last 3'],
           ['bars', (f.recPrior ?? 0).toFixed(1), 'Catches, 2 seasons'], ['trend', pct(f.catch), 'Catch rate'], ['team', (f.teamPass || 0).toFixed(0), 'Team pass att'],
           ['spread', w == null ? 'dome' : Math.round(w) + ' mph', 'Wind' + (wf < 0.995 ? ` ×${wf.toFixed(2)}` : '')]];
       },
