@@ -938,6 +938,8 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   // The slip's three fairs for the tracker, and each leg with its own: every leg blended at its market's graded
   // weight, then multiplied and moved by our correlation (slipFairs), so a parlay's blend borrows its legs' weights
   // rather than one flat default. Track and Copy for tracker both send this. c: the chosen book's quote, for leg prices.
+  // a soccer leg goes to the tracker with ESPN's ids: its grader (bets_grade.py) reads the box score by them, not by name
+  const socRef = (l) => { const r = l?.sp === 'soccer' ? legRef(l) : null; return r ? { ref: { sport: 'soccer', g: r.g, p: r.p, m: r.m, side: r.side } } : {}; };
   function slipTrackFairs(legs, p, bookName = '', c = null) {
     const am = (q) => q > 0 && q < 1 && Number.isFinite(+Odds.us(q)) ? +Odds.us(q) : null;
     const legView = (l) => legFairs(l);
@@ -945,7 +947,8 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     // fairs held from before the listed start: say so in the tracker's note
     if (legs.some(l => legFairs(l)?.held)) out.heldFairs = 'market/blend = last pregame (listed start passed)';
     if (legs.length > 1) out.legs = legs.map(l => { const v = legView(l); return { pick: `${l.n} ${l.s || ''}`.trim(), market: l.s || '', game: String(l.g || '').replace('@', ' @ '),
-      book: bookName, odds: c?.at?.[l.k] ?? null, fair: am(v?.blend) ?? am(l.p), fairRon: am(l.p), fairMkt: am(v?.fair), fairBlend: am(v?.blend) }; });
+      book: bookName, odds: c?.at?.[l.k] ?? null, fair: am(v?.blend) ?? am(l.p), fairRon: am(l.p), fairMkt: am(v?.fair), fairBlend: am(v?.blend), ...socRef(l) }; });
+    else if (legs[0]?.sp === 'soccer') Object.assign(out, socRef(legs[0]));
     return out;
   }
   // the same for Copy for tracker, which has no Track box: the slip's legs and the book it shows

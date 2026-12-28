@@ -178,31 +178,38 @@ def nfl():
     return out
 
 
-def soccer():
-    """MLS: soccer/goals-history.json (each game's last pre-kickoff prices: {gid: {pid: {g, sh: [mu, P1+...], sot: [mu, P1+...]}}})
-    against soccer/recap.json player rows [pid, name, team, pos, starter, min, g, a, sh, sot, ...]. Prices are 'if he plays':
-    no minutes = left out."""
-    out = {}
+SOC = {'MLS': '', 'EPL': 'epl-', 'La Liga': 'laliga-', 'Serie A': 'seriea-', 'Bundesliga': 'bundesliga-', 'Ligue 1': 'ligue1-', 'UCL': 'ucl-', 'UEL': 'uel-'}
+def soccer(files):
+    """soccer/<league>goals-history.json (each game's last pre-kickoff prices: {gid: {pid: {g, sh: [mu, P1+...], sot: [mu, P1+...]}}})
+    against its recap.json player rows [pid, name, team, pos, starter, min, g, a, sh, sot, ...]. Prices are 'if he plays': no minutes =
+    left out. A league alone, or (12/28) all of them pooled and split into starters and men off the bench: pooled numbers hid that the
+    two miss in opposite ways, and Ron doesn't use the soccer pages enough to notice (his ask)."""
+    out = {}; pooled = len(files) > 1
     def add(m, d, p, y):
         if p is not None and 0 < p < 1: out.setdefault(m, []).append((d, p, y))
-    H = load('soccer/goals-history.json')['days']; R = load('soccer/recap.json')['games']
-    box = {gid: {r[0]: r for r in (g.get('players') or [])} for gid, g in R.items()}
-    for d, games in H.items():
-        for gid, ps in games.items():
-            B = box.get(gid)
-            if not B: continue
-            for pid, v in ps.items():
-                r = B.get(pid)
-                if not r or not r[5]: continue
-                add('Anytime goal', d, v.get('g'), int((r[6] or 0) >= 1))
-                for key, i, lab in (('sh', 8, 'Shots'), ('sot', 9, 'Shots on target')):
-                    L = v.get(key) or []
-                    for k in (1, 2, 3):
-                        if k < len(L): add(f'{lab} {k}+', d, L[k], int((r[i] or 0) >= k))
+    for f in files:
+        try: H = load(f'soccer/{f}goals-history.json')['days']; R = load(f'soccer/{f}recap.json')['games']
+        except Exception:
+            if pooled: continue
+            raise
+        box = {gid: {r[0]: r for r in (g.get('players') or [])} for gid, g in R.items()}
+        for d, games in H.items():
+            for gid, ps in games.items():
+                B = box.get(gid)
+                if not B: continue
+                for pid, v in ps.items():
+                    r = B.get(pid)
+                    if not r or not r[5]: continue
+                    v = v if isinstance(v, dict) else {'g': v}; who = (' starters' if r[4] else ' subs') if pooled else ''
+                    add('Goal' + who if pooled else 'Anytime goal', d, v.get('g'), int((r[6] or 0) >= 1))
+                    for key, i, lab in (('sh', 8, 'Shots'), ('sot', 9, 'On target' if pooled else 'Shots on target')):
+                        L = v.get(key) or []
+                        for k in (1, 2, 3):
+                            if k < len(L): add(f'{lab}{who} {k}+', d, L[k], int((r[i] or 0) >= k))
     return out
 
 
-SPORTS = {'NBA': nba, 'NHL': nhl, 'NFL': nfl, 'MLS': soccer}
+SPORTS = {'NBA': nba, 'NHL': nhl, 'NFL': nfl, **{k: (lambda f=f: soccer([f])) for k, f in SOC.items()}, 'Soccer': lambda: soccer(list(SOC.values()))}
 
 
 def main():
@@ -233,3 +240,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+    w = os.path.expanduser('~/ron-engine/tools/soccer_watch.py')      # the soccer health check rides on this job (12/28)
+    if os.path.exists(w): import subprocess; subprocess.run([sys.executable, w], timeout=1200)
