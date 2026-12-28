@@ -1038,7 +1038,7 @@ export function absenceFeatures({ byWeek, snapLog, pid, team, position, season, 
  * @param schedule  the parsed upcoming-season schedule (needs week/total/spread)
  * @param target    {season, week} to score; defaults to the next unplayed week
  */
-export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5 }) {
+export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1 }) {
   const snapSeasons = [];
   for (let y = SNAP_FROM; y <= upcomingSeason; y++) snapSeasons.push(y);
   const rzSeasons = [];
@@ -1159,6 +1159,37 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
   // And the projection itself times x^g per board: the square root on the features under-corrected both ways on the
   // live pipeline (promoted players ran 1.03-1.19x their projection, demoted 0.92-0.97x). research/depth_model.json role_mu.
   const roleMu = (board, pid) => Math.pow(role.get(pid)?.x ?? 1, DEPTH_MODEL.role_mu?.[board] ?? 0);
+  // ── The backfield when a back is out (12/28) ──────────────────────────────
+  // The role step moves snap shares toward a depth-chart prior, which leaves a backup starting for an absent lead back
+  // near his backup number: 2019-2025 such backs ran 1.12x (6-12 carries a game vacated) to 1.27x (12+) their
+  // projection. vac = carries per game over the team's last 3 games that went to backs who aren't available tonight
+  // (it fades by itself as the new split shows up in the logs), handed out by the present backs' recent carries; the
+  // projection moves by (his carries with his cut / without) ^ depth_model.json room. research/backfield.py.
+  const roomUp = new Map();
+  {
+    const isBack = (pid, car) => { const p = roster.get(pid)?.position; return p ? p === 'RB' || p === 'FB' : car >= 4 && !passLog.has(pid); };
+    const teamWk = new Map();                                  // team -> Map(week -> [[pid, carries]])
+    for (const [pid, arr] of rushLog) for (const g of arr) {
+      if (g.season !== season || g.week >= week || !isBack(pid, g.car)) continue;
+      const t = teamWk.get(g.team) ?? teamWk.set(g.team, new Map()).get(g.team);
+      (t.get(g.week) ?? t.set(g.week, []).get(g.week)).push([pid, g.car]);
+    }
+    for (const team of teamsInPlay.keys()) {
+      const wks = [...(teamWk.get(team) ?? [])].sort((a, b) => b[0] - a[0]).slice(0, 3);
+      if (!wks.length) continue;
+      const here = (pid) => roster.get(pid)?.team === team && !outIds.has(pid);
+      const vac = wks.reduce((n, [, l]) => n + l.reduce((m, [pid, car]) => m + (here(pid) ? 0 : car), 0), 0) / wks.length;
+      if (!(vac > 0)) continue;
+      const room = staged.filter(r => r.team === team && (r.pos === 'RB' || r.pos === 'FB')).map(r => {
+        const car = new Map((rushLog.get(r.pid) ?? []).map(g => [`${g.season}|${g.week}`, g.car]));
+        const last = (snapLog.get(r.pid) ?? []).filter(g => g.season < season || (g.season === season && g.week < week)).slice(-3);
+        return [r.pid, (last.length ? last.reduce((n, g) => n + (car.get(`${g.season}|${g.week}`) ?? 0), 0) / last.length : 0) + 0.5];
+      });
+      const T = room.reduce((n, [, c]) => n + c, 0);
+      for (const [pid] of room) roomUp.set(pid, 1 + vac / T);  // (c + vac x c/T) / c
+    }
+  }
+  const roomMu = (board, pid) => Math.pow(roomUp.get(pid) ?? 1, (DEPTH_MODEL.room?.[board] ?? 0) * roomX);
   // ── Returners ───────────────────────────────────────────────────────────
   // Built from TWO seasons rather than one. The old build read a single
   // season's play-by-play, and that season flips to the new one the moment
@@ -1522,7 +1553,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
       const common = { snapL3: +f.snap_l3.toFixed(3), implied: r1(ctx.implied), fav: r1(ctx.fav), games: f._games,
                        roleX: +(role.get(pid)?.x ?? 1).toFixed(2), depth: role.get(pid)?.rank ?? null, q: questionable.has(pid) };
       if (info.position === 'RB' && f.car_prior >= 4) {
-        const mu = ydsMu('rush', f) * starterX('rush', pid, 'RB') * roleMu('rush', pid);
+        const mu = ydsMu('rush', f) * starterX('rush', pid, 'RB') * roleMu('rush', pid) * roomMu('rush', pid);
         yards.rush.push({ ...base, m: 'rush', mu: r1(mu), med: r1(ydsQ('rush', mu)),
           f: { ...common, avg: r1(f.rush_prior), car: r1(f.car_prior), l3: r1(f.rush_l3), carL3: r1(f.car_l3), ypc: +f.ypc.toFixed(2) } });
       }
@@ -1537,7 +1568,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         if (lo && qMedian(lo.tq) >= 3) yards.rec.push({ ...base, m: 'rec', mu: r1(lo.mu), med: r1(qMedian(lo.tq)), tq: lo.tq, f: { ...recF, recent: true, tgtL3: r1(f.tgt_l3) } });
       }
       if (f.tgt_prior + f.car_prior >= 5) {
-        const mu = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid);
+        const mu = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid) * (info.position === 'RB' ? roomMu('rr', pid) : 1);
         yards.rr.push({ ...base, m: 'rr', mu: r1(mu), med: r1(ydsQ('rr', mu)),
           f: { ...common, avg: r1(f.rr_prior), l3: r1(f.rr_l3), tgt: r1(f.tgt_prior), car: r1(f.car_prior), rec: r1(f.ryds_prior), rushAvg: r1(f.rush_prior) } });
       }
