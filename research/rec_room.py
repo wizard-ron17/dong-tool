@@ -66,6 +66,11 @@ if __name__ == '__main__':
         for s in (2024, 2025):
             a0, c = fit(t[t.season < s], sc); e = t[(t.season == s) & (t.mu >= lo)]; m = np.sqrt(e.mu * np.exp(a0 + e[FS].to_numpy() @ c)); g = np.sqrt(m * e.mu); L = np.floor(.85 * g) + .5 if b == 'rec' else np.maximum(np.round(g - .65) + .5, .5); o = (e.y > L) * 1.
             ll = lambda p: -(o * lg(p) + (1 - o) * lg(1 - p)); d = ll(pov(b, L, m)) - ll(pov(b, L, e.mu)); print(f'{b} {s} n {len(e)} log loss {d.mean():+.4f} (t {d.mean()/d.std()*len(d)**.5:+.1f})  b {np.round(c, 2)}')
+        if b == 'rec' and '--export' in sys.argv:    # the spread of outcomes around the sharper projection: each season projected from the other two
+            u = t[t.season < 2026]; x = pd.concat([u[u.season == s].assign(m=lambda e: np.sqrt(e.mu * np.exp(z[0] + e[FS].to_numpy() @ z[1]))) for s in (2023, 2024, 2025) for z in [fit(u[u.season != s], sc)]])
+            f = f'{H}/yards_model.json'; Q = json.load(open(f)); R_ = Q['markets']['rec']; n = len(R_['ratio_q'][0]); ed = np.quantile(x.m, [.2, .4, .6, .8]); i5 = np.searchsorted(ed, x.m)
+            R_['ratio_edges'] = [round(float(v), 2) for v in ed]; R_['ratio_q'] = [[round(float(v), 4) for v in np.quantile((x.y / x.m)[i5 == i], np.linspace(0, 1, n))] for i in range(5)]
+            R_['ratio_note'] = 'research/rec_room.py --export, after yards.py export'; json.dump(Q, open(f, 'w'), indent=1); print('receiving spread refit on', len(x))
         a0, c = fit(t[t.season < 2026], sc); out['boards'][b] = {'a': round(float(a0), 5), 'b': dict(zip(FS, [round(float(x), 5) for x in c]))}
     print(json.dumps(out)); F[F.season == 2026].to_csv(f'{C}/rec_features_2026.csv', index=False)
     if '--export' in sys.argv:

@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import { REL, fetchText, fetchOptional, parseCsv, num } from './nflverse.js';
 import { loadWind } from './wind.js';
 import { rushRoom } from './rush-room.js';
-import { recRoom } from './rec-room.js';
+import { recRoom, tdRoomLift } from './rec-room.js';
 import { skillYardsFeatures, qbYardsFeatures, startKeys, scoreMu as ydsMu, quantile as ydsQ, qbRushSums, qbRushScale,
          YARDS_MODEL, thinQuantiles, thinTier, thinOver, qMean, qMedian, THIN_MIN_SNAP, recLow } from './yards.js';
 import { kickerFeatures, muFgm, muPat, pOverFgm, pOverPat, pOverPts, contributions as kickParts,
@@ -1041,13 +1041,39 @@ export function absenceFeatures({ byWeek, snapLog, pid, team, position, season, 
   return { matesOut: now, newAbsence: now > before && now > 0 ? 1 : 0 };
 }
 
+/**
+ * Games a player left hurt, taken out of his snap log: under half his usual snaps (his last four), then he missed his
+ * team's next game. Every role and usage average reads the snap log as "games played", so one of these counted as a full
+ * game with next to no work: for his next three games such players caught 1.12-1.24x what we said (2023-26 replays, 12/28;
+ * the 2026 lines it moves: log loss .7001 -> .6872, close .6883). Receptions only: on yards and rushing it overshot, and
+ * anytime TD got no better.
+ * Known only once the next game has been missed, so nothing from the target week on is read.
+ */
+export function dropLeftHurt(snapLog, season, week) {
+  const before = (g) => g.season < season || (g.season === season && g.week < week);
+  const weeks = new Map(), out = new Map(); let n = 0;
+  for (const l of snapLog.values()) for (const g of l) if (before(g)) { const k = `${g.team}|${g.season}`; (weeks.get(k) ?? weeks.set(k, new Set()).get(k)).add(g.week); }
+  for (const [pid, l] of snapLog) {
+    const on = new Set(l.map(g => `${g.season}|${g.week}`));
+    const keep = l.filter((g, i) => {
+      if (!SKILL_POS.includes(g.position) || !before(g) || i < 2) return true;
+      const p = l.slice(Math.max(0, i - 4), i), usual = p.reduce((a, x) => a + x.pct, 0) / p.length;
+      if (!(usual >= 0.3 && g.pct < 0.5 * usual)) return true;
+      const next = Math.min(...[...(weeks.get(`${g.team}|${g.season}`) ?? [])].filter(w => w > g.week));
+      return !Number.isFinite(next) || on.has(`${g.season}|${next}`);
+    });
+    n += l.length - keep.length; out.set(pid, keep);
+  }
+  return { log: out, n };
+}
+
 // ── main ──────────────────────────────────────────────────────────────────
 
 /**
  * @param schedule  the parsed upcoming-season schedule (needs week/total/spread)
  * @param target    {season, week} to score; defaults to the next unplayed week
  */
-export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1, rushX = 1, recX = 1 }) {
+export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1, rushX = 1, recX = 1, hurtX = 1, tdX = 1 }) {
   const snapSeasons = [];
   for (let y = SNAP_FROM; y <= upcomingSeason; y++) snapSeasons.push(y);
   const rzSeasons = [];
@@ -1070,6 +1096,8 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
 
   const { xwalk, birth, shot, espn } = await loadPlayers();
   const snapLog = await loadSnapLog(snapSeasons, xwalk);
+  const hurt = hurtX ? dropLeftHurt(snapLog, season, week) : { log: snapLog, n: 0 };   // receptions only, see dropLeftHurt
+  console.log(`  left hurt: ${hurt.n} games out of the receptions averages`);
   const { rzLog, passLog, tdLog, recLog, teamPassLog, retAgg, windLog, defLog, rushLog, kickLog, touchLog, glLog, runDef } = await loadPbpLogs(rzSeasons);
   const roster = await loadRoster(upcomingSeason, target ? week : undefined);
   // a past week (target) sees the chart as it stood the day before its first game
@@ -1158,9 +1186,18 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
     const raw = r.row.snap_last3_raw, adj = r.row.snap_last3;
     if (raw == null || adj == null) continue;
     const x = Math.min(2.5, Math.max(0.5, adj / Math.max(raw, 0.05)));
-    role.set(r.pid, { x, s: Math.pow(x, x > 1 ? roleUp : 0.5), rank: r.depthRank ?? null, snap: adj });
+    role.set(r.pid, { raw, adj, f: r.snapScale ?? 1, x, s: Math.pow(x, x > 1 ? roleUp : 0.5), rank: r.depthRank ?? null, snap: adj });
   }
   const roleS = (pid) => role.get(pid)?.s ?? 1;
+  // the role step against a cleaned snap average (dropLeftHurt): the same blend with his own half read off the clean one
+  const roleClean = (pid) => {
+    const o = role.get(pid), a = snapLog.get(pid), b = hurt.log.get(pid);
+    if (!o || !a || !b || a.length === b.length) return o;
+    const l3 = (l) => { const v = l.filter(g => g.season < season || (g.season === season && g.week < week)).slice(-3); return v.length ? v.reduce((n, g) => n + g.pct, 0) / v.length : null; };
+    const c = l3(b); if (c == null || Math.abs(c - l3(a)) < 1e-9) return o;
+    const x = Math.min(2.5, Math.max(0.5, (o.adj + 0.5 * o.f * (c - o.raw)) / Math.max(c, 0.05)));
+    return { ...o, x, s: Math.pow(x, x > 1 ? roleUp : 0.5) };
+  };
   // A starter's projection lifted where the depth chart beat the model in every slice tested: RB1 rushing and
   // rush + receiving, TE1 receptions (research/depth_live.py: the live pipeline replayed over 2025, checked on
   // 2026 weeks 2-6, RB1 rushing ladder log loss 0.6231 -> 0.6125). Rank as the role step reads it.
@@ -1202,6 +1239,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
   const rRoom = rushX ? rushRoom({ season, week, roster, outIds, snapLog, rushLog, runDef }) : null;
   // The same for catches and receiving yards: his share of the available room's targets, and this season's numbers.
   const cRoom = recX ? recRoom({ season, week, roster, outIds, snapLog, recLog }) : null;
+  const cRoomN = recX ? recRoom({ season, week, roster, outIds, snapLog: hurt.log, recLog }) : null;
   const roomMu = (board, pid) => Math.pow(roomUp.get(pid) ?? 1, (DEPTH_MODEL.room?.[board] ?? 0) * roomX);
   // ── Returners ───────────────────────────────────────────────────────────
   // Built from TWO seasons rather than one. The old build read a single
@@ -1266,7 +1304,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
   const ctxOf = (team, y, wk) => { const i = impliedOf(team, y, wk); return i == null ? null : { implied: i, fav: favBy.get(`${team}|${y}|${wk}`) ?? 0 }; };
   const qbRushBase = new Map();         // the QB-rush track record's memo
   const recBase = new Map();            // the track record's memo: base projection per player-week
-  const recTrack = (pid, position, y, wk) => trackRecord({ pid, position, season: y, week: wk, snapLog, recLog, teamPassLog,
+  const recTrack = (pid, position, y, wk) => trackRecord({ pid, position, season: y, week: wk, snapLog: hurt.log, recLog, teamPassLog,
     impliedOf, windowFloor: rzSeasons[0], cache: recBase });
   const receptionsHistory = [];
   {
@@ -1611,7 +1649,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
     const ctx = teamsInPlay.get(info.team);
     if (!ctx) continue;
     const row = receptionFeatures({
-      pid, position: info.position, season, week, snapLog, recLog, teamPassLog,
+      pid, position: info.position, season, week, snapLog: hurt.log, recLog, teamPassLog,
       team: info.team, impliedTotal: ctx.implied, windowFloor: rzSeasons[0],
       windMph: windByGame.get(ctx.gameId) ?? 0,
     });
@@ -1631,11 +1669,11 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
       }
       continue;
     }
-    const rs = roleS(pid);                      // depth chart + injuries, see "Role, sitewide"
+    const rc = roleClean(pid), rs = rc?.s ?? 1;   // depth chart + injuries, see "Role, sitewide"
     row.snap_l3 *= rs; row.share_l3 *= rs; row.rec_l3 *= rs;
     const track = recTrack(pid, info.position, season, week);
-    const mu0 = scoreMu(row, track) * starterX('recn', pid, info.position) * roleMu('recn', pid), cf = cRoom?.features(pid, info.team);
-    const mu = cf && mu0 > 0 ? mu0 * cRoom.scale('recn', mu0, cf) : mu0;
+    const mu0 = scoreMu(row, track) * starterX('recn', pid, info.position) * Math.pow(rc?.x ?? 1, DEPTH_MODEL.role_mu?.recn ?? 0), cf = cRoomN?.features(pid, info.team);
+    const mu = cf && mu0 > 0 ? mu0 * cRoomN.scale('recn', mu0, cf) : mu0;
     if (mu < 0.35) continue;                    // nothing to quote
     receptions.push({
       pid, name: info.name, team: info.team, opp: ctx.opp, pos: info.position,
@@ -1697,7 +1735,10 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
     const lift = depthRank === 1 ? (DEPTH_MODEL.td_starter?.[pos] ?? 0) : 0;
     const onPrior = pos !== 'QB' && !(depthRank <= 1) && row.touches_prior2 === priorFor('touches', row.position, season);
     const thin = onPrior ? (DEPTH_MODEL.td_prior ?? 0) : 0;
-    const pBase = lift || thin ? 1 / (1 + Math.exp(-(Math.log(pCal / (1 - pCal)) + lift + thin))) : pCal;
+    const p1 = lift || thin ? 1 / (1 + Math.exp(-(Math.log(pCal / (1 - pCal)) + lift + thin))) : pCal;
+    // His share of the carries and targets among the players available tonight, and last game's snaps (research/td_room.py).
+    const share = tdX && pos !== 'QB' ? tdRoomLift({ p: p1, pos, rush: rRoom?.features(pid, info.team, ctx.opp), rec: cRoom?.features(pid, info.team) }) : 0;
+    const pBase = share ? 1 / (1 + Math.exp(-(Math.log(p1 / (1 - p1)) + share))) : p1;
     picks.push({
       pid, name: info.name, team: info.team, opp: ctx.opp, pos,
       gameId: ctx.gameId, home: ctx.home,
@@ -1722,6 +1763,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         ...(depthRank ? { depthRank } : {}),
         ...(lift ? { starter: +lift.toFixed(3) } : {}),   // the starter lift, log-odds (the card shows it as its own step)
         ...(thin ? { prior: +thin.toFixed(3) } : {}),     // the no-history backup pull, log-odds (its own step too)
+        ...(share ? { share: +share.toFixed(4) } : {}),   // his share of tonight's work, log-odds (its own step too)
         snapPrior: +row.snap_share_prior.toFixed(6),
         tdShare: +row.td_share_prior.toFixed(6),
         rz: +row.rz_touches_prior.toFixed(6),

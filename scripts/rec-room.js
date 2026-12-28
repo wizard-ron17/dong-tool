@@ -38,7 +38,7 @@ export function recRoom({ season, week, roster, outIds, snapLog, recLog }) {
     features(pid, team) {
       const { m, T } = room(team), c = m.get(pid) ?? targets(pid, team), tot = m.has(pid) ? T : T + c;
       const l = logOf(pid), l3 = l.slice(-3), now = l.filter(g => g.season === season), tm = [...(team$.get(team)?.values() ?? [])], tg = sum(now, 'tgt') + 25;
-      return { share: c / tot, q: Math.log(c / tot + 0.02),
+      return { n: l.length, share: c / tot, q: Math.log(c / tot + 0.02),
         snap: l.length ? Math.log((l[l.length - 1].snap + 0.1) / (sum(l3, 'snap') / l3.length + 0.1)) : 0,
         tv: Math.log((tm.reduce((a, b) => a + b, 0) + 4 * P.team0) / (tm.length + 4) / P.team0),
         ypt: Math.log((sum(now, 'yds') + 25 * P.ypt0) / tg / P.ypt0), cr: Math.log((sum(now, 'rec') + 25 * P.cr0) / tg / P.cr0) };
@@ -48,4 +48,13 @@ export function recRoom({ season, week, roster, outIds, snapLog, recLog }) {
       return Math.sqrt(Math.exp(B.a + B.b.lmu * Math.log(mu) + B.b.q * f.q + B.b.snap * f.snap + B.b.tv * f.tv + B.b.ypt * f.ypt + B.b.cr * f.cr) / mu);
     },
   };
+}
+
+const T = JSON.parse(fs.readFileSync(new URL('../research/depth_model.json', import.meta.url), 'utf8')).td_room;
+/** Anytime TD: the log-odds step from his shares of tonight's carries and targets and last game's snaps (research/td_room.py). */
+export function tdRoomLift({ p, pos, rush, rec }) {
+  if (!T || !rec || rec.n < 3 || !(p > 0 && p < 1)) return 0;
+  const q = Math.min(0.95, Math.max(0.003, p)), lp = Math.log(q / (1 - q)), rb = pos === 'RB' || pos === 'FB', b = T.b;
+  const L = T.a + b.lp * lp + (rb ? b.rb + b.carries * (rush?.q ?? Math.log(0.1)) + b.targets_rb * rec.q : b.targets * rec.q) + (pos === 'TE' ? b.te : 0) + b.snap * rec.snap;
+  return (L - lp) / 2;
 }
