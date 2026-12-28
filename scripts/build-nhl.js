@@ -359,9 +359,9 @@ async function main() {
     const kept = (H[upcoming] || []).filter(x => puckDropped.has(x[gi]));
     H[upcoming] = [...kept, ...fresh.filter(x => !puckDropped.has(x[gi]))];
   };
-  // [pid, p, scored, gameId, p2, p3, pFirst, pLast, pP1, pPP, goals, first, last, p1Goals, ppGoals, name, team, value]
+  // [pid, p, scored, gameId, p2, p3, pFirst, pLast, pP1, pPP, goals, first, last, p1Goals, ppGoals, name, team, value, defenceman level]
   if (upcoming && picks.picks.length) refreeze(hist, picks.picks.map(r => [r.pid, r.p, null, r.gameId,
-      r.p2, r.p3, r.pFirst, r.pLast, r.pP1, r.pPP, null, null, null, null, null, r.name, r.team, r.val ?? 0]), 3);
+      r.p2, r.p3, r.pFirst, r.pLast, r.pP1, r.pPP, null, null, null, null, null, r.name, r.team, r.val ?? 0, r.lvl ?? 1]), 3);
   // One boxscore read per game, shared by both graders: who dressed, and how
   // many shots each put on net. null when the fetch fails — the next build retries.
   // Goalies ride along in goalieBox: pid -> { starter, saves, ga }.

@@ -12,7 +12,7 @@
 // there is.
 import { web, rest, restPaged } from './nhl-api.js';
 import { sogFeatures, projectSog, ladder, SOG_MODEL } from './nhl-sog.js';
-import { goalFeatures, priceGoal, GOAL_MODEL, ppFeatures, pricePp, goalMarkets, MARKET_CUTS } from './nhl-goals.js';
+import { goalFeatures, priceGoal, dmanLevel, GOAL_MODEL, ppFeatures, pricePp, goalMarkets, MARKET_CUTS } from './nhl-goals.js';
 import { pointsFeatures, projectPoints, PT_MODEL } from './nhl-points.js';
 import { physFeatures, projectPhys, physOver, physMeta } from './nhl-phys.js';
 import { homeWin } from './nhl-lines.js';
@@ -99,6 +99,14 @@ function sogLevel() {
 }
 export async function buildShotsBoard({ season, prevSeason, games, playedDates, ppUnit = {} }) {
   const SOG_X = sogLevel(); console.log(`  SOG level: x${SOG_X.x.toFixed(3)} from ${SOG_X.n} graded rows (last 21 days)`);
+  const dLevel = (() => {
+    const read = (f) => JSON.parse(fs.readFileSync(new URL(`../nhl/${f}`, import.meta.url), 'utf8'));
+    try {
+      const P = read('players.json').p, L = dmanLevel(read('picks-history.json'), (pid) => P[pid]?.pos === 'D' ? 'D' : 'F');
+      console.log(`  defencemen's goal level: x${L.x.toFixed(3)} from ${L.n} graded rows`);
+      return L.x;
+    } catch (e) { console.warn(`  defencemen's goal level not read: ${e.message}`); return 1; }
+  })();
   if (!games.length) return { board: [], teams: {}, model: meta() };
 
   const recentDates = playedDates.slice(-RECENT_DATES);
@@ -246,7 +254,8 @@ export async function buildShotsBoard({ season, prevSeason, games, playedDates, 
       oppGa: teamGa(opp[team]), teamGf: teamGf(team), isHome: home[team],
     });
     if (gf) {
-      const pr = priceGoal(gf);
+      const lvl = role === 'D' ? dLevel : 1;
+      const pr = priceGoal(gf, lvl);
       const rec = (log.get(+pid) || []);
       const ppMean = (n) => { const w = rec.slice(-n); return w.length ? w.reduce((a, x) => a + x.pptoi, 0) / w.length : hist.pptoi / gp; };
       const pPP = pricePp(ppFeatures({
@@ -256,7 +265,7 @@ export async function buildShotsBoard({ season, prevSeason, games, playedDates, 
       picks.push({
         pid: +pid, name: who.name, pos: rs.pos || who.pos, team, opp: opp[team], home: !!home[team],
         gameId: g.gameId, date: g.date, start: g.start, mug: rs.mug || null,
-        p: +pr.p.toFixed(4), pRaw: +pr.pRaw.toFixed(4), mu: +pr.mu.toFixed(4), gp, pPP: +pPP.toFixed(5),
+        p: +pr.p.toFixed(4), ...(lvl !== 1 ? { lvl: +lvl.toFixed(4) } : {}), pRaw: +pr.pRaw.toFixed(4), mu: +pr.mu.toFixed(4), gp, pPP: +pPP.toFixed(5),
         _lastDate: rec.length ? rec[rec.length - 1].date : null, _toi: avg.toi,
         f: {
           goalsPg: +(hist.goals / gp).toFixed(3), sogPg: +(hist.sog / gp).toFixed(2),

@@ -61,15 +61,34 @@ function iso(p) {
 }
 
 /** mu, raw P(1+), calibrated P(1+). */
-export function priceGoal(f) {
-  const { base, parts } = contribs(f);
+export function priceGoal(f, level = 1) {
+  const c = contribs(f), parts = c.parts, base = c.base + Math.log(level);
   const eta = base + Object.values(parts).reduce((a, b) => a + b, 0);
   const mu = Math.exp(Math.max(-8, Math.min(3, eta)));
   const pRaw = 1 - Math.exp(-mu);
-  return { mu, pRaw, p: Math.min(0.97, Math.max(0.003, iso(pRaw))), base, parts };
+  // the level goes on the calibrated price (it was measured there), so the map is read at the unadjusted one
+  const p = 1 - Math.pow(1 - iso(1 - Math.exp(-mu / level)), level);
+  return { mu, pRaw, p: Math.min(0.97, Math.max(0.003, p)), base, parts };
 }
 
 export const GOAL_MODEL = MODEL;
+
+/**
+ * The defencemen's level, learned off our own graded board (12/28). D-men outscored the model in each of the last three
+ * half-seasons (1.06, 1.08, 1.11x) and by 11% on 7,107 graded rows this season, forwards by 1%. Expected goals for a
+ * D-man are multiplied by (scored + 500 + half of last season) / (expected + the same): walk-forward 2024-26 log loss
+ * t -2.4. `hist` is picks-history; a row's [18] is the level it was priced with, taken back out here so the
+ * correction never feeds on itself. roleOf(pid) -> 'D' | 'F' | null.
+ */
+const D_PREV = { scored: 1148, expected: 1050.2, w: 0.5 }, D_K = 500;      // 2025-26, walk-forward
+export function dmanLevel(hist, roleOf) {
+  let s = D_PREV.scored * D_PREV.w + D_K, e = D_PREV.expected * D_PREV.w + D_K, n = 0;
+  for (const rows of Object.values(hist || {})) for (const x of rows) {
+    if ((x[2] !== 0 && x[2] !== 1) || !(x[1] > 0 && x[1] < 1) || roleOf(x[0]) !== 'D') continue;
+    s += x[2]; e += 1 - Math.pow(1 - x[1], 1 / (x[18] || 1)); n++;
+  }
+  return { x: Math.min(1.25, Math.max(0.8, s / e)), n };
+}
 
 // ── Goal-scorer markets beyond anytime ──────────────────────────────────
 // research/nhl_goal_types.py. Every one hangs off the calibrated anytime price
