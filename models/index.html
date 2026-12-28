@@ -22,7 +22,7 @@
 <link rel="icon" type="image/x-icon" href="/icons/favicon.ico?v=2">
 <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=2">
 <script src="/odds.js?v=2"></script>
-<script src="/vsmarket.js?v=3"></script>
+<script src="/vsmarket.js?v=4"></script>
 <style>
   :root { --bg:#05080f; --card:#0e1524; --card2:#131c30; --border:#233149; --border2:#2d3d5a; --text:#e8edf5; --strong:#ffffff; --muted:#8a94a6; --dim:#5b6577;
           --green:#33d07c; --gold:#f0c040; --red:#ff6b6b; --blue:#6aa9ff;
@@ -126,18 +126,44 @@
   .row p b { color: var(--text); font-family: var(--mono); font-weight: 600; }
   .bt-h { margin-top: 1.4rem; font-size: 1rem; font-weight: 800; color: var(--strong); scroll-margin-top: 4rem; }
   .bt-h small { font-size: 0.7rem; font-weight: 600; color: var(--muted); margin-left: 0.4rem; }
-  .bt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; margin-top: 0.8rem; }
-  @media (max-width: 860px) { .bt { grid-template-columns: 1fr; } }
-  .bt-sp { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 0.9rem; min-width: 0; }
-  .bt-sp > h4 { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 0.4rem; }
-  .bt-sp > h4 small { font-weight: 600; letter-spacing: 0; text-transform: none; }
-  .bt-t { margin-top: 0.7rem; }
-  .bt-t > div { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .bt-t b { font-size: 0.86rem; color: var(--strong); }
-  .bt-t ul { list-style: none; margin-top: 0.25rem; }
-  .bt-t li { display: grid; grid-template-columns: minmax(7.5rem, auto) 1fr; gap: 0.5rem; font-size: 0.76rem; color: var(--muted); padding: 0.12rem 0; }
-  .bt-t li i { font-style: normal; font-family: var(--mono); font-size: 0.7rem; text-align: right; }
-  .bt-t li.m-us span { color: var(--green); } .bt-t li.m-mkt span { color: #ff9b9b; } .bt-t li.m-even span { color: var(--gold); }
+  /* ── track record ── */
+  .tr-jump { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.9rem; }
+  .tr-jump button { display: inline-flex; align-items: center; gap: 0.35rem; background: var(--card); border: 1px solid var(--border2); border-radius: 999px; color: var(--muted); font: 700 0.8rem inherit; font-family: inherit; padding: 0.4rem 0.8rem; cursor: pointer; }
+  .tr-jump button[aria-pressed="true"] { color: var(--strong); border-color: var(--strong); }
+  .tr-g { columns: 2; column-gap: 0.8rem; margin-top: 0.9rem; }
+  @media (max-width: 860px) { .tr-g { columns: 1; } }
+  @media (max-width: 700px) { nav.jump { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; } nav.jump::-webkit-scrollbar { display: none; } nav.jump a { flex: none; } }
+  .tr-c { background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--border); border-radius: 16px; padding: 0.9rem 1rem; scroll-margin-top: 4.6rem; min-width: 0; break-inside: avoid; margin-bottom: 0.8rem; }
+  .tr-c.hl { border-color: var(--green); }
+  .tr-c > h3 { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 1.02rem; font-weight: 800; color: var(--strong); }
+  .tr-hd, .tr-m summary { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 3.6rem 3.6rem 1rem; gap: 0.4rem; align-items: center; }
+  .tr-hd { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dim); margin-top: 0.6rem; padding-bottom: 0.25rem; }
+  .tr-hd span:not(:first-child), .tr-m summary b { text-align: right; }
+  .tr-m { border-top: 1px solid var(--border); }
+  .tr-m summary { list-style: none; cursor: pointer; padding: 0.42rem 0; font-size: 0.84rem; color: var(--text); }
+  .tr-m summary::-webkit-details-marker { display: none; }
+  .tr-m summary b { font-family: var(--mono); font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+  .tr-m summary b.h { color: var(--strong); }
+  .tr-m summary i { font-style: normal; color: var(--dim); text-align: right; transition: transform 0.15s; }
+  .tr-m[open] summary i { transform: rotate(90deg); }
+  .cb { padding: 0.2rem 0 0.7rem; }
+  .cb-r { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr) 6.6rem; gap: 0.6rem; align-items: center; font-size: 0.72rem; color: var(--muted); padding: 0.16rem 0; }
+  .cb-r > span:last-child { font-family: var(--mono); text-align: right; }
+  .cb-t { position: relative; height: 12px; }
+  .cb-t::before { content: ''; position: absolute; left: 0; right: 0; top: 5.5px; height: 1px; background: var(--border2); }
+  .cb-t i, .cb-t em, .cb-t u { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+  .cb-t u { height: 2px; background: var(--muted); transform: translateY(-50%); }
+  .cb-t i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--muted); background: var(--card); }
+  .cb-t em { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 2px var(--card); }
+  .cb-k { display: flex; gap: 0.9rem; font-size: 0.68rem; color: var(--dim); margin-top: 0.3rem; }
+  .cb-k span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.3rem; box-sizing: border-box; }
+  .cb-k .k1::before { border: 2px solid var(--muted); } .cb-k .k2::before { background: var(--blue); }
+  .vc { margin-top: 0.7rem; padding-top: 0.55rem; border-top: 1px dashed var(--border2); }
+  .vc h4 { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--dim); }
+  .vc-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; font-size: 0.78rem; color: var(--text); padding: 0.28rem 0; }
+  .vc-r small { grid-column: 1 / -1; color: var(--muted); font-size: 0.7rem; }
+  .vc-r small b { font-family: var(--mono); font-weight: 600; color: var(--text); }
+  .vc-v { font-size: 0.72rem; font-weight: 700; white-space: nowrap; } .vc-us { color: var(--green); } .vc-mkt { color: #ff9b9b; } .vc-even { color: var(--gold); } .vc-none { color: var(--dim); }
   .nulls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-top: 1rem; }
   @media (max-width: 700px) { .nulls { grid-template-columns: 1fr; } }
   .nl { background: var(--card); border: 1px dashed var(--border2); border-radius: 12px; padding: 0.75rem 0.9rem; }
@@ -161,7 +187,7 @@
 <div class="wrap">
   <div class="top">
     <a href="/">← Ron's Tools</a>
-    <span class="sports-mini"><a href="/nfl/"><img class="sp-logo" src="/icons/nfl-logo.svg" alt=""> NFL</a><a href="/nhl/"><img class="sp-logo" src="/icons/nhl-logo.svg" alt=""> NHL</a><a href="/nba/"><img class="sp-logo" src="/icons/nba-logo.svg" alt=""> NBA</a><a href="/mlb/"><img class="sp-logo" src="/icons/logo.svg" alt=""> MLB</a></span>
+    <span class="sports-mini"><a href="/nfl/"><img class="sp-logo" src="/icons/nfl-logo.svg" alt=""> NFL</a><a href="/nhl/"><img class="sp-logo" src="/icons/nhl-logo.svg" alt=""> NHL</a><a href="/nba/"><img class="sp-logo" src="/icons/nba-logo.svg" alt=""> NBA</a><a href="/mlb/"><img class="sp-logo" src="/icons/logo.svg" alt=""> MLB</a><a href="/soccer/"><img class="sp-logo" src="/icons/soccer-logo.svg" alt=""> Soccer</a></span>
   </div>
 
   <header class="hero">
@@ -171,14 +197,14 @@
     <div class="stats" id="stats">
       <div class="stat"><b id="s-models">—</b><span>models</span></div>
       <div class="stat"><b id="s-preds">—</b><span>predictions scored</span></div>
-      <div class="stat"><b id="s-scripts">98</b><span>research scripts</span></div>
+      <div class="stat"><b id="s-live">—</b><span>live prices graded</span></div>
       <div class="stat"><b id="s-null">—</b><span>big ideas tested and dropped</span></div>
     </div>
   </header>
 
   <nav class="jump" id="jump">
-    <a href="#read">How to read it</a><a href="#nfl"><img class="sp-logo" src="/icons/nfl-logo.svg" alt=""> NFL</a><a href="#nhl"><img class="sp-logo" src="/icons/nhl-logo.svg" alt=""> NHL</a><a href="#nba"><img class="sp-logo" src="/icons/nba-logo.svg" alt=""> NBA</a><a href="#mlb"><img class="sp-logo" src="/icons/logo.svg" alt=""> MLB</a>
-    <a href="#market">vs the market</a><a href="#nulls">What didn't work</a><a href="#how">How it's tested</a>
+    <a href="#read">How to read it</a><a href="#nfl"><img class="sp-logo" src="/icons/nfl-logo.svg" alt=""> NFL</a><a href="#nhl"><img class="sp-logo" src="/icons/nhl-logo.svg" alt=""> NHL</a><a href="#nba"><img class="sp-logo" src="/icons/nba-logo.svg" alt=""> NBA</a><a href="#mlb"><img class="sp-logo" src="/icons/logo.svg" alt=""> MLB</a><a href="#soccer"><img class="sp-logo" src="/icons/soccer-logo.svg" alt=""> Soccer</a>
+    <a href="#track">Track record</a><a href="#market">vs the market</a><a href="#nulls">What didn't work</a><a href="#how">How it's tested</a>
   </nav>
 
   <section id="read">
@@ -206,12 +232,17 @@
 
   <div id="sports"><div class="loading">Loading the scorecard…</div></div>
 
+  <section id="track">
+    <h2>Track record <small id="tr-sub">this season, live</small></h2>
+    <p class="intro">Every price we posted before a game this season, next to what happened. Boards lock at the start and are graded after, misses included, and a market is never dropped for a bad run. <b>Priced</b> is the average chance we gave; <b>hit</b> is how often it landed. Tap a market to see it by price. Below each tool: our prices against the closing line, on every book's median (log loss, lower is better), and how much of the blended fair on the odds boards comes from us.</p>
+    <div class="tr-jump" id="tr-jump"></div>
+    <div id="tr"><div class="loading">Loading the record…</div></div>
+    <p class="intro" id="tr-note"></p>
+  </section>
+
   <section id="market">
     <h2>Against the market <small>where we've measured it</small></h2>
     <p class="intro">The only test that decides whether a model <b>wins money</b>: score it next to the book or exchange price on the same games. We've done it where historical prices exist. <b>Honest summary:</b> on most markets the sharp price and ours are close. The edges are narrow, specific, and sometimes the other way.</p>
-    <h3 class="bt-h" id="bytool">By tool <small id="bt-asof"></small></h3>
-    <p class="intro">Each tool's markets against the median of every book's closing price, at each player's main line (log loss: lower is better, ours first). The chip on each tool in the Tools menu sums these. Graded on closing prices through 11/09.</p>
-    <div class="bt" id="bt"></div>
     <h3 class="bt-h">Every head-to-head</h3>
     <div class="rows" id="mkt"></div>
   </section>
@@ -227,10 +258,10 @@
     <div class="steps">
       <div class="st"><i>01</i><h4>Walk-forward, always</h4><p>Every season is predicted by a model fitted only on the seasons before it, the same way it runs live. No peeking: a backtest that trains on the season it scores always looks better than it is.</p></div>
       <div class="st"><i>02</i><h4>Research = what ships</h4><p>Each model's research is replayed against the site's own build code (a "parity check") so the numbers here are the model you see on the board, not a cleaner cousin of it.</p></div>
-      <div class="st"><i>03</i><h4>Graded live</h4><p>Every board is frozen at first pitch, puck drop or kickoff and graded afterwards. The Results tabs and each game's box score show how it did, misses included.</p></div>
-      <div class="st"><i>04</i><h4>Public data only</h4><p>MLB Stats API and Statcast, nflverse, the NHL's own API, ESPN. Anyone can rebuild these. The point isn't a secret; it's showing how far free data goes.</p></div>
+      <div class="st"><i>03</i><h4>Graded live</h4><p>Every board is frozen at first pitch, puck drop or kickoff and graded afterwards. The <a href="#track">track record</a>, the Results tabs and each game's box score show how it did, misses included.</p></div>
+      <div class="st"><i>04</i><h4>Public data only</h4><p>MLB Stats API and Statcast, nflverse, the NHL's own API, ESPN (NBA and soccer). Anyone can rebuild these. The point isn't a secret; it's showing how far free data goes.</p></div>
       <div class="st"><i>05</i><h4>Nulls are kept</h4><p>An idea that doesn't beat the model it's added to gets dropped, however good it sounds. The biggest ones are listed above.</p></div>
-      <div class="st"><i>06</i><h4>Re-run as it grows</h4><p>This page reads the scorecard straight from the research folder, so when a model is refit or a new one ships, the numbers here change with it.</p></div>
+      <div class="st"><i>06</i><h4>Re-run as it grows</h4><p>The live record updates every morning. The scorecard and the closing-line grades are re-run as models change and results pile up.</p></div>
     </div>
   </section>
 
@@ -250,11 +281,15 @@
     NHL: { ico: '<img class="sp-logo" src="/icons/nhl-logo.svg" alt="">', name: 'NHL', app: '/nhl/', blurb: 'The NHL\'s own API, three seasons of every skater and goalie game. Ice time is the single most reliable input in any sport we model.' },
     NBA: { ico: '<img class="sp-logo" src="/icons/nba-logo.svg" alt="">', name: 'NBA', app: '/nba/', blurb: 'ESPN box scores, five seasons. Minutes drive nearly everything, which is why the ranking numbers run high: the market knows minutes too.' },
     MLB: { ico: '<img class="sp-logo" src="/icons/logo.svg" alt="">', name: 'MLB', app: '/mlb/', blurb: 'Scored from the site\'s own live, graded history this season rather than a backtest. The HR boards publish a score, not a probability, so they get ranking numbers only.' },
+    Soccer: { ico: '<img class="sp-logo" src="/icons/soccer-logo.svg" alt="">', name: 'Soccer', app: '/soccer/', blurb: 'ESPN box scores from eight competitions: the five big European leagues, the Champions League, the Europa League and MLS. Whether a player starts matters most, so every price is "if he plays" and sharpens when lineups post.' },
   };
-  // icons for every sport in the market tables; soccer has no walk-forward section here yet
-  const ICO = { ...Object.fromEntries(Object.entries(SPORT).map(([k, v]) => [k, v.ico])), Soccer: '<img class="sp-logo" src="/icons/soccer-logo.svg" alt="">' };
+  const ICO = Object.fromEntries(Object.entries(SPORT).map(([k, v]) => [k, v.ico]));
   // What drives each model, in a sentence or two. Keyed "SPORT|market".
   const HOW = {
+    'Soccer|Anytime goal': '<b>Expected minutes × shooting</b>: his shots, shots on target and goals per 90 (pulled toward his position), the goals the betting line expects from his team, and his share of its penalties. A mix of the two ways he plays: from the start or off the bench.',
+    'Soccer|Shots 1+': '<b>His role, then his shot rate</b> over the minutes that role gets him, against the shots his opponent allows. In Europe the line\'s goals, his team\'s shooting and his last five games count too.',
+    'Soccer|Shots 2+': 'The same distribution, two or more.', 'Soccer|Shots 3+': 'The same distribution, three or more.',
+    'Soccer|On target 1+': 'The shots model run on shots on target, where his overall shot rate still carries most of it.', 'Soccer|On target 2+': 'The same distribution, two or more.',
     'NHL|Anytime goal': '<b>Shot volume × finishing.</b> Projected ice time and shots, his shooting over a long window, power-play time, and the matchup\'s goals for and against, into a Poisson model with an isotonic calibration layer.',
     'NHL|2+ goals': 'Off the same goal rate as anytime: the chance of two or more from a Poisson count. Rare events, so the AUC runs high while the prices stay small.',
     'NHL|Hat trick': 'Three or more from the anytime goal rate. At a 0.2% base rate it\'s mostly a ranking tool.',
@@ -278,7 +313,7 @@
     'NFL|Completions': 'Attempts × completion rate against the defense and game script.',
     'NFL|Passing yards (starting QB)': 'Attempts, yards per attempt and the game script.',
     'NFL|Rushing yards (starting QB)': 'Designed runs and scrambles: a small, noisy market.',
-    'NFL|Rushing yards (RB, 4+ carries)': 'Carry share × yards per carry, the team\'s run volume and script.',
+    'NFL|Rushing yards (RB, 4+ carries)': 'Carry share × yards per carry, the team\'s run volume and script. When a back is out, his carries go to the backs who are left (added 12/28).',
     'NFL|Receiving yards (2+ targets)': 'Targets × yards per target, the team\'s pass volume.',
     'NFL|Rush + receiving yards': 'The two combined for the same player, with their correlation.',
     'NBA|Made threes 1+': '<b>Minutes × three-point make rate</b>, pulled toward his position, with his last ten games, how long since his last make, the opponent and the total. A negative binomial over his minutes.',
@@ -300,6 +335,7 @@
     'NHL|Anytime goal': ['Goals', '1+'], 'NHL|2+ goals': ['Goals', '2+'], 'NHL|Hat trick': ['Goals', '3+'],
     'NHL|Points': ['Points', '1+'], 'NHL|Points 2+': ['Points', '2+'],
     'NBA|Made threes 1+': ['Made threes', '1+'], 'NBA|Made threes 2+': ['Made threes', '2+'], 'NBA|Made threes 3+': ['Made threes', '3+'],
+    'Soccer|Shots 1+': ['Shots', '1+'], 'Soccer|Shots 2+': ['Shots', '2+'], 'Soccer|Shots 3+': ['Shots', '3+'], 'Soccer|On target 1+': ['Shots on target', '1+'], 'Soccer|On target 2+': ['Shots on target', '2+'],
     'NBA|Points 20+': ['Points', '20+'], 'NBA|Points 25+': ['Points', '25+'],
   };
   function groups(A) {
@@ -380,7 +416,7 @@
     document.getElementById('s-models').textContent = G.length;
     document.getElementById('s-preds').textContent = fmtN(G.reduce((a, g) => a + gN(g), 0));
     const sports = document.getElementById('sports');
-    sports.innerHTML = ['NFL', 'NHL', 'NBA', 'MLB'].map(sp => {
+    sports.innerHTML = ['NFL', 'NHL', 'NBA', 'MLB', 'Soccer'].map(sp => {
       const gs = G.filter(g => g.sport === sp); if (!gs.length) return '';
       gs.sort((a, b) => (scoreOf(b.ms[0])?.total ?? -1) - (scoreOf(a.ms[0])?.total ?? -1));    // ranked on the headline line
       const S = SPORT[sp], best = gs[0], bs = scoreOf(best.ms[0]);
@@ -399,9 +435,9 @@
 
   // Against the market: every head-to-head we've run, dated. verdict: us | mkt | even | add
   const MKT = [
-    ['NBA', 'Points, rebounds, assists, threes and doubles vs sportsbook closes (2026)', 'mkt', 'Each player\'s main line against the median of every book\'s closing price, 122 games from 10/28 to 11/09: the close is sharper on every NBA market, closest on blocks (<b>.5958</b> vs <b>.5930</b>), steals and assists, widest on PRA (<b>.7181</b> vs <b>.6934</b>) and points (<b>.7075</b> vs <b>.6901</b>). Both we and the close priced points overs above what hit (<b>.491</b> and <b>.498</b>, hit <b>.460</b>).'],
-    ['NHL', 'Goals, shots and PP points vs sportsbook closes (2026)', 'add', '104 games from 10/28 to 11/09 at each player\'s main line. Anytime goal: ours <b>.4022</b>, the close <b>.4021</b>, a tie, and the two blended (<b>.4014</b>) beat both. Last goal: ours <b>.1191</b> vs <b>.1197</b>; first goal a tie. The close is sharper on points, assists, shots on goal and power-play points (<b>.4679</b> vs our <b>.4795</b>), and our overs run low on shots (priced <b>.432</b>, hit <b>.462</b>) and PP points (<b>.179</b>, hit <b>.211</b>).'],
-    ['NFL', 'Touchdowns, receptions and yards vs sportsbook closes (2026)', 'mkt', '29 games from 10/28 to 11/09 at each player\'s main line. On two more weeks the touchdown edge from weeks 8–9 is gone: anytime TD ours <b>.4605</b> vs the close <b>.4550</b>, first TD <b>.1721</b> vs <b>.1699</b>; last TD a tie. Receptions and yards still lose (receptions <b>.6891</b> vs <b>.6827</b>, receiving yards <b>.7002</b> vs <b>.6937</b>), and our reception overs run low (priced <b>.434</b>, hit <b>.468</b>). Field goals and interceptions ours on a small sample (57 lines).'],
+    ['NBA', 'Player props vs the closing line (11/13 to 12/27)', 'mkt', '318 games at each player\'s main line. The close is clearly sharper on assists (<b>.6757</b> vs our <b>.6868</b>), points (<b>.6857</b> vs <b>.6984</b>), PRA, rebounds and threes. Blocks, steals + blocks, doubles and first basket are even. The gap is mostly minutes: the market knows tonight\'s rotation better than a box score does.'],
+    ['NHL', 'Goals, shots and points vs the closing line (11/13 to 12/27)', 'add', '323 games. Anytime goal is even (ours <b>.4283</b>, the close <b>.4293</b>) and mixing the two beats either; on 2+ goals ours is sharper (<b>.0794</b> vs <b>.0806</b>). Shots, assists and saves are even. The close is ahead on points, first goal and power-play points (<b>.5373</b> vs <b>.5521</b>).'],
+    ['NFL', 'Touchdowns, receptions and yards vs the closing line (11/13 to 12/27)', 'mkt', '103 games. The close is clearly sharper on receptions (<b>.6737</b> vs our <b>.7062</b>), rushing yards (<b>.6777</b> vs <b>.7431</b>), receiving yards and anytime TD (<b>.4374</b> vs <b>.4498</b>). Quarterback markets, kickers, first and last TD are even. Rushing was our weakest market: backups starting for an injured back were priced like backups, fixed on 12/28.'],
     ['NBA', 'Made threes vs Kalshi', 'us', 'Last season, walk-forward, against Kalshi\'s pre-game mid: our log loss <b>.509</b> vs the market\'s <b>.517</b>. A resting order at the mid returned <b>+9.8%</b>; paying the spread (taking) broke about even. An edge for a patient bettor, not a lay-down.'],
     ['NFL', 'First TD vs Kalshi (week 3, 2026)', 'us', 'Our first-touchdown prices beat Kalshi\'s mid on the week: log loss <b>.2167</b> vs <b>.2244</b>, and our +EV list returned <b>+10.5%</b> on 75 bets. One week: promising, not proven.'],
     ['NFL', 'Anytime TD vs sportsbooks (2025 closing lines)', 'even', 'Against FanDuel, DraftKings and BetMGM closing lines, our ranking matches the market\'s. Where we lag is the <b>level</b> on players the market has figured out and our inputs haven\'t (a goal-line back with a small snap share). Books hold <b>3.2–3.4%</b> on these, so matching them isn\'t enough on its own.'],
@@ -409,21 +445,46 @@
     ['NBA', 'Points vs Kalshi', 'mkt', 'Kalshi\'s points prices were sharper than ours. We publish the ladder anyway: it\'s fair, it ranks well, and it\'s the base the other NBA markets build on.'],
     ['NBA', 'Triple-doubles vs Kalshi', 'us', 'Last season Kalshi priced triple-doubles at an average <b>11.4%</b> on outcomes that hit <b>8.2%</b>: the market overpriced them. Our prices sat on the actual rate.'],
     ['NHL', 'Goals, saves and GA vs closing lines', 'even', 'Adding ESPN\'s closing lines as an input improved our goal, saves and goals-allowed models by <b>at most 0.12%</b>: the model already carries what the line knows. Parity, not an edge by itself.'],
-    ['Soccer', 'Premier League goals and shots vs closing lines', 'even', 'Over 100 games this season, a player who <b>started</b> is priced about as well by the market as by us: even on goals (<b>.2902</b> vs <b>.2896</b>), the market a little better on shots. A player who came off the bench is another story. Books price him like a starter right up to kickoff: at 2+ shots the average price said <b>54%</b> with the vig in, ours said <b>9%</b>, and <b>9%</b> hit. La Liga, Serie A, Bundesliga and Ligue 1 run on the same model, each fitted on its own five seasons, but have no closing odds to grade against yet.'],
+    ['Soccer', 'Premier League goals and shots vs closing lines', 'even', 'Over 100 games this season, a player who <b>started</b> is priced about as well by the market as by us: even on goals (<b>.2902</b> vs <b>.2896</b>), the market a little better on shots. Players who come off the bench are priced like starters right up to kickoff, but that isn\'t free money: DraftKings, Caesars and Bovada void those shots bets unless he starts, and ProphetX, Novig and Polymarket void everything.'],
     ['MLB', 'Home runs vs Kalshi', 'even', 'Across the late-season slates, our HR prices and Kalshi\'s mid were close, one night slightly ours (<b>.458</b> vs <b>.467</b> log loss). Homer-adjacent markets (4+ total bases, 3+ hits+runs+RBIs) were priced fair.'],
     ['MLB', 'Strikeouts vs Kalshi', 'mkt', 'On the one fully graded slate Kalshi\'s mid beat us (<b>.529</b> vs <b>.552</b>) on a high-strikeout night. Our K ladders are calibrated overall (see the live grading above); the disagreement is per-pitcher.'],
   ];
   const VERD = { us: ['v-us', 'Ours better'], mkt: ['v-mkt', 'Market better'], even: ['v-even', 'Even'], add: ['v-add', 'Market better, ours adds'] };
   document.getElementById('mkt').innerHTML = MKT.map(([sp, h, v, p]) => `<div class="row"><div><div class="who">${ICO[sp]} ${sp}</div><span class="verdict ${VERD[v][0]}">${VERD[v][1]}</span></div><div><h4>${h}</h4><p>${p}</p></div></div>`).join('');
 
-  // By tool: vsmarket.js, the same table the Tools menu's chips read
-  if (window.RonVs) {
-    const V = RonVs;
-    document.getElementById('bt-asof').textContent = `graded ${V.AS_OF}, games since ${V.SINCE}`;
-    document.getElementById('bt').innerHTML = Object.entries(V.TOOLS).map(([sp, tools]) => `<div class="bt-sp"><h4>${ICO[sp.toUpperCase()] || ICO.Soccer} ${sp === 'soccer' ? 'Soccer' : sp.toUpperCase()} <small>${V.GAMES[sp]} games${V.GAMES[sp] < 25 ? ', a small sample' : ''}</small></h4>
-      ${Object.keys(tools).map(nav => { const s = V.summary(sp, nav); return `<div class="bt-t"><div><b>${V.NAMES[sp][nav]}</b>${V.chip(sp, nav, { menu: true })}</div>
-        <ul>${s.markets.map(([m, v, x]) => `<li class="m-${v}"><span>${m}</span><i>${v === 'none' ? x : `${V.WORD[v]} · ${x}`}</i></li>`).join('')}</ul></div>`; }).join('')}</div>`).join('');
+  // The track record: research/track_record.json (track_record.py, daily in CI) beside vsmarket.js's grades against the close
+  const TR = 'research/track_record.json';
+  const trLoad = () => (local ? fetch('/' + TR) : fetch('https://raw.githubusercontent.com/wizard-ron17/dong-tool/main/' + TR).then(r => r.ok ? r : Promise.reject()).catch(() => fetch('/' + TR))).then(r => r.json());
+  const TRS = [['nhl', 'NHL'], ['nba', 'NBA'], ['nfl', 'NFL'], ['soccer', 'Soccer']];
+  const p1 = (x) => (x * 100).toFixed(1) + '%', l4 = (x) => x.toFixed(4).replace(/^0/, ''), dt = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  function bandRows(b) {
+    return `<div class="cb">${b.map(([l, n, p, h]) => `<div class="cb-r" title="${n.toLocaleString()} prices: priced ${p1(p)}, hit ${p1(h)}"><span>${l}</span>
+      <span class="cb-t"><u style="left:${Math.min(p, h) * 100}%;width:${Math.abs(p - h) * 100}%"></u><i style="left:${p * 100}%"></i><em style="left:${h * 100}%"></em></span><span>${p1(p)} → ${p1(h)}</span></div>`).join('')}
+      <div class="cb-k"><span class="k1">priced</span><span class="k2">hit</span><span style="margin-left:auto">by the price we gave</span></div></div>`;
   }
+  const vRow = (r) => r.v === 'none' ? `<div class="vc-r"><span>${esc(r.m)}</span><span class="vc-v vc-none">Not graded</span></div>`
+    : `<div class="vc-r"><span>${esc(r.m)}</span><span class="vc-v vc-${r.v}">${RonVs.WORD[r.v]}</span><small>ours <b>${l4(r.ours)}</b>, close <b>${l4(r.close)}</b>${r.n ? ` on ${r.n.toLocaleString()} lines` : ''}${r.w != null ? ` · blend ${Math.round(r.w * 100)}% ours` : ''}</small></div>`;
+  function drawTrack(R, V) {
+    const nav = {}; for (const r of R.rows) ((nav[r.s.toLowerCase()] ??= {})[r.t] ??= []).push(r);
+    const live = R.rows.reduce((a, r) => a + r.n, 0);
+    document.getElementById('s-live').textContent = fmtN(live);
+    document.getElementById('tr-sub').textContent = `this season, ${live.toLocaleString()} live prices through ${dt(new Date(Date.parse(R.at) - 864e5).toISOString().slice(0, 10))}`;
+    const card = (sp, k, nm) => { const L = nav[sp]?.[k] || [], C = V?.ROWS[sp]?.[k] || [];
+      return `<div class="tr-c" id="t-${sp}-${k}"><h3><span>${esc(nm)}</span>${V ? V.chip(sp, k, { menu: true }) : ''}</h3>
+        ${L.length ? `<div class="tr-hd"><span>Market</span><span>Graded</span><span>Priced</span><span>Hit</span><span></span></div>${L.map(r => `<details class="tr-m"><summary><span>${esc(r.m)}</span><b>${r.n.toLocaleString()}</b><b>${p1(r.p)}</b><b class="h">${p1(r.h)}</b><i>›</i></summary>${bandRows(r.b)}</details>`).join('')}`
+        : '<p class="intro">These boards show a projection, not one line\'s price, so there\'s no hit rate of our own to keep. The closing line below is the test.</p>'}
+        ${C.length ? `<div class="vc"><h4>Against the closing line</h4>${C.map(vRow).join('')}</div>` : ''}</div>`; };
+    const names = window.RonVs?.NAMES || {}, el = document.getElementById('tr'), jump = document.getElementById('tr-jump');
+    let sel = (location.hash.match(/^#t-(\w+)-/) || [])[1] || 'nhl';
+    const show = (sp) => { sel = sp; jump.innerHTML = TRS.map(([k, l]) => `<button aria-pressed="${k === sp}" data-s="${k}">${ICO[l]} ${l}</button>`).join('');
+      el.innerHTML = `<div class="tr-g">${Object.entries(names[sp] || {}).map(([k, nm]) => card(sp, k, nm)).join('')}</div>`;
+      const G = V?.GAMES[sp]; document.getElementById('tr-note').innerHTML = V ? `Closing-line grades: ${G} games, ${V.SINCE_OF[sp] || V.SINCE} to ${V.TO_OF[sp] || V.AS_OF}. We call it <b>ours</b> or <b>the close</b> only when the gap is bigger than chance would explain; otherwise it's even.${sp === 'soccer' ? ' Soccer\'s live record is small so far: most of it is MLS, with the European leagues added on December 26.' : ''} MLB\'s 2026 record is in its scorecard above; it starts again in March.` : ''; };
+    jump.onclick = (e) => { const b = e.target.closest('button[data-s]'); if (b) show(b.dataset.s); };
+    const go = () => { const m = location.hash.match(/^#t-(\w+)-(\w+)$/); if (!m) return; if (m[1] !== sel) show(m[1]); const c = document.getElementById(location.hash.slice(1)); if (c) { c.classList.add('hl'); c.scrollIntoView({ block: 'start' }); } };
+    show(TRS.some(([k]) => k === sel) ? sel : 'nhl'); go(); addEventListener('hashchange', go);
+    if (/^#(track|bytool)$/.test(location.hash)) document.getElementById('track').scrollIntoView();
+  }
+  trLoad().then((R) => (window.RonVs?.ready || Promise.reject()).catch(() => null).then((V) => drawTrack(R, V))).catch(() => { document.getElementById('tr').innerHTML = '<div class="loading">Couldn\'t load the record. Refresh to try again.</div>'; });
 
   const NULL = [
     ['NFL', 'The defense', 'The opponent\'s touchdowns allowed looked obvious and wasn\'t reliable from one half of a season to the other. Rebuilt twice; out.'],
@@ -433,6 +494,8 @@
     ['NHL', 'Goalie quality (GSAx)', 'Goals saved above expected has split-half reliability 0.15 and made the saves and goals models worse.'],
     ['NHL', 'Even-strength vs power-play goals', 'Splitting the goal model in two was worse than one model with PP time as an input.'],
     ['NHL', 'Corsi, Fenwick, "involvement"', 'Shot-attempt shares and share-of-team-scoring failed in four different markets. They restate ice time.'],
+    ['NBA', '"Stars are overpriced"', 'The idea that books shade toward famous names: on 22 stars\' points lines the market\'s Over chance and the hit rate matched (<b>49.9%</b> vs <b>50.3%</b>).'],
+    ['NHL', 'Morning power-play units', 'A published lineup source had <b>90%</b> of first-unit players right against <b>86%</b> for last game\'s units, and the price barely moved. Still being recorded.'],
     ['NHL', 'Expected goals (xG)', 'A small real gain for goals only, not enough to ship yet.'],
     ['MLB', 'Pitch-mix synergy', 'Matching a hitter\'s damage by pitch type to the pitcher\'s mix: no out-of-sample home-run signal. Removed from the score (the chart stays, for reading).'],
     ['MLB', 'Stronger walk shrinkage', 'Shrinking walk rates harder, or a binomial model, lost log loss. The live high-line bias is a level issue, not variance.'],
@@ -447,6 +510,7 @@
   addEventListener('scroll', () => {
     let cur = null;
     for (const a of chips) { const s = document.querySelector(a.getAttribute('href')); if (s && s.getBoundingClientRect().top < 120) cur = a; }
+    if (cur && !cur.classList.contains('on') && innerWidth <= 700) cur.parentNode.scrollTo({ left: cur.offsetLeft - 60, behavior: 'smooth' });
     chips.forEach(a => a.classList.toggle('on', a === cur));
   }, { passive: true });
 </script>

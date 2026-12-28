@@ -215,6 +215,7 @@ def nfl_yards():
         base = qb if key in ("pass", "qbrush") else skill
         q = base[pop(base) & (base.games_prior >= 3)].dropna(subset=fs + [y]).copy()
         q["line"] = np.floor(q[y + "_prior"]) + 0.5
+        if key in Y.LOG_MARKETS: q = Y.logged(q, fs)          # as shipped since 12/09
         _, _, t = Y.walk(q, fs, y, "line")
         score("NFL", lab, "prior-based line", t.p, (t[y] > t.line), t.season.nunique(), tool="Yards",
               note="line = his own prior rounded to .5, the way the research prices it")
@@ -331,6 +332,20 @@ def nba_first():
           note="starters only; tip records + the line x his own first-basket record")
 
 
+# ── Soccer (12/28) ──────────────────────────────────────────────────────────
+# Walk-forward prices IF HE PLAYS, before the lineups, that research/sgp_soccer.py saves for all eight leagues (each
+# season priced by a fit on the ones before it). Run that first: it caches research/.cache/soccer/sgp-<league>.parquet.
+def soccer():
+    from sgp_soccer import LEAGUES, OUT
+    D = pd.concat([pd.read_parquet(OUT(l)) for l in LEAGUES]).drop_duplicates(["lg", "gid", "pid"])
+    ns = D.season.nunique(); note = "all eight leagues, players who took part, priced before the lineups"
+    score("Soccer", "Anytime goal", "1+", D.g, D.goals > 0, ns, tool="Goals", note=note)
+    for k in (1, 2, 3): score("Soccer", f"Shots {k}+", f"{k}+", D[f"sh{k - .5}"], D.shots >= k, ns, tool="Shots", note=note)
+    for k in (1, 2): score("Soccer", f"On target {k}+", f"{k}+", D[f"sot{k - .5}"], D.sots >= k, ns, tool="Shots", note=note)
+
+
+if __name__ == "__main__" and _ARGV[1:] == ["soccer"]:
+    print("Soccer"); guard("soccer", soccer); merge_report(); sys.exit(0)
 if __name__ == "__main__" and _ARGV[1:] == ["nhl-goals"]:
     print("NHL goals")
     guard("goals", nhl_goals)
@@ -355,6 +370,7 @@ if __name__ == "__main__":
                                             ("interceptions", nfl_interceptions), ("kickers", nfl_kickers),
                                             ("completions", nfl_completions), ("yards", nfl_yards))]
     print("NBA"); [guard(n, f) for n, f in (("threes", nba_threes), ("points", nba_points), ("ddtd", nba_ddtd), ("first", nba_first))]
+    print("Soccer"); guard("soccer", soccer)
     print("MLB"); guard("mlb", mlb_live)
     json.dump(RESULTS, open(os.path.join(HERE, "model_audit.json"), "w"), indent=1, default=float)
     print(f"\nwrote research/model_audit.json — {len(RESULTS)} markets")

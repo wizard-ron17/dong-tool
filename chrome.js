@@ -221,8 +221,8 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   // from vsmarket.js's per-market table. Boards redraw their toolbars, so a light observer puts the chip back.
   let vsP = null, vsQ = false;
   function vsLoad() {
-    vsP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vsmarket.js?v=3'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
-      .then(() => { vsPaint(); new MutationObserver(() => { if (!vsQ) { vsQ = true; requestAnimationFrame(() => { vsQ = false; vsPaint(); }); } }).observe(document.body, { childList: true, subtree: true }); }, () => {});
+    vsP ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/vsmarket.js?v=4'; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+      .then(() => window.RonVs.ready).then(() => { vsPaint(); new MutationObserver(() => { if (!vsQ) { vsQ = true; requestAnimationFrame(() => { vsQ = false; vsPaint(); }); } }).observe(document.body, { childList: true, subtree: true }); }, () => {});
   }
   function vsPaint() {
     const V = window.RonVs, sp = CFG?.sport; if (!V || !V.TOOLS[sp]) return;

@@ -1,0 +1,48 @@
+name: Track record
+
+# The Models page's live record (research/track_record.py): every sport's frozen boards against results, added up once a day.
+# Two crons because GitHub drops some; a second run the same day changes nothing. Data only: [skip netlify].
+on:
+  schedule:
+    - cron: '23 10 * * *'
+    - cron: '41 13 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write        # build alerts (scripts/build-alert.sh)
+
+concurrency:
+  group: track-record
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install -q numpy
+      - name: Add up the record
+        run: python3 research/track_record.py --local
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add research/track_record.json research/track_state.json
+          git diff --staged --quiet && { echo "No changes to commit"; exit 0; }
+          git commit -q -m "Update research/track_record.json [skip netlify]"
+          for i in 1 2 3 4 5; do git push -q && exit 0; sleep $((i * 5)); git pull -q --rebase; done; exit 1
+      - name: Close the alert when green
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-alert.sh ok "track record"
+      - name: Alert on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-alert.sh fail "track record"
