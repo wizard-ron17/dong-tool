@@ -372,6 +372,16 @@
     sA: 0.038,     // his shots over + his assist [.028, .048]
     hB: 0.012,     // his hits over + his blocks over [.005, .018]
     hP: -0.016,    // his hits over + his point [-.025, -.005] — grinders don't score
+    // one player's points and power-play points with his other bets: multiplied until 12/29, and landing up to 2.5x as often as that
+    // (research/nhl_pairs_check.py: the rho that makes the pair's PRICE come true, better on a season it hadn't seen). Overs one bet settles are nhlIn's.
+    sP: 0.205,  // his shots over + his point [0.184, 0.229]
+    sP2: 0.207,  // his shots over + 2+ points [0.175, 0.237]
+    gP2: 0.66,  // his goal + his 2+ points [0.638, 0.680]
+    aP2: 0.727,  // his assist + his 2+ points [0.693, 0.751]
+    sK: 0.155,  // his shots over + his power-play point [0.120, 0.197]
+    gK: 0.492,  // his goal + his power-play point [0.465, 0.519]
+    aK: 0.66,  // his assist + his power-play point [0.627, 0.692]
+    kP2: 0.627,  // his power-play point + his 2+ points [0.595, 0.653]
     svGa: -0.143,  // a goalie's saves over + his GA over [-.174, -.116] — a goal is a save that didn't happen
     // teammates
     gA: 0.142,     // goal + a teammate's assist [.135, .151] — the same play
@@ -379,6 +389,10 @@
     pP: 0.142,     // two teammates' points [.135, .149]
     gP: 0.105,     // goal + a teammate's point [.097, .112]
     aP: 0.134,     // assist + a teammate's point [.127, .141]
+    mkK: 0.46,  // two teammates' power-play points [0.430, 0.491]
+    mkP: 0.105,  // power-play point + a teammate's point [0.076, 0.131]
+    mgK: 0.09,  // goal + a teammate's power-play point [0.070, 0.108]
+    maK: 0.089,  // assist + a teammate's power-play point [0.064, 0.110]
     sS: 0.014,     // two teammates' shots overs [.007, .018]
     sGmate: -0.013,// shots over + a teammate's goal [-.021, -.003] — one shooter's volume is another's
     hH: 0.039,     // two teammates' hits overs [.030, .047]
@@ -390,6 +404,7 @@
     sSopp: -0.013, // shots overs on opposite sides [-.017, -.006] — one team's possession
     hHopp: 0.026,  // hits overs on opposite sides [.017, .032] — a physical game
     bSopp: 0.012,  // blocks over + an opponent's shots over [.005, .018]
+    kKopp: 0.065,  // power-play points on opposite sides [0.025, 0.111]
     svS: 0.223,    // goalie saves over + an opposing skater's shots over [.215, .230]
     svG: -0.073,   // goalie saves over + an opposing skater's goal [-.082, -.064]
     svA: -0.077,   // … + an opposing skater's assist [-.086, -.068]
@@ -397,6 +412,8 @@
     gaG: 0.347,    // goalie GA over 2.5 + an opposing skater's goal [.339, .356]
     gaA: 0.382,    // … + an opposing skater's assist [.373, .390]
     gaP: 0.430,    // … + an opposing skater's point [.422, .439]
+    svK: -0.039,  // saves over + an opposing skater's power-play point [-0.077, -0.003]
+    gaK: 0.365,  // GA over 2.5 + an opposing skater's power-play point [0.312, 0.414]
     svSv: -0.097,  // both goalies' saves overs [-.149, -.057] — one team is carrying the play
   };
   const SGP_NHL_WHY = { sG: 'his shots are his goal chances', sA: 'a busy night is a busy night', hB: 'a big-minutes grinder', hP: 'grinders rarely score',
@@ -405,8 +422,11 @@
     svGown: 'a busy goalie, a tilted game', gGopp: 'opposite sides of one scoreboard', pPopp: 'opposite sides of one scoreboard', sSopp: 'one team has the puck',
     hHopp: 'a physical game', bSopp: 'their shots are his blocks', svS: 'their shots are his saves', svG: 'a goal is a save that didn\'t happen',
     svA: 'a goal is a save that didn\'t happen', svP: 'a goal is a save that didn\'t happen', gaG: 'their goals are his goals allowed', gaA: 'their goals are his goals allowed',
-    gaP: 'their goals are his goals allowed', svSv: 'one team is carrying the play' };
-  const NHL_KIND = { g1: 'g', g2: 'g', g3: 'g', gp1: 'g', gpp: 'g', ast: 'a', pts: 'p', ppp: 'p', sog: 's', hit: 'h', blk: 'b', sv: 'sv', ga: 'ga' };
+    gaP: 'their goals are his goals allowed', svSv: 'one team is carrying the play',
+    sP: 'his shots are his points', sP2: 'his shots are his points', gP2: 'his goal is one of his points', aP2: 'his assist is one of his points', sK: 'his shots are his points',
+    gK: 'the same goal can be both', aK: 'the same assist can be both', kP2: 'his power-play point is one of his points', mkK: 'one power-play goal pays them both',
+    mkP: 'one goal pays them both', mgK: 'one goal pays them both', maK: 'one goal pays them both', kKopp: 'a night of penalties', svK: 'a goal is a save that didn\'t happen', gaK: 'their goals are his goals allowed' };
+  const NHL_KIND = { g1: 'g', g2: 'g', g3: 'g', gp1: 'g', gpp: 'g', ast: 'a', pts: 'p', ppp: 'k', sog: 's', hit: 'h', blk: 'b', sv: 'sv', ga: 'ga' };
   /** The measured rule for two NHL legs in one game (null = independent). */
   function sgpRuleNHL(a, b) {
     if (a.sp !== 'nhl' || b.sp !== 'nhl' || !a.g || a.g !== b.g) return null;
@@ -416,11 +436,15 @@
     const same = a.i === b.i, mate = !same && a.t === b.t, opp = a.t !== b.t;
     if (same) {
       if (is('s', 'g')) return 'sG'; if (is('s', 'a')) return 'sA'; if (is('h', 'b')) return 'hB'; if (is('h', 'p')) return 'hP'; if (is('sv', 'ga')) return 'svGa';
+      const p2 = (ka === 'p' ? a : kb === 'p' ? b : {}).L >= 1.5;
+      if (is('s', 'p')) return p2 ? 'sP2' : 'sP'; if (p2 && is('g', 'p')) return 'gP2'; if (p2 && is('a', 'p')) return 'aP2'; if (p2 && is('k', 'p')) return 'kP2';
+      if (is('s', 'k')) return 'sK'; if (is('g', 'k')) return 'gK'; if (is('a', 'k')) return 'aK';
       return null;
     }
     if (mate) {
       if (goalie(ka) || goalie(kb)) return is('sv', 'g') ? 'svGown' : null;
       if (is('g', 'a')) return 'gA'; if (is('a', 'a')) return 'aA'; if (is('p', 'p')) return 'pP'; if (is('g', 'p')) return 'gP'; if (is('a', 'p')) return 'aP';
+      if (is('k', 'k')) return 'mkK'; if (is('k', 'p')) return 'mkP'; if (is('g', 'k')) return 'mgK'; if (is('a', 'k')) return 'maK';
       if (is('s', 's')) return 'sS'; if (is('s', 'g')) return 'sGmate'; if (is('h', 'h')) return 'hH'; if (is('b', 'b')) return 'bB';
       return null;
     }
@@ -428,6 +452,7 @@
       if (is('sv', 'sv')) return 'svSv';
       if (is('sv', 's')) return 'svS'; if (is('sv', 'g')) return 'svG'; if (is('sv', 'a')) return 'svA'; if (is('sv', 'p')) return 'svP';
       if (is('ga', 'g')) return 'gaG'; if (is('ga', 'a')) return 'gaA'; if (is('ga', 'p')) return 'gaP';
+      if (is('k', 'k')) return 'kKopp'; if (is('sv', 'k')) return 'svK'; if (is('ga', 'k')) return 'gaK';
       if (is('g', 'g')) return 'gGopp'; if (is('p', 'p')) return 'pPopp'; if (is('s', 's')) return 'sSopp'; if (is('h', 'h')) return 'hHopp'; if (is('b', 's')) return 'bSopp';
     }
     return null;
@@ -447,10 +472,23 @@
   const NHL_REL_WORD = { both: 'linemates on the same power play', line: 'linemates', pp: 'the same power-play unit', apart: 'different lines' };
   const nhlWhy = (k, a, b) => { const rel = nhlLineRho(k, a, b) != null ? nhlLineRel(a, b) : null; return SGP_NHL_WHY[k] + (rel ? ` (${NHL_REL_WORD[rel]})` : ''); };
   const sgpRhoNHL = (a, b) => { const k = sgpRuleNHL(a, b); if (!k) return 0; const r = nhlLineRho(k, a, b); return side(a) * side(b) * (r ?? SGP_NHL[k]); };
-  /** A player's goal or assist (1+) already IS a point: over 0.5 points on the same player adds nothing. */
-  const impliedNHL = (legs) => legs.filter(l => !(side(l) > 0 && l.m === 'pts' && l.L === 0.5 &&
-    legs.some(o => o !== l && side(o) > 0 && o.i === l.i && ['g1', 'ast'].includes(o.m))));
+  /** For one player: does an Over on a make b's Over certain? A goal is a shot and a point, two goals two of each; an assist or a power-play
+   *  point is a point; a power-play goal is a power-play point. */
+  function nhlIn(a, b) {
+    if (a.sp !== 'nhl' || b.sp !== 'nhl' || !a.i || a.i !== b.i || a.g !== b.g || a.m === b.m) return false;
+    const n = { g1: 1, gp1: 1, gpp: 1, gf: 1, gl: 1, g2: 2, g3: 3 }, L = (l) => l.L ?? 0.5;
+    if (n[a.m]) return n[b.m] ? ['g1', 'g2'].includes(b.m) && n[b.m] <= n[a.m] : ['pts', 'sog'].includes(b.m) ? L(b) < n[a.m] : a.m === 'gpp' && b.m === 'ppp' && L(b) < 1;
+    return (a.m === 'ast' || a.m === 'ppp') && b.m === 'pts' && L(b) <= L(a);
+  }
+  /** Legs another leg already settles add nothing. */
+  const impliedNHL = (legs) => legs.filter(l => !(l.m === 'pts' && side(l) > 0 && l.L < 2 && ['g1', 'ast'].every(m => legs.some(o => o.m === m && o.i === l.i && o.g === l.g && side(o) > 0))) && !legs.some(o => o !== l && (side(l) > 0 && side(o) > 0 ? nhlIn(o, l) : side(l) < 0 && side(o) < 0 && nhlIn(l, o))));
   function priceNHL(legs, naive) {
+    for (const a of legs) for (const b of legs) if (side(a) > 0 && side(b) < 0 && nhlIn(a, b))
+      return { p: 1e-6, corr: 'sgp', why: ['two legs can\'t both win'], notes: [`<b>${parEsc(a.n)}</b>: ${parEsc(a.s)} and ${parEsc(b.s)} can't both win. Take one out.`] };
+    for (const m of ['gf', 'gl']) {
+      const f = legs.filter(l => l.m === m && side(l) > 0), two = f.find((a, i) => f.some((b, j) => j < i && a.g === b.g && a.i !== b.i));
+      if (two) return { p: 1e-6, corr: 'sgp', why: ['two legs can\'t both win'], notes: [`Two ${m === 'gf' ? 'first' : 'last'} goalscorers in one game can't both win. Take <b>${parEsc(two.n)}</b> or the other out.`] };
+    }
     if (legs.length > 1 && legs.every(l => l.m === 'g1' && side(l) > 0)) {
       const f = goalGroupMult(legs);
       if (f != null) {
@@ -475,7 +513,7 @@
       const res = SGP.price(core, sgpRhoNHL);
       if (res.pairs.length || core.length < legs.length) {
         const why = [...new Set(res.pairs.map(q => { const k = sgpRuleNHL(core[q.a], core[q.b]); return k ? (q.rho > 0 ? '▲ ' : '▼ ') + nhlWhy(k, core[q.a], core[q.b]) : null; }).filter(Boolean))];
-        if (core.length < legs.length) why.push('a goal or assist already counts as his point');
+        if (core.length < legs.length) why.push('one leg already settles another');
         return { p: res.p, corr: 'sgp', why, notes: [sgpNote(why, res.p, naive)] };
       }
     }

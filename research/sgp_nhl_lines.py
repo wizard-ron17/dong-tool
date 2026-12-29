@@ -14,6 +14,9 @@ using the lines from each team's PREVIOUS game: what is known before puck drop.
   pp     same power-play unit only
   both   linemates and the same power-play unit
   apart  neither
+
+12/29: goal + assist and goal + point for power-play mates, and every power-play-point pair (mkK, mkP, mgK, maK), were set by
+nhl_pairs_check.py instead (what makes the pair's PRICE come true). A rerun here overwrites them: rerun that and put them back.
 """
 import json, os, sys
 from collections import defaultdict

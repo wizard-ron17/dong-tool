@@ -64,7 +64,7 @@ def even_nb(mu, alpha, y):
 
 
 def skaters():
-    S = SG.D.copy()
+    S = SG.D.copy(); S["pptoi_l5_D"] = S.pptoi_l5 * (S.role == "D")          # nhl_goals.py's 12/10 input
     S["gkey"] = S.date.astype(str) + "|" + [ "|".join(sorted((a, b))) for a, b in zip(S.team, S.opp)]
     pts = PT.D[["season", "date", "pid", "a", "pts"]] if hasattr(PT, "D") else pd.read_parquet(os.path.join(HERE, "nhl_points.parquet"))[["season", "date", "pid", "a", "pts"]]
     S = S.merge(pts, on=["season", "date", "pid"], how="left")
