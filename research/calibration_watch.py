@@ -193,6 +193,8 @@ def soccer(files):
             if pooled: continue
             raise
         box = {gid: {r[0]: r for r in (g.get('players') or [])} for gid, g in R.items()}
+        # the first goal in the 90, own goals skipped (12/29): (minute, scorer)
+        f1 = {gid: next(((x['m'], x['pid']) for x in g.get('goals') or [] if x.get('kind') != 'Own goal' and x['m'] <= 90), None) for gid, g in R.items()}
         for d, games in H.items():
             for gid, ps in games.items():
                 B = box.get(gid)
@@ -202,6 +204,9 @@ def soccer(files):
                     if not r or not r[5]: continue
                     v = v if isinstance(v, dict) else {'g': v}; who = (' starters' if r[4] else ' subs') if pooled else ''
                     add('Goal' + who if pooled else 'Anytime goal', d, v.get('g'), int((r[6] or 0) >= 1))
+                    add('2+ goals' + who, d, v.get('g2'), int((r[6] or 0) >= 2)); add('Assist' + who, d, v.get('as'), int((r[7] or 0) >= 1))
+                    F = f1.get(gid)                                      # a man who came on after the first goal was refunded
+                    if r[4] or (F and F[1] == pid) or (R[gid].get('len') or 90) - r[5] < (F[0] if F else 90): add('First goal' + who, d, v.get('gf'), int(bool(F) and F[1] == pid))
                     for key, i, lab in (('sh', 8, 'Shots'), ('sot', 9, 'On target' if pooled else 'Shots on target')):
                         L = v.get(key) or []
                         for k in (1, 2, 3):

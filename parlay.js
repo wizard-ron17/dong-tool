@@ -591,14 +591,24 @@
   // One player's markets are nested: a goal is a shot on target, a shot on target is a shot. So a goal with 1+ shot is just the
   // goal, and only the pairs where neither settles the other carry a rho. Two men in one game barely move together: teammates'
   // goals are independent, and one man's goal takes a little off a teammate's shots.
-  const SGP_SOC = { 'same|g|sh1.5': [0.529, 0.504], 'same|g|sh2.5': [0.451, 0.423], 'same|g|sh3.5': [0.395, 0.362], 'same|g|sh4.5': [0.363, 0.337], 'same|g|sot1.5': [0.66, 0.646], 'same|g|sot2.5': [0.594, 0.575], 'same|sot0.5|sh1.5': [0.692, 0.67], 'same|sot0.5|sh2.5': [0.632, 0.601], 'same|sot0.5|sh3.5': [0.601, 0.573], 'same|sot0.5|sh4.5': [0.572, 0.544], 'same|sot1.5|sh2.5': [0.743, 0.72], 'same|sot1.5|sh3.5': [0.687, 0.664], 'same|sot1.5|sh4.5': [0.655, 0.632], 'same|sot2.5|sh3.5': [0.76, 0.742], 'same|sot2.5|sh4.5': [0.719, 0.704], 'team|g|g': [0, 0], 'opp|g|g': [0, 0], 'team|g|sh': [-0.021, -0.02], 'opp|g|sh': [0.011, 0.013], 'team|g|sot': [0, 0], 'opp|g|sot': [0, 0], 'team|sh|sh': [0.031, 0.042], 'opp|sh|sh': [-0.024, -0.028], 'team|sh|sot': [0.01, 0.015], 'opp|sh|sot': [0, 0], 'team|sot|sot': [0.018, 0.013], 'opp|sot|sot': [0, -0.009] };
-  const SOC_WHY = { same: 'his shots are his goal chances', team: 'teammates share the ball', opp: 'one side has the ball' };
-  const socKind = (l) => l.m === 'g1' ? 'g' : l.m === 'sh' || l.m === 'sot' ? l.m : null;
-  /** For one player: does an Over on a make b's Over certain? A goal is 1+ on target and 1+ shot, 2+ on target is 2+ shots. */
+  const SGP_SOC = { 'same|g|sh1.5': [0.529, 0.504], 'same|g|sh2.5': [0.451, 0.423], 'same|g|sh3.5': [0.395, 0.362], 'same|g|sh4.5': [0.363, 0.337], 'same|g|sot1.5': [0.66, 0.646], 'same|g|sot2.5': [0.594, 0.575], 'same|sot0.5|sh1.5': [0.692, 0.67], 'same|sot0.5|sh2.5': [0.632, 0.601], 'same|sot0.5|sh3.5': [0.601, 0.573], 'same|sot0.5|sh4.5': [0.572, 0.544], 'same|sot1.5|sh2.5': [0.743, 0.72], 'same|sot1.5|sh3.5': [0.687, 0.664], 'same|sot1.5|sh4.5': [0.655, 0.632], 'same|sot2.5|sh3.5': [0.76, 0.742], 'same|sot2.5|sh4.5': [0.719, 0.704], 'team|g|g': [0, 0], 'opp|g|g': [0, 0], 'team|g|sh': [-0.021, -0.02], 'opp|g|sh': [0.011, 0.013], 'team|g|sot': [0, 0], 'opp|g|sot': [0, 0], 'team|sh|sh': [0.031, 0.042], 'opp|sh|sh': [-0.024, -0.028], 'team|sh|sot': [0.01, 0.015], 'opp|sh|sot': [0, 0], 'team|sot|sot': [0.018, 0.013], 'opp|sot|sot': [0, -0.009],
+    // assists, 2+ goals and the first goal (12/29): research/sgp_soccer_props.py, 200,000 player-games in 6,671 games since 2024
+    'same|as|g': [0.049, 0.028], 'same|as|g2': [0, 0], 'same|as|gf': [-0.092, -0.084], 'same|as|sh1.5': [0.112, 0.077], 'same|as|sh2.5': [0.087, 0.055], 'same|as|sh3.5': [0.082, 0.046], 'same|as|sot0.5': [0.091, 0.054], 'same|as|sot1.5': [0.07, 0.032], 'same|g2|sh2.5': [0.578, 0.551], 'same|g2|sh3.5': [0.499, 0.468], 'same|g2|sh4.5': [0.448, 0.421], 'same|g2|sot2.5': [0.715, 0.706], 'same|gf|g2': [0.581, 0.59], 'same|gf|sh1.5': [0.365, 0.376], 'same|gf|sh2.5': [0.287, 0.3], 'same|gf|sh3.5': [0.213, 0.227], 'same|gf|sh4.5': [0.176, 0.184], 'same|gf|sot1.5': [0.472, 0.481], 'same|gf|sot2.5': [0.364, 0.372], 'team|as|as': [0, -0.021], 'opp|as|as': [0, 0], 'team|as|g': [0.188, 0.212], 'opp|as|g': [0, 0], 'team|as|g2': [0.226, 0.23], 'opp|as|g2': [0, 0], 'team|as|gf': [0.128, 0.136], 'opp|as|gf': [-0.079, -0.096], 'team|as|sh': [0, -0.012], 'opp|as|sh': [0, 0.016], 'team|as|sot': [0.071, 0.082], 'opp|as|sot': [0, 0.013], 'team|g2|g2': [0, 0], 'opp|g2|g2': [0, 0], 'team|g2|g': [-0.038, -0.024], 'opp|g2|g': [0, 0], 'team|g2|gf': [-0.151, -0.148], 'opp|g2|gf': [-0.079, -0.092], 'team|g2|sh': [-0.033, -0.022], 'opp|g2|sh': [-0.016, 0], 'team|g2|sot': [-0.02, 0], 'opp|g2|sot': [0, 0], 'team|gf|g': [-0.077, -0.125], 'opp|gf|g': [-0.06, -0.096], 'team|gf|sh': [-0.038, -0.045], 'opp|gf|sh': [0.03, 0.015], 'team|gf|sot': [-0.046, -0.049], 'opp|gf|sot': [-0.017, -0.023] };
+  const SOC_KIND = { g1: 'g', g2: 'g2', gf: 'gf', ast: 'as', sh: 'sh', sot: 'sot' }, SOC_SEQ = ['as', 'g2', 'gf', 'g', 'sh', 'sot'];
+  const socKind = (l) => SOC_KIND[l.m] || null;
+  const socWhy = (a, b) => { const K = [socKind(a), socKind(b)], as = K.includes('as'), goal = K.some(k => ['g', 'g2', 'gf'].includes(k));
+    if (a.i === b.i) return as ? (K.includes('gf') ? 'if he scores first he didn\'t set it up' : 'a busy night in attack lifts both') : 'his shots are his goal chances';
+    if (K[0] === 'gf' && K[1] === 'gf') return 'only one man scores first';
+    if (K.includes('gf')) return a.t === b.t && as ? 'a goal comes with its assist' : 'only one goal is the first';
+    return a.t !== b.t ? 'one side has the ball' : as && goal ? 'a goal comes with its assist' : as && K.includes('sot') ? 'his passes are their chances' : 'teammates share the ball'; };
+  /** For one player: does an Over on a make b's Over certain? A goal is 1+ on target and 1+ shot, two are 2+ of each, the first goal is a
+   *  goal, 2+ on target is 2+ shots. */
   function socIn(a, b) {
     const ka = socKind(a), kb = socKind(b);
     if (a.i !== b.i || ka === kb || !ka || !kb) return false;
-    if (ka === 'g') return b.L === 0.5;
+    if (ka === 'as' || kb === 'as') return false;
+    if (ka === 'g') return (kb === 'sh' || kb === 'sot') && b.L === 0.5;
+    if (ka === 'gf' || ka === 'g2') return kb === 'g' || (kb === 'sh' || kb === 'sot') && b.L <= (ka === 'g2' ? 1.5 : 0.5);
     return ka === 'sot' && kb === 'sh' && b.L <= a.L;
   }
   const socRho = (a, b) => {
@@ -608,24 +618,27 @@
     if (socIn(a, b) || socIn(b, a)) return 0.98 * sg;
     if (a.i === b.i) {
       if (ka === kb) return 0;
-      const nm = (l, k) => k === 'g' ? 'g' : k + Math.min(l.L, k === 'sh' ? 4.5 : 2.5), x = nm(a, ka), y = nm(b, kb);
+      const as = ka === 'as' || kb === 'as', nm = (l, k) => k !== 'sh' && k !== 'sot' ? k : k + (as ? k === 'sh' ? Math.min(3.5, Math.max(1.5, l.L)) : Math.min(1.5, l.L) : Math.min(l.L, k === 'sh' ? 4.5 : 2.5)), x = nm(a, ka), y = nm(b, kb);
       const r = SGP_SOC[`same|${x}|${y}`] || SGP_SOC[`same|${y}|${x}`];
       return r ? sg * r[a.xi && b.xi ? 1 : 0] : 0;
     }
-    const [x, y] = ['g', 'sh', 'sot'].filter(k => k === ka || k === kb).concat(ka === kb ? [ka] : []);
+    if (ka === 'gf' && kb === 'gf') return -0.98 * sg;                   // one first goal a game
+    const [x, y] = SOC_SEQ.filter(k => k === ka || k === kb).concat(ka === kb ? [ka] : []);
     const r = SGP_SOC[`${a.t === b.t ? 'team' : 'opp'}|${x}|${y}`]; return r ? sg * r[a.xi && b.xi ? 1 : 0] : 0;
   };
   function priceSoccer(legs, naive) {
     if (legs.length < 2 || !window.SGP) return { p: naive, corr: null };
+    const f1 = legs.filter(l => l.m === 'gf' && side(l) > 0), f2 = f1.find((a, i) => f1.some((b, j) => j < i && a.g === b.g && a.i !== b.i));
+    if (f2) return { p: 1e-6, corr: 'sgp', why: ['two legs can\'t both win'], notes: [`Two first goalscorers in one game can't both win. Take <b>${parEsc(f2.n)}</b> or the other out.`] };
     // his goal with his Under 0.5 shots: they can't both land
     for (const a of legs) for (const b of legs) if (side(a) > 0 && side(b) < 0 && socIn(a, b))
       return { p: 1e-6, corr: 'sgp', why: ['two legs can\'t both win'], notes: [`<b>${parEsc(a.n)}</b>: ${parEsc(a.s)} and ${parEsc(b.s)} can't both win. Take one out.`] };
     // a leg another one settles adds nothing: 1+ shot beside his goal, or No goal beside Under 0.5 on target
     const core = legs.filter(l => !legs.some(o => o !== l && (side(l) > 0 && side(o) > 0 ? socIn(o, l) : side(l) < 0 && side(o) < 0 && socIn(l, o))));
-    const res = SGP.price(core, socRho), same = (q) => core[q.a].i === core[q.b].i ? 'same' : core[q.a].t === core[q.b].t ? 'team' : 'opp';
+    const res = SGP.price(core, socRho), why2 = (q) => socWhy(core[q.a], core[q.b]);
     const shared = legs.some((a, i) => legs.some((b, j) => j > i && a.g && a.g === b.g));
-    if (!res.pairs.length && core.length === legs.length) return shared ? { p: naive, corr: 'indep', notes: ['Same-game legs, but measured independent over 11,253 games: multiplying them is the fair same-game price.'] } : { p: naive, corr: null };
-    const why = [...new Set(res.pairs.map(q => (q.rho > 0 ? '▲ ' : '▼ ') + SOC_WHY[same(q)]))];
+    if (!res.pairs.length && core.length === legs.length) return shared ? { p: naive, corr: 'indep', notes: ['Same-game legs, but measured independent over thousands of games: multiplying them is the fair same-game price.'] } : { p: naive, corr: null };
+    const why = [...new Set(res.pairs.map(q => (q.rho > 0 ? '▲ ' : '▼ ') + why2(q)))];
     if (core.length < legs.length) why.push('one leg already settles another');
     return { p: res.p, corr: 'sgp', why, notes: [sgpNote(why, res.p, naive)] };
   }

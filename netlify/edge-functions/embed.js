@@ -34,7 +34,7 @@ const ROUTES = {
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // The multi-sport landing + the Tud, Puck, Hoop and Goal Tools live outside the MLB (/mlb) route tree.
-const LANDING = { title: "Ron's Tools", desc: "Pick your sport — MLB home runs, strikeouts and walks; NFL touchdowns and yards; NHL goals, shots, saves and hits; NBA threes, points, rebounds and assists; goals and shots in Europe's top five soccer leagues and MLS. Every prop priced, with parlays and line movement. Inspired by Green Means Go." };
+const LANDING = { title: "Ron's Tools", desc: "Pick your sport — MLB home runs, strikeouts and walks; NFL touchdowns and yards; NHL goals, shots, saves and hits; NBA threes, points, rebounds and assists; goals, assists and shots in Europe's top five soccer leagues and MLS. Every prop priced, with parlays and line movement. Inspired by Green Means Go." };
 const NFL_ROUTES = {
   '':      { title: "Ron's Tud Tool", desc: "NFL player props, every line priced — anytime touchdowns, yards, receptions, completions, interceptions and kickers — plus fantasy projections, same-game parlays and a touchdown recap with replays." },
   fantasy: { title: "Fantasy · Ron's Tud Tool", desc: "Half-PPR fantasy points for every player on the slate, added up from our own stat projections — receptions, yards, touchdowns, passing and picks." },
@@ -100,7 +100,7 @@ const SOCCER_ROUTES = {
   stats:      { title: "Leaders · Ron's Goal Tool", desc: "{L} season leaders — goals, assists, shots, shots on target and per-90 rates — plus the league's goals-per-game trend." },
   recap:      { title: "Recap · Ron's Goal Tool", desc: "Every {L} goal of the round, game by game — scorer, assist, the running score, and our price on him — with the team box and who shot." },
   shots:      { title: "Shots · Ron's Goal Tool", desc: "Every {L} player's shots and shots on target for his next game, priced at every line — whether he starts, his shooting, and what the opponent allows." },
-  goals:      { title: "Goals · Ron's Goal Tool", desc: "Every {L} player in a rotation priced to score — his minutes, his shooting, his penalties and the goals the line expects from his team." },
+  goals:      { title: "Goals & Assists · Ron's Goal Tool", desc: "Every {L} player in a rotation priced to score, score first, score twice or get an assist — his minutes, his shooting, the chances he makes and the goals the line expects from his team." },
   schedule:   { title: "Schedule · Ron's Goal Tool", desc: "Every {L} game with its three-way moneyline, total and the goals each side is expected to score, plus form and the box score." },
 };
 

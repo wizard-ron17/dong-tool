@@ -47,8 +47,8 @@ export function applyGoalGame(GS, r) {
   for (const p of r.players) {
     const P = (GS.players[p.pid] ||= { name: p.name, apps: [] });
     P.name = p.name; P.team = p.team;
-    // [game id, date, team, minutes, started, np goals, penalties taken, penalty goals, shots, on target, position family]
-    P.apps.push([r.id, r.date, p.team, p.min, p.starter ? 1 : 0, p.g - (p.pk || 0), p.pka || 0, p.pk || 0, p.sh, p.sot, posFam(p.gpos) || '', ...(blank ? [1] : [])]);
+    // [game id, date, team, minutes, started, np goals, penalties taken, penalty goals, shots, on target, position family, 1 = no player shots that game (cups), expected assists (null: no play-by-play)]
+    P.apps.push([r.id, r.date, p.team, p.min, p.starter ? 1 : 0, p.g - (p.pk || 0), p.pka || 0, p.pk || 0, p.sh, p.sot, posFam(p.gpos) || '', blank ? 1 : 0, p.xa ?? null]);
     if (P.apps.length > HIST) P.apps.shift();
   }
   for (const [ab, ids] of Object.entries(r.bench || {})) for (const pid of ids) {
@@ -89,7 +89,9 @@ export function goalFeatures(GS, pid, team) {
   const stMin = sts.length ? sts.reduce((n, a) => n + a[3], 0) / sts.length : null, subMin = sbs.length ? sbs.reduce((n, a) => n + a[3], 0) / sbs.length : null;
   // recent form: his last five appearances (any team)
   const r5 = rated.slice(-5).reduce((o, a) => { o.min += a[3]; o.sh += a[8]; o.sot += a[9]; return o; }, { min: 0, sh: 0, sot: 0 });
-  return { pos, min5: +min5.toFixed(2), lastSt: st[st.length - 1], subs5, stMin: stMin == null ? null : +stMin.toFixed(1), subMin: subMin == null ? null : +subMin.toFixed(1),
+  // chances he makes, as expected assists (soccer-state.js XA), over the games with a play-by-play; and his last eight of them
+  const made = rated.filter(a => a[12] != null), xs = (g) => g.reduce((o, a) => { o.min += a[3]; o.xa += a[12]; return o; }, { min: 0, xa: 0 }), X = xs(made), X8 = xs(made.slice(-8));
+  return { pos, xmin: X.min, xa: +X.xa.toFixed(3), x8min: X8.min, xa8: +X8.xa.toFixed(3), min5: +min5.toFixed(2), lastSt: st[st.length - 1], subs5, stMin: stMin == null ? null : +stMin.toFixed(1), subMin: subMin == null ? null : +subMin.toFixed(1),
     nSt: sts.length, nSub: sbs.length, st10: P.apps.slice(-10).filter(a => a[4]).length, rmin: r5.min, rsh: r5.sh, rsot: r5.sot, st5: st.reduce((a, b) => a + b, 0), lastMin: m[m.length - 1],
     apps: P.apps.length, min: tot.min, np: tot.np, sh: tot.sh, sot: tot.sot,
     pkShare: tPka ? pPka / tPka : 0, pkN: tPka, teamGames: T.games.length };

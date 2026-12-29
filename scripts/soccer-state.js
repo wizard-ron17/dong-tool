@@ -30,6 +30,33 @@ export function posFam(p) {
 const AB_FIX = { 274: 'MTP', 256: 'CLT' };           // and Celtic beside Celta Vigo (both CEL, in one Europa League)
 export const abOf = (t) => AB_FIX[t?.id] || t?.abbreviation;
 
+// Where a shot was taken from, off the play-by-play's words: [code, pattern]. The order matters ("the right side of the six yard box").
+const SPOT = [['six', /six yard box/], ['mid', /centre of the box/], ['side', /side of the box|difficult angle/], ['out', /outside the box|long range|yards/]];
+/**
+ * The chances each player made (12/29): every shot in the play-by-play that names who set it up, scored or not, counted by where
+ * the shot came from. { pid: { six, mid, side, out, dead } }; dead = how many came from a corner or a set piece (measured: worth
+ * no more or less than the rest). null when the game has no play-by-play (a gap, never a zero). The feed names men without ids, so a name is read against his own side's sheet.
+ */
+export function chancesOf(s) {
+  const C = (s.commentary || []).filter(x => /^(goal|shot-|penalty)|attempt|woodwork/.test(x.play?.type?.type || '') && !/own-goal/.test(x.play.type.type) && /^(Goal!|Attempt |.* hits the )/.test(x.text || ''));
+  if (!C.length) return null;
+  const who = {}; for (const r of s.rosters || []) for (const x of r.roster || []) ((who[r.team?.displayName] ||= {})[x.athlete?.displayName] = x.athlete?.id);
+  const all = Object.assign({}, ...Object.values(who)), out = {};
+  for (const x of C) {
+    if (!/Assisted by /.test(x.text)) continue;
+    const nm = x.play.participants?.[1]?.athlete?.displayName, pid = who[x.play.team?.displayName]?.[nm] || all[nm]; if (!pid) continue;
+    const shot = x.text.split('Assisted by')[0], o = (out[pid] ||= { six: 0, mid: 0, side: 0, out: 0, dead: 0 });
+    o[SPOT.find(([, re]) => re.test(shot))?.[0] || 'out']++;
+    if (/corner|set piece/.test(x.text.split('Assisted by')[1])) o.dead++;
+  }
+  Object.defineProperty(out, 'shots', { value: C.length });      // the shots it read, to hold against the box score
+  return out;
+}
+
+// Expected assists: what a chance from each spot turned into, every league's finals since 2021 (338,001 player-games, 59,751 assists).
+export const XA = { six: 0.147, mid: 0.138, side: 0.074, out: 0.082 };
+export const xaOf = (o) => o ? +Object.entries(XA).reduce((a, [k, w]) => a + w * (o[k] || 0), 0).toFixed(3) : 0;
+
 /** One final's summary -> { id, date, slug, len, home, away, players[], goals[], box{} }. key: what a club is filed under
  *  (its abbreviation; the Champions League's history spans leagues that share abbreviations, so it files by ESPN's club id). */
 export function reduceSummary(s, f, key = abOf) {
@@ -73,7 +100,7 @@ export function reduceSummary(s, f, key = abOf) {
       kind: og ? 'Own goal' : pen ? 'Penalty' : txt.replace(/^Goal\s*-?\s*/i, '').trim(), h, a });
   }
 
-  const players = [], bench = {};
+  const players = [], bench = {}, CH = chancesOf(s);
   for (const r of s.rosters || []) {
     const ab = key(r.team);
     for (const x of r.roster || []) {
@@ -84,7 +111,7 @@ export function reduceSummary(s, f, key = abOf) {
       const off = Math.min(subOut[pid] ?? len, sentOff[pid] ?? len);
       players.push({ pid, name: x.athlete.displayName, hs: x.athlete.headshot ? 1 : 0, team: ab, gpos: x.position?.abbreviation || '', starter: !!x.starter,
         min: Math.max(1, off - on), g: num(st.totalGoals), a: num(st.goalAssists), sh: num(st.totalShots), sot: num(st.shotsOnTarget),
-        yc: num(st.yellowCards), rc: num(st.redCards), og: num(st.ownGoals), pk: pens[pid] || 0, pka: pka[pid] || 0 });
+        yc: num(st.yellowCards), rc: num(st.redCards), og: num(st.ownGoals), pk: pens[pid] || 0, pka: pka[pid] || 0, xa: CH ? xaOf(CH[pid]) : null });
     }
   }
 
