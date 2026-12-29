@@ -1,4 +1,4 @@
-"""Assists, 2+ goals and the first goal, all eight leagues: walk-forward fit, report, export (12/29).
+"""Assists, 2+ goals, hat tricks and the first goal, all eight leagues: walk-forward fit, report, export (12/29).
 
     node research/soccer_chances.mjs <league>        # the play-by-play, once
     node research/soccer_goals_rows.mjs <league>     # (soccer_cup_rows.mjs for ucl, uel)
@@ -8,6 +8,8 @@
 2+ goals and the first goal come off the goal model (soccer_goals.py): lam = a mu^k, his goals given the role he plays.
   2+      his count is Poisson on c lam^k (one c for starters, one for subs): the stars' second goal comes a little less
           often than their first says.
+  3+      the same with its own c and k, starters only (12/29; 306 of them in five seasons, 12 more by subs, who keep c = k = 1).
+          On 2024-26, each priced by the seasons before: 171 expected, 201 landed, a touch better than borrowing 2+'s numbers.
   first   a race. Goals fall over the 90 by a fixed profile G(t); his come while he is on, the game's at L (the two sides'
           goals off the line, less own goals: every book skips those). For a man on from t0 to t1, with W = G(t1) - G(t0),
           P(first | 0-0 at t0) = lam / W x (1 - e^(-L W)) / L.
@@ -49,6 +51,7 @@ def grid(y, f, A, K):
             if best is None or ll < best[0]: best = (ll, a, k)
     return round(float(best[1]), 3), round(float(best[2]), 3)
 P2 = lambda l: 1 - np.exp(-l) * (1 + l)
+P3 = lambda l: 1 - np.exp(-l) * (1 + l + l * l / 2)
 def bins(p, y, cuts):
     q = pd.cut(p, cuts); g = pd.DataFrame({'p': p, 'y': y}).groupby(q, observed=True); return '  '.join(f"{a:.3f}→{b:.3f}" for a, b, n in zip(g.p.mean(), g.y.mean(), g.size()) if n >= 60)
 
@@ -83,6 +86,21 @@ def main():
     M['two']['wf'] = {'auc': round(roc_auc_score(y2[e], pr[e]), 4), 'aucKnown': round(roc_auc_score(y2[e], kn[e]), 4), 'seasons': [int(EV[0]), int(EV[-1])]}
     print('\n2+ GOALS', M['two'], f"\n  he played: hit {y2[e].mean():.4f}, pre-lineup {pr[e].mean():.4f}, role known {kn[e].mean():.4f}; starters {y2[e & st].mean():.4f} / {kn[e & st].mean():.4f}, subs {y2[e & ~st].mean():.4f} / {kn[e & ~st].mean():.4f}")
     print('  role known:', bins(kn[e], y2[e], CUT)); D['two_pre'], D['two_known'] = pr, kn
+
+    # ── a hat trick ──
+    y3 = (D.goals >= 3).astype(int).values
+    def fit3(m):
+        g = m & pl & st; l, Y = lam('known', 1)[g], y3[g]; c, k = grid(Y, lambda c, k: P3(c * l ** k), np.arange(.6, 1.6, .02), np.arange(.6, 1.21, .02)); return {'start': {'c': c, 'k': k}, 'sub': {'c': 1.0, 'k': 1.0}}
+    def three(T, m):
+        a, b = P3(T['start']['c'] * lam(m, 1) ** T['start']['k']), P3(T['sub']['c'] * lam(m, 0) ** T['sub']['k'])
+        return (D.ps * a + D.pb * b).values / play, a, b
+    pr, kn = np.full(len(D), np.nan), np.full(len(D), np.nan)
+    for s in EV:
+        T = fit3((D.yr < s).values); e = (D.yr == s).values; p, _, _ = three(T, 'pre'); _, a, b = three(T, 'known'); pr[e] = p[e]; kn[e] = np.where(st, a, b)[e]
+    e = np.isin(D.yr, EV) & pl; M['three'] = fit3(np.ones(len(D), bool))
+    M['three']['wf'] = {'auc': round(roc_auc_score(y3[e], pr[e]), 4), 'aucKnown': round(roc_auc_score(y3[e], kn[e]), 4), 'seasons': [int(EV[0]), int(EV[-1])]}
+    print('\nHAT TRICK', M['three'], f"\n  he played: {y3[e].sum()} landed, pre-lineup {pr[e].sum():.1f}, role known {kn[e].sum():.1f}; starters {y3[e & st].sum()} / {kn[e & st].sum():.1f}, subs {y3[e & ~st].sum()} / {kn[e & ~st].sum():.1f}")
+    print('  role known:', bins(kn[e], y3[e], [0, .001, .003, .006, .01, .02, .04, 1])); D['three_pre'], D['three_known'] = pr, kn
 
     # ── the first goal ──
     mins = [min(x['m'], 90) for l in LGS for f in sorted(os.listdir(os.path.dirname(TMP(l)) + ('' if l == 'mls' else f'/{l}'))) if f.startswith('games-') and l not in ('ucl', 'uel')
@@ -141,12 +159,12 @@ def main():
     CA = [0, .01, .02, .04, .07, .1, .15, .2, .25, .3, .4, 1]; print('  pre-lineup:', bins(pr[e], ya[e], CA)); print('  role known:', bins(kn[e], ya[e], CA))
     for l in LGS: g = e & (D.lg == l).values; print(f"   {l:10s} hit {ya[g].mean():.4f} priced {pr[g].mean():.4f} known {kn[g].mean():.4f}  AUC {A['wf'][l]['auc']} / {A['wf'][l]['aucKnown']}  cal {A['cal'][l]}")
     D['ast_pre'], D['ast_known'] = pr, kn
-    D[['lg', 'gid', 'pid', 'team', 'season', 'date', 'pos', 'played', 'started', 'squad', 'goals', 'asts', 'first', 'bfirst', 'shots', 'sots'] + [f'{a}_{b}' for a in ('two', 'first', 'ast') for b in ('pre', 'known')]].to_parquet(os.path.join(HERE, '.cache/soccer/props-wf.parquet'))
+    D[['lg', 'gid', 'pid', 'team', 'season', 'date', 'pos', 'played', 'started', 'squad', 'goals', 'asts', 'first', 'bfirst', 'shots', 'sots'] + [f'{a}_{b}' for a in ('two', 'three', 'first', 'ast') for b in ('pre', 'known')]].to_parquet(os.path.join(HERE, '.cache/soccer/props-wf.parquet'))
     M['meta'] = {'fitted': pd.Timestamp.now().strftime('%Y-%m-%d'), 'rows': int(len(D))}
     if '--no-write' not in sys.argv:
         json.dump(M, open(OUT, 'w'), indent=1); print('\nwrote soccer/props-model.json')
         # the exported numbers on the last season's rows, the goal lam as the walk-forward had it, for the parity check
-        p2, a2, b2 = two(M['two'], 'pre'); p1, a1, b1 = race(M['first'], 'pre'); pa, aa, ba = priceA(A)
-        X = D[D.yr == YRS[-1]].index; D.loc[X].assign(p2=p2[X], p2s=a2[X], p1=p1[X], p1s=a1[X], pa=pa[X], pas=aa[X], pab=ba[X]).to_csv(os.path.join(HERE, '.cache/soccer/props_preds.csv'), index=False)
+        p2, a2, b2 = two(M['two'], 'pre'); p3, a3, b3 = three(M['three'], 'pre'); p1, a1, b1 = race(M['first'], 'pre'); pa, aa, ba = priceA(A)
+        X = D[D.yr == YRS[-1]].index; D.loc[X].assign(p2=p2[X], p2s=a2[X], p3=p3[X], p3s=a3[X], p1=p1[X], p1s=a1[X], pa=pa[X], pas=aa[X], pab=ba[X]).to_csv(os.path.join(HERE, '.cache/soccer/props_preds.csv'), index=False)
 
 if __name__ == '__main__': league() if '--league' in sys.argv else main()

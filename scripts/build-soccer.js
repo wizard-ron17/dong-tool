@@ -327,11 +327,11 @@ async function build(L) {
               mu: +(S.mu / play).toFixed(3), muSt: +S.muStart.toFixed(2), muSub: +S.muSub.toFixed(2), r90: +(kind === 'sh' ? S.sh90 : S.sot90).toFixed(2),
               ...(split ? { st: SM[kind].lines.map(L => +Math.max(0, 1 - S.pmfSt.slice(0, Math.floor(L) + 1).reduce((x, y) => x + y, 0)).toFixed(4)) } : {}) };
           }
-          // 2+ goals, the first goal (if he's on before it) and an assist: [the price, and before the lineups the price if he starts]
+          // 2+ goals, a hat trick, the first goal (if he's on before it) and an assist: [the price, and before the lineups the price if he starts]
           const more = {}, two = (v) => +Math.max(v, 1e-5).toFixed(5);     // a keeper's 2+ would round to 0
           if (PM) {
             const Q = goalProps(P0, f, { imp, oppImp }, GM, PM, xi), A = assistPrice(f, { imp }, GM.role, PM, L.key, xi);
-            for (const [k, v] of [['g2', Q.two], ['gf', Q.first], ['as', A]]) if (v) more[k] = split ? [two(v.p), two(v.st)] : [two(v.p)];
+            for (const [k, v] of [['g2', Q.two], ['g3', Q.three], ['gf', Q.first], ['as', A]]) if (v) more[k] = split ? [two(v.p), two(v.st)] : [two(v.p)];
             if (A) Object.assign(more, { xa90: +A.xa90.toFixed(3), xa8: +A.xa8.toFixed(3)});
           }
           // to be booked, the same two prices; cb: his cards and fouls per 90, then the cards a game the other side's opponents get and the level
@@ -347,14 +347,14 @@ async function build(L) {
     }
     rows.sort((a, b) => b.p - a.p);
     goals = { from: first || null, to: round.at(-1)?.date || null, generated: new Date().toISOString(),
-      model: GM.meta?.walkForward || null, shotsModel: SM ? { sh: SM.sh.meta?.walkForward, sot: SM.sot.meta?.walkForward, lines: { sh: SM.sh.lines, sot: SM.sot.lines } } : null, rows, propsModel: PM ? { assist: PM.assist.wf[L.key], two: PM.two.wf, first: PM.first.wf } : null, cardsModel: CM?.wf[L.key] || null };
+      model: GM.meta?.walkForward || null, shotsModel: SM ? { sh: SM.sh.meta?.walkForward, sot: SM.sot.meta?.walkForward, lines: { sh: SM.sh.lines, sot: SM.sot.lines } } : null, rows, propsModel: PM ? { assist: PM.assist.wf[L.key], two: PM.two.wf, three: PM.three.wf, first: PM.first.wf } : null, cardsModel: CM?.wf[L.key] || null };
     // the last pre-kickoff price of every priced player, by date and game: Recap and Schedule grade off it
     const H = readJSON(GOAL_HIST, { days: {} });
-    // { g: P(goal), g2, gf, as, cd, sh: [mu, P(o0.5), P(o1.5) …], sot: […] } per player (a bare number is an older goal-only entry)
+    // { g: P(goal), g2, g3, gf, as, cd, sh: [mu, P(o0.5), P(o1.5) …], sot: […] } per player (a bare number is an older goal-only entry)
     const lad = (S, kind) => S ? [S.mu, ...SM[kind].lines.map(L => +Math.max(0, 1 - S.pmf.slice(0, Math.floor(L) + 1).reduce((x, y) => x + y, 0)).toFixed(4))] : undefined;
     for (const r of rows) if (new Date(r.start) > new Date()) {
       const d = etDate(new Date(r.start));
-      ((H.days[d] ||= {})[r.gid] ||= {})[r.pid] = { g: r.p, g2: r.g2?.[0], gf: r.gf?.[0], as: r.as?.[0], cd: r.cd?.[0], sh: lad(r.sh, 'sh'), sot: lad(r.sot, 'sot') };
+      ((H.days[d] ||= {})[r.gid] ||= {})[r.pid] = { g: r.p, g2: r.g2?.[0], g3: r.g3?.[0], gf: r.gf?.[0], as: r.as?.[0], cd: r.cd?.[0], sh: lad(r.sh, 'sh'), sot: lad(r.sot, 'sot') };
     }
     for (const d of Object.keys(H.days)) if (d < shiftDate(today, -HIST_DAYS)) delete H.days[d];
     fs.writeFileSync(GOAL_HIST, JSON.stringify(H));

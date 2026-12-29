@@ -1016,7 +1016,7 @@
     return { id: gid, lg: r.lg, start: null, date: r.date, slug: r.slug, state: 'post', detail: r.len > 90 ? 'AET' : 'FT', home: r.home, away: r.away, lines: null };
   }
   const COL_GOAL = { k: 'goal', lab: 'Goal', title: 'Anytime goal', yes: true };
-  const COL_YES = [COL_GOAL, { k: 'first', lab: '1st', title: 'First goal', yes: true }, { k: 'g2', lab: '2+', title: '2+ goals', yes: true }, { k: 'ast', lab: 'Ast', title: 'Assist', yes: true }, { k: 'card', lab: 'Card', title: 'To be booked: yellow or red', yes: true }];
+  const COL_YES = [COL_GOAL, { k: 'first', lab: '1st', title: 'First goal', yes: true }, { k: 'g2', lab: '2+', title: '2+ goals', yes: true }, { k: 'g3', lab: '3+', title: 'Hat trick', yes: true }, { k: 'ast', lab: 'Ast', title: 'Assist', yes: true }, { k: 'card', lab: 'Card', title: 'To be booked: yellow or red', yes: true }];
   const BX_SOC = [{ k: 'min', lab: 'MIN', title: 'Minutes played' }, { k: 'g', lab: 'G', title: 'Goals' }, { k: 'a', lab: 'A', title: 'Assists' },
     { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }];
   const FAM_ORDER = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
@@ -1025,14 +1025,14 @@
     if (!done) {
       // before kickoff: every priced player, his price to score and the minutes it assumes
       const G = (D.goals?.rows || []).filter(r => r.gid === g.id);
-      const yes = (r) => Object.fromEntries(['first', 'g2', 'ast', 'card'].filter(k => GK[k].at(r) != null).map(k => [k, { p: GK[k].at(r), leg: socLeg(r, GK[k].m, GK[k].at(r)), open: `openGoalCard('${r.pid}','${g.id}','${k}')` }]));
-      const cols = [COL_GOAL, COL_YES[3], { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }, COL_YES[1], COL_YES[2], COL_YES[4], { k: 'em', lab: 'MIN', title: 'Expected minutes' }];
+      const yes = (r) => Object.fromEntries(['first', 'g2', 'g3', 'ast', 'card'].filter(k => GK[k].at(r) != null).map(k => [k, { p: GK[k].at(r), leg: socLeg(r, GK[k].m, GK[k].at(r)), open: `openGoalCard('${r.pid}','${g.id}','${k}')` }]));
+      const [, c1, c2, c3, cA, cC] = COL_YES, cols = [COL_GOAL, cA, { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }, c1, c2, c3, cC, { k: 'em', lab: 'MIN', title: 'Expected minutes' }];
       const teams = [g.away.ab, g.home.ab].map(t => ({ abbr: t, logo: logoImg(t, ''), sub: esc(teamName(t)), groups: [{ name: 'Player', cols,
         rows: G.filter(r => r.team === t).sort((a, b) => b.p - a.p).map(r => ({ name: r.name, pos: r.pos, sub: r.xi === 'XI' ? 'XI' : r.xi === 'bench' ? 'bench' : '', face: faceHtml(r.pid, r.name, r.hs),
           open: `openGoalCard('${r.pid}','${g.id}','any')`, cells: { goal: { p: r.p, leg: socLeg(r, 'g1', r.p), open: `openGoalCard('${r.pid}','${g.id}','any')` }, ...yes(r),
             ...(r.sh ? { sh: shotCell(r, 'sh'), sot: shotCell(r, 'sot') } : {}), em: { info: true, big: `${r.em.toFixed(0)}'`, sort: r.em } } })) }] }));
       return RonSlate.box({ state: g.state === 'in' ? 'live' : 'pre', teams,
-        note: 'Our price for every player in the rotation, if he plays (books void a player who doesn\'t): to score, an assist, his projected shots and shots on target, the first goal, two or more and a card, with the line closest to even and its fair price. Tap a number for the full ladder, a player for his goal price.',
+        note: 'Our price for every player in the rotation, if he plays (books void a player who doesn\'t): to score, an assist, his projected shots and shots on target, the first goal, two or more, a hat trick and a card, with the line closest to even and its fair price. Tap a number for the full ladder, a player for his goal price.',
         empty: g.state === 'in' ? 'Live: the box fills in at full time.' : 'Prices post once the game is inside the build\'s window, about four days out.' });
     }
     if (rxOf(g.lg) !== 'ready') { loadRecapBox(); return `<div class="empty" style="padding:2rem 0">${rxOf(g.lg) === 'error' ? 'Couldn\'t load the player box.' : 'Loading…'}</div>`; }
@@ -1042,6 +1042,7 @@
     const props = (p) => { const v = H[p.pid] || {}, on = p.st ? 0 : (RG?.len || 90) - p.min, o = {};
       if (v.gf != null && RG && (p.st || f1?.pid === p.pid || on < (f1 ? f1.m : 90))) o.first = { p: v.gf, got: f1?.pid === p.pid ? 1 : 0 };
       if (v.g2 != null) o.g2 = { p: v.g2, got: p.g > 1 ? 1 : 0 };
+      if (v.g3 != null) o.g3 = { p: v.g3, got: p.g > 2 ? 1 : 0 };
       if (v.as != null) o.ast = { p: v.as, got: p.a };
       if (v.cd != null && (RG?.len || 90) <= 90) o.card = { p: v.cd, got: p.yc || p.rc ? 1 : 0 };
       return o; };
@@ -1056,7 +1057,7 @@
     });
     loadGoalHist();
     return RonSlate.box({ state: Object.keys(H).length ? 'post' : 'pre', teams,
-      note: 'What each player did, graded against our last prices before kickoff: to score, first, twice, an assist, a card, and over his shots and on-target lines (green: it landed; a long price is meant to miss).',
+      note: 'What each player did, graded against our last prices before kickoff: to score, first, twice, three times, an assist, a card, and over his shots and on-target lines (green: it landed; a long price is meant to miss).',
       empty: 'No player box for this game (it\'s older than the recap\'s four weeks).' });
   }
   function socGameHtml(g) {
@@ -1319,16 +1320,17 @@
   const XA_TIP = 'Chances made per 90: the shots he set up, each worth how often one from there goes in (expected assists), shrunk toward his position\'s rate';
   const CD_TIP = { f: 'Fouls he gives away per 90, pulled toward his position\'s usual', c: 'Cards per 90, pulled toward his position\'s usual', o: 'Cards a game shown to teams playing this opponent, over its last 20' };
   const GOAL_MIN = 0.02;            // the board's floor: a 1-in-50 defender is noise on a list (the box score keeps him)
-  // The three Yes markets on Goals, and Assists' and Cards' own boards (12/29: first goal, 2+ goals, assists, scripts/soccer-props.js). m: the parlay leg, mkt: the odds board's
+  // The Yes markets on Goals, and Assists' and Cards' own boards (12/29: first goal, 2+ goals, hat trick, assists, scripts/soccer-props.js). m: the parlay leg, mkt: the odds board's
   // key, at: our price off a row (null: a build from before it carried them), min: the board's floor. A row from an old build has no tab but Anytime.
   const GK = {
     any: { m: 'g1', mkt: 'any', tab: 'Anytime', lab: 'Anytime goal', verb: 'to score', no: 'no goal', min: GOAL_MIN, at: (r) => r.p },
     first: { m: 'gf', mkt: 'first', tab: 'First', lab: 'First goal', verb: 'scores first', no: 'not first', min: GOAL_MIN, at: (r) => r.gf?.[0] ?? null },
     g2: { m: 'g2', mkt: 'g2', tab: '2+', lab: '2+ goals', verb: '2 or more', no: 'under 2', min: 0.01, at: (r) => r.g2?.[0] ?? null },
+    g3: { m: 'g3', mkt: 'g3', tab: '3+', lab: 'Hat trick', verb: '3 or more', no: 'under 3', min: 0.002, at: (r) => r.g3?.[0] ?? null },
     ast: { m: 'ast', mkt: 'ast', tab: 'Assists', lab: 'Assist', verb: 'an assist', no: 'no assist', min: 0.03, at: (r) => r.as?.[0] ?? null },
     card: { m: 'cd', mkt: 'card', tab: 'Cards', lab: 'To be booked', verb: 'booked', no: 'not booked', min: 0.05, at: (r) => r.cd?.[0] ?? null },
   };
-  const GOAL_KS = ['any', 'first', 'g2'];   // Goals' tabs and its card's markets; an assist has its own page and card
+  const GOAL_KS = ['any', 'first', 'g2', 'g3'];   // Goals' tabs and its card's markets; an assist has its own page and card
   const GK_OF = Object.fromEntries(Object.entries(GK).map(([k, v]) => [v.m, k]));
   const gF = RonUf.state('setGoalsF', { kind: 'any', open: false, game: 'all', pos: 'ALL', sort: 'p', q: '', view: 'cards' });   // RonUf.state: the sheet's Reset / what's changed
   const aF = RonUf.state('setAstF', { kind: 'ast', open: false, game: 'all', pos: 'ALL', sort: 'p', q: '', view: 'cards' });
@@ -1381,7 +1383,7 @@
       ...(F.view === 'table' ? [] : [['Sort', uiSort(SET, F.sort, GL_SORT)]]),
     ], changed) + uiSearch(`${side}-search`, SET, F.q, 'Search a player, team or position…');
     const ad = activeDay();
-    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${F.q ? '' : ` at ${Math.round(K.min * 100)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · ${noSide ? K.no : K.lab.toLowerCase()} ${F.kind === 'first' ? 'if on before it' : 'if he plays'}, fair odds, no vig</div>` + uiView(SET, F.view, RonLive.evToggle(redraw) + parSideToggleHtml(side, true, redraw));
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${rows.length} players${F.q ? '' : ` at ${+(K.min * 100).toFixed(1)}%+`} · ${games.length} game${games.length === 1 ? '' : 's'} · ${noSide ? K.no : K.lab.toLowerCase()} ${F.kind === 'first' ? 'if on before it' : 'if he plays'}, fair odds, no vig</div>` + uiView(SET, F.view, RonLive.evToggle(redraw) + parSideToggleHtml(side, true, redraw));
     if (!rows.length) { el.innerHTML = tabs + dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
     const open = (r) => `openGoalCard('${r.pid}','${r.gid}','${F.kind}')`;
     const started = (r) => new Date(r.start) <= new Date();
@@ -1423,13 +1425,14 @@
           </div>${RonLive.card(...glLive(r, F))}`}
         </div>`).join('')}</div>`;
     }
-    // how each market is priced; the anytime text stands for the goals under first goal and 2+ too
+    // how each market is priced; the anytime text stands for the goals under first goal, 2+ and hat trick too
     const T = (k) => lgTested((d) => { const M = d.goals?.propsModel?.[k]; return M && `AUC ${M.auc.toFixed(3)} before the lineups, ${M.aucKnown.toFixed(3)} once they post (${M.seasons[0]}–${M.seasons.at(-1)})`; });
     const role = 'Before the lineups it\'s a mix of him starting and coming off the bench; once they post, about an hour before kickoff, his role is known and the price sharpens.';
     const how = {
       any: () => `Priced off his expected minutes (his last five games for this team${lgOn().some(k => LEAGUES[k].cup) ? '; for the Champions League and Europa League, every competition it plays, and his starts in its last five cup games' : ''}), his shots, shots on target and goals per 90 (shrunk toward his position's, so a hot month counts for a little), the goals the line expects from his team, and his share of its penalties. Every price is <b>if he plays</b>: books void a player prop when he doesn't take part, so his chance of sitting is taken out. It's a mix of the two ways he plays: he starts, or comes off the bench. When lineups post, about an hour before kickoff, the role is known: a player outside the matchday squad drops off, the rest are tagged XI or bench, and every price sharpens.${lgTested((d) => { const M = d.goals?.model; return M && `AUC ${M.auc.toFixed(3)} before the lineups${M.aucKnown ? `, ${M.aucKnown.toFixed(3)} once they post` : ''} (${M.seasons[0]}–${M.seasons.at(-1)})`; })}`,
       first: () => `Our anytime price turned into a race: his expected goals spread over the minutes he's likely on the pitch, against every goal both teams are expected to score. A starter gets the whole race, a sub only what's left of it, so a goalless game counts against everyone. Own goals don't count, and neither does extra time. The price is <b>if he's on the pitch before the first goal</b>: books refund a player who comes on after it. ${role}${T('first')}`,
       g2: () => `Two or more goals in 90 minutes <b>if he plays</b>, from the same expected goals as his anytime price. The step from one goal to two was fitted on eight competitions, for starters and subs apart: once he scores, a second comes about as often as chance says, no more. ${role} Books charge the most here: a starter's price has implied two to three times as many as really landed.${T('two')}`,
+      g3: () => `Three or more goals in 90 minutes <b>if he plays</b>, from the same expected goals as his anytime price. The step to three was fitted on 306 hat tricks by starters in eight competitions, so it's the roughest price here: on three seasons it hadn't seen it expected 184 and 207 landed. ${role} Books charge the most of all on these: a price of ${Odds.am(0.02)} has really been worth about ${Odds.am(0.005)}.${T('three')}`,
       ast: () => `At least one assist in 90 minutes <b>if he plays</b>. It runs on the <b>chances he makes</b>: every shot he set up, weighted by where it was taken from (xA). That says more than his assists, because an assist also needs somebody else to finish. Then his last eight games, his minutes, his own shooting, and the goals the line expects from his team. An assist off a penalty or an own goal doesn't count. ${role}${T('assist')}`,
       card: () => `A yellow or a red in 90 minutes <b>if he plays</b>. It runs on the <b>fouls he gives away</b> and the cards he's been shown, both pulled toward his position's usual, his minutes, how often this opponent gets men booked, and how strict the league has been lately. A favourite's players and the home side's see a few less. <b>The referee isn't in it</b>: the big leagues' refs aren't in our data before kickoff, so if you know a strict one is on, lean higher. Fouls came from ESPN's box scores. ${role} Books charge a lot here: their prices have implied about 23% for starters, and about 16% were booked.${lgTested((d) => { const M = d.goals?.cardsModel; return M && `AUC ${M.auc.toFixed(3)} before the lineups, ${M.aucKnown.toFixed(3)} once they post (${M.seasons[0]}–${M.seasons.at(-1)})`; })}`,
     };
@@ -1604,7 +1607,7 @@
         ${ks.length > 1 ? `<div class="gkm" role="group" aria-label="Market">${ks.map(k => `<button class="${k === gcKind ? 'on' : ''}" aria-pressed="${k === gcKind}" onclick="setGcKind('${k}')"><span>${k === 'any' ? 'Anytime' : GK[k].lab}</span><b>${Odds.am(GK[k].at(r))}</b><small>${Odds.pct(GK[k].at(r))}</small></button>`).join('')}</div>` : ''}
         ${RonLive.on ? `<div class="gkm-ol">${RonLive.head({ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, K.mkt, pK, 'yes')}</div>` : ''}
         <div class="lc-add" style="text-align:center;margin:0.2rem 0 0.7rem">${gcAddBtn(r)}</div>
-        ${gcKind === 'first' ? `<p class="pm-foot">His expected goals raced against every goal both teams should score. It counts only if he's on the pitch before the first one: books refund a player who comes on after it, and skip own goals.</p>` : gcKind === 'g2' ? '<p class="pm-foot">Two or more, off the same expected goals as his anytime price.</p>' : ''}
+        ${gcKind === 'first' ? `<p class="pm-foot">His expected goals raced against every goal both teams should score. It counts only if he's on the pitch before the first one: books refund a player who comes on after it, and skip own goals.</p>` : gcKind === 'g2' ? '<p class="pm-foot">Two or more, off the same expected goals as his anytime price.</p>' : gcKind === 'g3' ? '<p class="pm-foot">Three or more, off the same expected goals as his anytime price.</p>' : ''}
         ${!ast && !crd && r.fx ? `<div class="pm-sec">What moves ${gcKind === 'any' ? 'the price' : 'his expected goals'}</div>${goalTornado(r)}` : ''}
         <div class="pm-sec">The numbers</div>
         <div class="pm-stats">

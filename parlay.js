@@ -594,32 +594,38 @@
   // prices as given left goal and assist pairs landing 8 to 20% less often than the slip said. A pair type took the refit only where
   // it priced seasons it hadn't seen better.
   const SGP_SOC = { 'same|g|sh1.5': [0.503, 0.458], 'same|g|sh2.5': [0.451, 0.423], 'same|g|sh3.5': [0.395, 0.362], 'same|g|sh4.5': [0.363, 0.337], 'same|g|sot1.5': [0.66, 0.646], 'same|g|sot2.5': [0.594, 0.575], 'same|sot0.5|sh1.5': [0.714, 0.69], 'same|sot0.5|sh2.5': [0.659, 0.622], 'same|sot0.5|sh3.5': [0.601, 0.573], 'same|sot0.5|sh4.5': [0.572, 0.544], 'same|sot1.5|sh2.5': [0.775, 0.745], 'same|sot1.5|sh3.5': [0.687, 0.664], 'same|sot1.5|sh4.5': [0.655, 0.632], 'same|sot2.5|sh3.5': [0.76, 0.742], 'same|sot2.5|sh4.5': [0.719, 0.704], 'team|g|g': [-0.093, -0.087], 'opp|g|g': [-0.044, -0.052], 'team|g|sh': [-0.072, -0.074], 'opp|g|sh': [0.011, 0.013], 'team|g|sot': [0, 0], 'opp|g|sot': [0, 0], 'team|sh|sh': [0.031, 0.042], 'opp|sh|sh': [-0.024, -0.028], 'team|sh|sot': [0.01, 0.015], 'opp|sh|sot': [0, 0], 'team|sot|sot': [0.018, 0.013], 'opp|sot|sot': [0.025, 0.03], 'same|as|g': [0.032, 0], 'same|as|g2': [0, 0], 'same|as|gf': [-0.061, -0.106], 'same|as|sh1.5': [0.112, 0.077], 'same|as|sh2.5': [0.087, 0.055], 'same|as|sh3.5': [0.082, 0.046], 'same|as|sot0.5': [0.091, 0.054], 'same|as|sot1.5': [0.108, 0.059], 'same|g2|sh2.5': [0.645, 0.639], 'same|g2|sh3.5': [0.547, 0.515], 'same|g2|sh4.5': [0.448, 0.421], 'same|g2|sot2.5': [0.755, 0.745], 'same|gf|g2': [0.678, 0.625], 'same|gf|sh1.5': [0.467, 0.391], 'same|gf|sh2.5': [0.39, 0.308], 'same|gf|sh3.5': [0.313, 0.235], 'same|gf|sh4.5': [0.263, 0.185], 'same|gf|sot1.5': [0.575, 0.517], 'same|gf|sot2.5': [0.469, 0.398], 'team|as|as': [-0.061, -0.061], 'opp|as|as': [0, -0.03], 'team|as|g': [0.126, 0.143], 'opp|as|g': [-0.023, -0.055], 'team|as|g2': [0.19, 0.206], 'opp|as|g2': [0, 0], 'team|as|gf': [0.075, 0.104], 'opp|as|gf': [-0.078, -0.129], 'team|as|sh': [0, -0.012], 'opp|as|sh': [0, 0.016], 'team|as|sot': [0.071, 0.082], 'opp|as|sot': [0, 0], 'team|g2|g2': [-0.094, -0.079], 'opp|g2|g2': [0, 0], 'team|g2|g': [-0.082, -0.077], 'opp|g2|g': [0, 0], 'team|g2|gf': [-0.193, -0.18], 'opp|g2|gf': [-0.079, -0.092], 'team|g2|sh': [-0.033, -0.022], 'opp|g2|sh': [0, 0], 'team|g2|sot': [-0.02, 0], 'opp|g2|sot': [0.036, 0.049], 'team|gf|g': [-0.165, -0.157], 'opp|gf|g': [-0.112, -0.121], 'team|gf|sh': [-0.068, -0.052], 'opp|gf|sh': [0.03, 0.015], 'team|gf|sot': [-0.046, -0.049], 'opp|gf|sot': [0, 0], 'same|cd|g': [0.034, 0], 'same|cd|as': [0, -0.044], 'same|cd|sh1.5': [0.03, -0.034], 'same|cd|sh2.5': [0.038, -0.024], 'same|cd|sh3.5': [0.052, 0], 'same|cd|sot0.5': [0.041, 0], 'same|cd|sot1.5': [0.067, 0], 'team|cd|cd': [-0.023, -0.04], 'team|cd|as': [-0.031, -0.027], 'team|cd|g': [-0.029, -0.035], 'opp|cd|cd': [0.03, 0], 'opp|cd|as': [-0.036, -0.038], 'opp|cd|g': [-0.027, -0.033] };
-  const SOC_KIND = { g1: 'g', g2: 'g2', gf: 'gf', ast: 'as', cd: 'cd', sh: 'sh', sot: 'sot' }, SOC_SEQ = ['cd', 'as', 'g2', 'gf', 'g', 'sh', 'sot'];
+  const SOC_KIND = { g1: 'g', g2: 'g2', g3: 'g3', gf: 'gf', ast: 'as', cd: 'cd', sh: 'sh', sot: 'sot' }, SOC_SEQ = ['cd', 'as', 'g2', 'gf', 'g', 'sh', 'sot'];
+  // a hat trick reads 2+ goals' numbers (soccer_pairs_check.py --three: 80 to 700 landed per pair type and 2+'s fits them), but for his own
+  // assist beside it: 12 landed where multiplying said 22, so halfway to that
+  const SOC_AS3 = -0.08;
   const socKind = (l) => SOC_KIND[l.m] || null;
-  const socWhy = (a, b) => { const K = [socKind(a), socKind(b)], as = K.includes('as'), goal = K.some(k => ['g', 'g2', 'gf'].includes(k));
+  const socWhy = (a, b) => { const K = [socKind(a), socKind(b)], as = K.includes('as'), goal = K.some(k => ['g', 'g2', 'g3', 'gf'].includes(k));
     if (K.includes('cd')) return a.i === b.i ? 'the longer he\'s on, the more of both' : K[0] === K[1] ? (a.t === b.t ? 'one side\'s cards spread around' : 'a heated game books both sides') : 'a card and a goal land together a touch less than their prices say';
-    if (a.i === b.i) return as ? (K.includes('gf') ? 'if he scores first he didn\'t set it up' : 'a busy night in attack lifts both') : 'his shots are his goal chances';
+    if (a.i === b.i) return as ? K.includes('g3') ? 'three of his own leave fewer to set up' : (K.includes('gf') ? 'if he scores first he didn\'t set it up' : 'a busy night in attack lifts both') : 'his shots are his goal chances';
     if (K[0] === 'gf' && K[1] === 'gf') return 'only one man scores first';
     if (K.includes('gf')) return a.t === b.t && as ? 'a goal comes with its assist' : 'only one goal is the first';
-    return a.t !== b.t ? 'one side has the ball' : as && goal ? 'a goal comes with its assist' : as && K.includes('sot') ? 'his passes are their chances' : ['g', 'g2'].includes(K[0]) && ['g', 'g2'].includes(K[1]) ? 'teammates share the goals' : 'teammates share the ball'; };
-  /** For one player: does an Over on a make b's Over certain? A goal is 1+ on target and 1+ shot, two are 2+ of each, the first goal is a
+    return a.t !== b.t ? 'one side has the ball' : as && goal ? 'a goal comes with its assist' : as && K.includes('sot') ? 'his passes are their chances' : ['g', 'g2', 'g3'].includes(K[0]) && ['g', 'g2', 'g3'].includes(K[1]) ? 'teammates share the goals' : 'teammates share the ball'; };
+  /** For one player: does an Over on a make b's Over certain? A goal is 1+ on target and 1+ shot, two are 2+ of each, three 3+, the first goal is a
    *  goal, 2+ on target is 2+ shots. */
   function socIn(a, b) {
     const ka = socKind(a), kb = socKind(b);
     if (a.i !== b.i || ka === kb || !ka || !kb) return false;
     if (ka === 'as' || kb === 'as' || ka === 'cd' || kb === 'cd') return false;
     if (ka === 'g') return (kb === 'sh' || kb === 'sot') && b.L === 0.5;
+    if (ka === 'g3') return kb === 'g2' || kb === 'g' || (kb === 'sh' || kb === 'sot') && b.L <= 2.5;
     if (ka === 'gf' || ka === 'g2') return kb === 'g' || (kb === 'sh' || kb === 'sot') && b.L <= (ka === 'g2' ? 1.5 : 0.5);
     return ka === 'sot' && kb === 'sh' && b.L <= a.L;
   }
   const socRho = (a, b) => {
     if (a.sp !== 'soccer' || b.sp !== 'soccer' || !a.g || a.g !== b.g) return 0;
-    const ka = socKind(a), kb = socKind(b); if (!ka || !kb) return 0;
+    let ka = socKind(a), kb = socKind(b); if (!ka || !kb) return 0;
     const sg = side(a) * side(b);
     if (socIn(a, b) || socIn(b, a)) return 0.98 * sg;
+    const h3 = ka === 'g3' || kb === 'g3'; if (ka === 'g3') ka = 'g2'; if (kb === 'g3') kb = 'g2';
     if (a.i === b.i) {
       if (ka === kb) return 0;
-      const as = ['as', 'cd'].includes(ka) || ['as', 'cd'].includes(kb), nm = (l, k) => k !== 'sh' && k !== 'sot' ? k : k + (as ? k === 'sh' ? Math.min(3.5, Math.max(1.5, l.L)) : Math.min(1.5, l.L) : Math.min(l.L, k === 'sh' ? 4.5 : 2.5)), x = nm(a, ka), y = nm(b, kb);
+      if (h3 && (ka === 'as' || kb === 'as')) return sg * SOC_AS3;
+      const as = ['as', 'cd'].includes(ka) || ['as', 'cd'].includes(kb), nm = (l, k) => k !== 'sh' && k !== 'sot' ? k : k + (as ? k === 'sh' ? Math.min(3.5, Math.max(1.5, l.L)) : Math.min(1.5, l.L) : h3 && k === 'sh' ? 2.5 : Math.min(l.L, k === 'sh' ? 4.5 : 2.5)), x = nm(a, ka), y = nm(b, kb);
       const r = SGP_SOC[`same|${x}|${y}`] || SGP_SOC[`same|${y}|${x}`];
       return r ? sg * r[a.xi && b.xi ? 1 : 0] : 0;
     }

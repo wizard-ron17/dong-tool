@@ -27,8 +27,8 @@ const BOARDS = {
     [d.stats?.doubles, ['dd', 'td']],
     [(d.first?.games || []).flatMap(g => g.players), ['p']],
   ],
-  // goal, first goal, 2+ goals, assist and card, plus every shots (o0.5-o5.5) and on-target (o0.5-o3.5) line the board offers
-  soccer: (d) => [[d.goals?.rows, ['p', (r) => (r.g2 ? 1 : 0) + (r.gf ? 1 : 0) + (r.as ? 1 : 0) + (r.cd ? 1 : 0), (r) => r.sh ? 6 : 0, (r) => r.sot ? 4 : 0]]],
+  // goal, first goal, 2+ goals, hat trick, assist and card, plus every shots (o0.5-o5.5) and on-target (o0.5-o3.5) line the board offers
+  soccer: (d) => [[d.goals?.rows, ['p', (r) => (r.g2 ? 1 : 0) + (r.g3 ? 1 : 0) + (r.gf ? 1 : 0) + (r.as ? 1 : 0) + (r.cd ? 1 : 0), (r) => r.sh ? 6 : 0, (r) => r.sot ? 4 : 0]]],
   mlb: (d) => [[[...(d.picks || []), ...(d.value || [])].filter((r, i, a) => a.findIndex(x => x.pid === r.pid) === i), ['pHR']]],
 };
 

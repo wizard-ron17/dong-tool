@@ -204,7 +204,7 @@ def soccer(files):
                     if not r or not r[5]: continue
                     v = v if isinstance(v, dict) else {'g': v}; who = (' starters' if r[4] else ' subs') if pooled else ''
                     add('Goal' + who if pooled else 'Anytime goal', d, v.get('g'), int((r[6] or 0) >= 1))
-                    add('2+ goals' + who, d, v.get('g2'), int((r[6] or 0) >= 2)); add('Assist' + who, d, v.get('as'), int((r[7] or 0) >= 1))
+                    add('2+ goals' + who, d, v.get('g2'), int((r[6] or 0) >= 2)); add('Hat trick' + who, d, v.get('g3'), int((r[6] or 0) >= 3)); add('Assist' + who, d, v.get('as'), int((r[7] or 0) >= 1))
                     if (R[gid].get('len') or 90) <= 90 and len(r) > 11: add('Card' + who, d, v.get('cd'), int(bool(r[10] or r[11])))      # extra time: the box doesn't say when
                     F = f1.get(gid)                                      # a man who came on after the first goal was refunded
                     if r[4] or (F and F[1] == pid) or (R[gid].get('len') or 90) - r[5] < (F[0] if F else 90): add('First goal' + who, d, v.get('gf'), int(bool(F) and F[1] == pid))

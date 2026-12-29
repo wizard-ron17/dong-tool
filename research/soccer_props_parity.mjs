@@ -1,4 +1,4 @@
-// Parity: the build's assists, 2+ and first-goal prices (scripts/soccer-props.js) against research/soccer_props.py on its last
+// Parity: the build's assists, 2+, hat-trick and first-goal prices (scripts/soccer-props.js) against research/soccer_props.py on its last
 // season's rows, same exported model.   python3 research/soccer_props.py && node research/soccer_props_parity.mjs
 import fs from 'node:fs';
 import { goalProps, assistPrice } from '../scripts/soccer-props.js';
@@ -13,7 +13,7 @@ for (const l of rows) {
   // a role model that answers with the research's own ps, pb
   const role = { start: [Math.log(ps / (1 - ps)), 0, 0, 0, 0, 0, 0, 0, 0, 0], sub: [Math.log(pb / (1 - ps) / (1 - pb / (1 - ps))), 0, 0, 0, 0, 0, 0, 0, 0, 0], benchOn: +r.bo }, a = assistPrice(f, ctx, role, PM, r.lg), k = assistPrice(f, ctx, role, PM, r.lg, 'XI');
   if (!(ps < 1 && pb / (1 - ps) < 1)) continue; n++;
-  for (const [nm, js, py] of [['2+', q.two.p, r.p2], ['2+ if he starts', q.two.st, r.p2s], ['first', q.first.p, r.p1], ['first if he starts', q.first.st, r.p1s], ['assist', a.p, r.pa], ['assist, in the XI', k.p, r.pas]])
+  for (const [nm, js, py] of [['2+', q.two.p, r.p2], ['2+ if he starts', q.two.st, r.p2s], ['hat trick', q.three.p, r.p3], ['hat trick if he starts', q.three.st, r.p3s], ['first', q.first.p, r.p1], ['first if he starts', q.first.st, r.p1s], ['assist', a.p, r.pa], ['assist, in the XI', k.p, r.pas]])
     worst[nm] = Math.max(worst[nm] || 0, Math.abs(js - +py));
 }
 console.log(`${n} players, worst |build - research|:`, Object.fromEntries(Object.entries(worst).map(([k, v]) => [k, v.toExponential(1)])));

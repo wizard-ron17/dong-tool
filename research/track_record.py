@@ -26,7 +26,7 @@ A = {
          'Passing TDs 3+': ('picks', 'Passing TDs 3+'), 'Receptions over the line': ('receptions', 'Receptions'), 'Completions over the line': ('completions', 'Completions'), 'Interceptions 1+': ('interceptions', 'Interceptions 1+'),
          'Interceptions 2+': ('interceptions', 'Interceptions 2+')},
 }
-SOC = {'Anytime goal': ('goals', 'Anytime goal'), 'First goal': ('goals', 'First goal'), '2+ goals': ('goals', '2+ goals'), 'Assist': ('assists', 'Assist'), 'Card': ('cards', 'To be booked'), **{f'Shots {k}+': ('shots', f'Shots {k}+') for k in (1, 2, 3)}, **{f'Shots on target {k}+': ('shots', f'On target {k}+') for k in (1, 2, 3)}}
+SOC = {'Anytime goal': ('goals', 'Anytime goal'), 'First goal': ('goals', 'First goal'), '2+ goals': ('goals', '2+ goals'), 'Hat trick': ('goals', 'Hat trick'), 'Assist': ('assists', 'Assist'), 'Card': ('cards', 'To be booked'), **{f'Shots {k}+': ('shots', f'Shots {k}+') for k in (1, 2, 3)}, **{f'Shots on target {k}+': ('shots', f'On target {k}+') for k in (1, 2, 3)}}
 
 
 def rows():

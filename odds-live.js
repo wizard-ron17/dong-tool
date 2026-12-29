@@ -422,7 +422,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
     nhl: { any: 'Anytime goal', g2: '2+ goals', g3: 'Hat trick', first: 'First goal', last: 'Last goal', p1: '1st-period goal' },
     nfl: { any: 'Anytime TD', td2: '2+ TDs', first: 'First TD', last: 'Last TD', pass2: 'Over 1.5 pass TDs' },
     nba: { dd: 'Double-double', td: 'Triple-double', first: 'First basket' },
-    soccer: { any: 'Anytime goal', first: 'First goal', g2: '2+ goals', ast: 'Assist', card: 'To be booked' },
+    soccer: { any: 'Anytime goal', first: 'First goal', g2: '2+ goals', g3: 'Hat trick', ast: 'Assist', card: 'To be booked' },
   };
   const FAM = {
     nhl: { sog: 'Shots on goal', pts: 'Points', ast: 'Assists', ppp: 'PP points', blk: 'Blocked shots', sv: 'Saves' },
@@ -662,7 +662,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   const LEGM = { nhl: { g1: 'any', g2: 'g2', g3: 'g3', gf: 'first', gl: 'last', gp1: 'p1' },
                  nfl: { td1: 'any', td2: 'td2', tdf: 'first', tdl: 'last', ptd: 'pass2' },
                  nba: { dd: 'dd', td: 'td', fb: 'first' },
-                 soccer: { g1: 'any', g2: 'g2', gf: 'first', ast: 'ast', cd: 'card' } };
+                 soccer: { g1: 'any', g2: 'g2', g3: 'g3', gf: 'first', ast: 'ast', cd: 'card' } };
   function legOf(leg) {
     if (!S[leg?.sp]) return null;
     const parts = String(leg.k).replace(/^\w+:/, '').split('|'), under = parts[parts.length - 1] === 'u';
