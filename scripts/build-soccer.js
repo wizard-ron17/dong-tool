@@ -310,7 +310,7 @@ async function build(L) {
               ...(split ? { st: SM[kind].lines.map(L => +Math.max(0, 1 - S.pmfSt.slice(0, Math.floor(L) + 1).reduce((x, y) => x + y, 0)).toFixed(4)) } : {}) };
           }
           // 2+ goals, the first goal (if he's on before it) and an assist: [the price, and before the lineups the price if he starts]
-          const more = {}, two = (v) => +v.toFixed(5);
+          const more = {}, two = (v) => +Math.max(v, 1e-5).toFixed(5);     // a keeper's 2+ would round to 0
           if (PM) {
             const Q = goalProps(P0, f, { imp, oppImp }, GM, PM, xi), A = assistPrice(f, { imp }, GM.role, PM, L.key, xi);
             for (const [k, v] of [['g2', Q.two], ['gf', Q.first], ['as', A]]) if (v) more[k] = split ? [two(v.p), two(v.st)] : [two(v.p)];
