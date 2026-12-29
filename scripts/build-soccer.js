@@ -21,6 +21,8 @@ import { reduceSummary, freshState, applyGame, posFam, abOf, chancesOf, xaOf, ST
 import { am2p, devig, impliedGoals, summaryLine, lineGoals } from './soccer-lines.js';
 import { clubFinals, cupSummary, clubKey } from './soccer-cup.js';
 import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, cupFeatures, goalPrice, goalFactors, GOALS_VERSION } from './soccer-goals.js';
+import { fileURLToPath } from 'node:url';
+import { openLinks } from './soccer-links.js';
 import { shotLadder, muRole, levelOf } from './soccer-shots.js';
 import { goalProps, assistPrice } from './soccer-props.js';
 
@@ -161,7 +163,9 @@ async function build(L) {
   // a cup's history is filed by club id (soccer-cup.js), a league's by abbreviation
   const keyOf = (ab) => L.cup ? teams[ab]?.id : ab, abBy = Object.fromEntries(Object.values(teams).map(t => [t.id, t.ab])), abFor = (k) => L.cup ? abBy[k] : k;
   const feats = (pid, ab, date) => { const f = goalFeatures(GS, pid, keyOf(ab)); return f && L.cup ? { ...f, ...cupFeatures(GS, pid, keyOf(ab), date) } : f; };
+  const LK = openLinks(fileURLToPath(new URL('../soccer/', import.meta.url)), fileOf(L, 'links.json').slice(7), today);       // who set up whom (soccer-links.js)
   const rollIn = (r) => {
+    LK.note(r.id, r.date, r.goals);
     if (SM?.sh.level && (!L.cup || r.slug === L.espn) && !GS.teams[r.home.ab]?.games.some(g => g.id === r.id)) {
       const fit = SM.meta.fitted + SM.sh.level.to;
       if (GS.level?.fit !== fit) GS.level = { fit, sh: { ...SM.sh.level.days }, sot: { ...SM.sot.level.days } };
@@ -184,6 +188,8 @@ async function build(L) {
     const spring = +today.slice(5, 7) <= 6;      // leagues that play a calendar year (Norway) have started their next season by then
     const have = new Set(Object.values(GS.teams).flatMap(t => t.games.map(g => g.id))), from = first ? '' : shiftDate(today, -21);
     const fresh = (await clubFinals(ids, first ? [yr - 1, yr, ...(spring ? [yr + 1] : [])] : [yr, ...(spring ? [yr + 1] : [])])).filter(f => f.date >= from && !have.has(f.id));
+    // the links file's first build: the finals this history already has, played since the two-year start was made
+    if (LK.fresh && !first && LK.priorTo) for (const r of await pool((await clubFinals(ids, [yr])).filter(f => f.date >= LK.priorTo && have.has(f.id)), 6, async (f) => { try { return reduceSummary(await cupSummary(f.id), f, clubKey); } catch (e) { return null; } })) if (r) LK.note(r.id, r.date, r.goals);
     let bad = 0;
     const red = await pool(fresh, 6, async (f) => { try {
       const s = await cupSummary(f.id), r = reduceSummary(s, f, clubKey), g = lineGoals(summaryLine(s));
@@ -235,7 +241,7 @@ async function build(L) {
       // [pid, name, team, gamePos, starter, min, g, a, sh, sot, yc, rc, headshot]
       players: r.players.map(p => [p.pid, p.name, p.team, p.gpos, p.starter ? 1 : 0, p.min, p.g, p.a, p.sh, p.sot, p.yc, p.rc, p.hs]) };
   }
-  for (const [id, g] of Object.entries(recapGames)) if (g.date < recapFrom) delete recapGames[id];
+  for (const [id, g] of Object.entries(recapGames)) { if (g.date < recapFrom) delete recapGames[id]; else LK.note(id, g.date, g.goals); }
   fs.writeFileSync(RECAP_PATH, JSON.stringify({ season, games: recapGames }));
   const recap = Object.entries(recapGames).map(([id, g]) => ({ id, date: g.date, slug: g.slug, len: g.len, home: g.home, away: g.away, goals: g.goals, box: g.box }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
@@ -360,6 +366,9 @@ async function build(L) {
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));
   fs.writeFileSync(GOAL_STATE, JSON.stringify(GS));
+  const nl = LK.save(), PR = LK.pairs(goals?.rows || []);
+  fs.writeFileSync(F('pairs.json'), JSON.stringify(PR));
+  console.log(`Pairs: ${nl} games of this league's own links, ${Object.keys(PR.set).length} set-up pairs and ${Object.keys(PR.both).length} who scored together, since ${PR.from}`);
   console.log(`Wrote ${fileOf(L, 'data.json')} — ${Object.keys(teams).length} teams, ${schedule.length} scheduled, ${recap.length} recapped, ${leaders.length} players (${fromPrev ? 'last season' : 'this season'})`);
 }
 

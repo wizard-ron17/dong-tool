@@ -306,6 +306,27 @@
   .pb-f { font-family: var(--font-m); font-size: 0.692rem; color: var(--silver); background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 0.1rem 0.34rem; white-space: nowrap; }
   .pb-f b { color: var(--text-strong); font-weight: 700; }
   .pb-price { text-align: right; flex-shrink: 0; min-width: 4.1rem; }
+  .pz-card { cursor: default; }
+  .pz-men { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; flex: 1 1 0%; min-width: 0; }
+  .pz-man { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+  .pz-man > span { min-width: 0; }
+  .pz-man b { font-size: 0.85rem; color: var(--text-strong); margin-right: 0.3rem; }
+  .pz-man small { display: block; font-size: 0.723rem; color: var(--muted); margin-top: 0.1rem; }
+  .pz-mid { flex: 0 0 15rem; text-align: right; }
+  .pz-mid b { color: var(--text-strong); }
+  .pz-end { display: flex; align-items: center; gap: 0.8rem; flex-shrink: 0; }
+  .pz-act { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; min-width: 5.6rem; }
+  .pz-gap { font-family: var(--font-m); font-size: 0.692rem; font-weight: 700; color: var(--silver); cursor: help; }
+  @media (max-width: 760px) {
+    .pb-card.pz-card { flex-wrap: wrap; row-gap: 0.45rem; }
+    .pz-card .pz-men { grid-template-columns: 1fr; flex: 1 1 calc(100% - 3rem); }
+    .pz-card .pz-mid { flex: 1 1 100%; text-align: left; padding-left: 1.9rem; }
+    .pz-card .pz-end { flex: 1 1 100%; justify-content: space-between; padding-left: 1.9rem; }
+    .pz-card .pb-price { text-align: left; }
+    .pz-card .pz-act { flex-direction: row; align-items: center; gap: 0.6rem; }
+    #pairs-content .u-tabs { gap: 0.9rem; }
+    #pairs-content .u-tabs .sub-btn { font-size: 0.82rem; letter-spacing: 0; padding-left: 0; padding-right: 0; }
+  }
   .rc-tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface0); }
   .rc-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 520px; }
   .rc-table th { position: sticky; top: 0px; background: var(--surface1); color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; text-align: left; padding: 0.5rem 0.6rem; white-space: nowrap; }
@@ -531,7 +552,8 @@
   RonChrome.mount({ sport: "soccer", season: "2026", credit: "A goal tool", tools: [
     {"group": "Props", "g": "g1"},
     {"nav": "goals", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 19V6h19v13\"/><path d=\"M7.5 6v13M12 6v13M16.5 6v13M2.5 10.5h19M2.5 15h19\" stroke-width=\"1.2\" opacity=\"0.6\"/></svg>", "name": "Goals &amp; Assists", "desc": "Every player priced to score, score first, score twice or get an assist &mdash; his minutes, his shooting, the chances he makes and the goals the line expects from his team."},
-    {"nav": "shots", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.8\"/><path d=\"M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5\"/></svg>", "name": "Shots", "desc": "Shots and shots on target for every player, priced at every line &mdash; his role, his shooting and the opponent."}
+    {"nav": "shots", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.8\"/><path d=\"M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5\"/></svg>", "name": "Shots", "desc": "Shots and shots on target for every player, priced at every line &mdash; his role, his shooting and the opponent."},
+    {"nav": "pairs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8.5\" cy=\"9\" r=\"3.2\"/><circle cx=\"15.5\" cy=\"9\" r=\"3.2\"/><path d=\"M3.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8M10.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8\"/></svg>", "name": "Pairs", "desc": "Who sets up whom and who scores together &mdash; two players in one game, priced as the pair really lands."},
   ] });
 </script>
 
@@ -541,6 +563,7 @@
   <div id="panel-recap" class="panel"><div id="recap-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-goals" class="panel"><div id="goals-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-shots" class="panel"><div id="shots-content"><div class="empty">Loading…</div></div></div>
+  <div id="panel-pairs" class="panel"><div id="pairs-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-schedule" class="panel"><div id="schedule-content"><div class="empty">Loading…</div></div></div>
 
   <footer class="site-foot"></footer>
@@ -560,8 +583,8 @@
     document.querySelectorAll('.lg-logo, .lg-mark').forEach(img => { img.src = img.src.replace(/soccer\/500(-dark)?\//, `soccer/${currentTheme() === 'dark' ? '500-dark' : '500'}/`); }); });
 
   // ── Nav + routing ──────────────────────────────────────────────────────
-  const SOC_NAVS = ['home', 'stats', 'recap', 'goals', 'shots', 'schedule'];   // tools added here as they ship
-  const PAGE_TITLES = { home: "Ron's Goal Tool", stats: "Stats · Ron's Goal Tool", recap: "Recap · Ron's Goal Tool", goals: "Goals & Assists · Ron's Goal Tool", shots: "Shots · Ron's Goal Tool", schedule: "Schedule · Ron's Goal Tool" };
+  const SOC_NAVS = ['home', 'stats', 'recap', 'goals', 'shots', 'pairs', 'schedule'];   // tools added here as they ship
+  const PAGE_TITLES = { home: "Ron's Goal Tool", stats: "Stats · Ron's Goal Tool", recap: "Recap · Ron's Goal Tool", goals: "Goals & Assists · Ron's Goal Tool", shots: "Shots · Ron's Goal Tool", pairs: "Pairs · Ron's Goal Tool", schedule: "Schedule · Ron's Goal Tool" };
   let activeNav = 'home', applyingRoute = false;
   // ── Leagues ────────────────────────────────────────────────────────────
   // One switcher for the whole app: every league at once (All), or one. The
@@ -640,6 +663,7 @@
     else if (nav === 'schedule') renderSchedule();
     else if (nav === 'goals') renderGoals();
     else if (nav === 'shots') renderShots();
+    else if (nav === 'pairs') renderPairs();
   }
 
   // ── Data ───────────────────────────────────────────────────────────────
@@ -1389,6 +1413,91 @@
     };
     el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">${how[gF.kind]()}${OL_NOTE()}</div>`;
   }
+  // ── Pairs (12/29) ──────────────────────────────────────────────────────
+  // Two players in one game, priced by the slip's own engine (parlay.js priceSoccer: each pair type's correlation is set so the pair lands as
+  // often as it says, research/soccer_pairs_check.py). Never a second copy of those numbers here. The history under each pair (soccer/<key>-pairs.json,
+  // scripts/soccer-links.js) is context: how often he has set him up didn't price better on seasons it hadn't seen (research/soccer_links.py).
+  const PZ = {        // a, b: each man's market and the study's floor for it; mates: the pair only means something inside one club
+    ga: { tab: 'Goal + assist', a: ['any', 0.06], b: ['ast', 0.05], mates: true, hist: 'set', word: 'set him up' },
+    gg: { tab: 'Both score', a: ['any', 0.06], b: ['any', 0.06], hist: 'both', word: 'both scored' },
+    fa: { tab: '1st + assist', a: ['first', 0.03], b: ['ast', 0.05], mates: true, hist: 'set', word: 'set him up' },
+    ss: { tab: 'On target', a: ['sot', 0.15], b: ['sot', 0.15], hist: 'both', word: 'both scored' },
+  };
+  const PZ_TOP = 60, PZ_POOL = 240;            // drawn, and priced to pick them from
+  const pzF = RonUf.state('setPairsF', { kind: 'ga', open: false, game: 'all', who: 'all', sort: 'p', q: '', view: 'cards' });
+  function setPairsF(k, v) { if (k === 'tab') { pzF.kind = v; pzF.sort = 'p'; pzF.who = 'all'; } else pzF[k] = v; renderPairs(); }
+  const PXL = {}, pzBusy = {};                 // league -> its pairs.json
+  const pzP = (r, k) => k === 'sot' ? (r.sot ? pOver(r.sot.pmf, 0.5) : null) : GK[k].at(r);
+  const pzLeg = (r, k) => k === 'sot' ? socLeg(r, 'sot', pzP(r, k), 0.5) : socLeg(r, GK[k].m, pzP(r, k));
+  const pzDo = (k) => k === 'sot' ? '1+ on target' : { any: 'to score', first: 'scores first', ast: 'an assist' }[k];
+  const pzHist = (K, A, B) => { const f = PXL[A.lg]; return A.team !== B.team || !f || f.bad ? [] : (K.hist === 'set' ? f.set?.[`${A.pid}|${B.pid}`] : f.both?.[[String(A.pid), String(B.pid)].sort().join('|')]) || []; };
+  function pairRows() {
+    const K = PZ[pzF.kind], G = {}, T = pzF.q.split(',').map(t => t.trim()).filter(Boolean);
+    for (const r of dayScope(D.goals?.rows || [])) if (!gameStarted(r) && (pzF.game === 'all' || r.gid === pzF.game)) (G[r.gid] ||= []).push(r);
+    let out = [];
+    for (const R of Object.values(G)) {
+      const A = R.filter(r => pzP(r, K.a[0]) >= K.a[1]), B = R.filter(r => pzP(r, K.b[0]) >= K.b[1]), same = K.a[0] === K.b[0];
+      for (const a of A) for (const b of B) {
+        if (a.pid === b.pid || (same && (pzP(a, K.a[0]) - pzP(b, K.a[0]) || (a.pid < b.pid ? 1 : -1)) < 0)) continue;
+        const mates = a.team === b.team;
+        if ((K.mates || pzF.who === 'mates') && !mates || pzF.who === 'opp' && mates && !K.mates) continue;
+        if (T.length && !T.every(t => matchQ(a, t) || matchQ(b, t))) continue;        // commas: both men
+        out.push({ A: a, B: b, mates, naive: pzP(a, K.a[0]) * pzP(b, K.b[0]), h: pzHist(K, a, b) });
+      }
+    }
+    const n = out.length, by = pzF.sort === 'n' ? (x, y) => y.h.length - x.h.length || y.naive - x.naive : (x, y) => y.naive - x.naive;
+    out = out.sort(by).slice(0, PZ_POOL).map(x => { const legs = [pzLeg(x.A, K.a[0]), pzLeg(x.B, K.b[0])]; return { ...x, legs, p: RonParlay.priceLegs(legs).p }; });
+    if (pzF.sort !== 'n') out.sort((x, y) => y.p - x.p);
+    return { n, rows: out.slice(0, PZ_TOP).map((x, i) => ({ ...x, rank: i + 1 })) };
+  }
+  let pzShown = [];
+  const pzIn = (x) => x.legs.every(l => PARLAY.legs.some(o => o.k === parLeg(l).k));
+  /** Both legs into the slip at once; tapped again, both out. */
+  function pzAdd(i) {
+    const x = pzShown[i]; if (!x) return;
+    if (!PARLAY.on) parMode(true);
+    const on = pzIn(x);
+    for (const l of x.legs) if (PARLAY.legs.some(o => o.k === parLeg(l).k) === on) parToggleLeg(l);
+    renderPairs();
+  }
+  const pzOpen = (r, k) => k === 'sot' ? `openShotCard('sot','${r.pid}','${r.gid}')` : `openGoalCard('${r.pid}','${r.gid}','${k}')`;
+  function renderPairs() {
+    const el = dataGate('pairs-content'); if (!el) return;
+    lgLoad('pairs.json', PXL, pzBusy, () => { if (activeNav === 'pairs') renderPairs(); });
+    const rows0 = D.goals?.rows || [];
+    if (!rows0.length) { el.innerHTML = '<div class="empty">No games to price yet. Pairs fill in once the next games are on the schedule.</div>'; return; }
+    const has = Object.keys(PZ).filter(k => [PZ[k].a[0], PZ[k].b[0]].every(m => rows0.some(r => pzP(r, m) != null)));
+    if (!has.includes(pzF.kind)) pzF.kind = has.includes('gg') ? 'gg' : has[0];
+    const K = PZ[pzF.kind], games = dayGames(), ad = activeDay();
+    if (pzF.game !== 'all' && !games.some(g => g.gid === pzF.game)) pzF.game = 'all';
+    const { n, rows } = pairRows(), SORT = { p: ['Most likely', (x) => x.p], n: [K.hist === 'set' ? 'Set him up most' : 'Scored together most', (x) => x.h.length] };
+    pzShown = rows;
+    const nm = (x) => `${x.A.name} + ${x.B.name}`, vs = (r) => `${r.home ? r.opp : r.team} @ ${r.home ? r.team : r.opp}`;
+    RonShare.set('setPairsF', () => ({ title: `Pairs · ${K.tab}`, sub: `${ad ? dayLabel(ad.day) : 'Next games'} · fair odds`, rows: rows.map(x => ({ name: nm(x), p: x.p, tag: 'Both', img: faceUrl(x.A.pid, x.A.hs), logo: D?.teams?.[x.A.team]?.logoDark || D?.teams?.[x.A.team]?.logo || null, line: `${pzDo(K.a[0])} + ${pzDo(K.b[0])} · ${vs(x.A)}` })) }));
+    const controls = uiFilters('setPairsF', pzF.open, [
+      ['Game', [['all', 'All games'], ...games.map(g => [g.gid, `${gameLbl(g)} · ${gameTime(g.start)}`])].map(([v, l]) => uiChip('setPairsF', 'game', v, l, pzF.game)).join('')],
+      ...(K.mates ? [] : [['Who', [['all', 'Any two'], ['mates', 'Teammates'], ['opp', 'Opponents']].map(([v, l]) => uiChip('setPairsF', 'who', v, l, pzF.who)).join('')]]),
+      ['Sort', Object.entries(SORT).map(([v, [l]]) => uiChip('setPairsF', 'sort', v, l, pzF.sort)).join('')],
+    ], (pzF.game !== 'all') + (pzF.who !== 'all') + (pzF.sort !== 'p')) + uiSearch('pairs-search', 'setPairsF', pzF.q, 'Search a player or team, commas for both…');
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${n.toLocaleString()} pairs${n > rows.length ? ` · top ${rows.length}` : ''} · if both play, fair odds, no vig</div>` + uiView('setPairsF', pzF.view);
+    const head = uiTabs('setPairsF', pzF.kind, has.map(k => [k, PZ[k].tab])) + dayBar() + controls + meta;
+    if (!rows.length) { el.innerHTML = head + `<div class="empty">${pzF.q ? 'No pair matches that search.' : 'No pairs left to price on this day.'}</div>`; return; }
+    const gap = (x) => { const g = Math.round((x.p / x.naive - 1) * 100); return `<span class="pz-gap" title="Against multiplying the two prices (${Odds.am(x.naive)}): how much more or less often the pair lands, measured on five seasons">${g > 0 ? '+' : g < 0 ? '−' : ''}${Math.abs(g)}% vs mult.</span>`; };
+    const hist = (x) => x.h.length ? `${K.word} <b>${x.h.length}×</b> · last ${dayLabel(x.h.at(-1)).replace(/^\w+, /, '')}${x.h.at(-1).slice(0, 4) !== D.today.slice(0, 4) ? ` ${x.h.at(-1).slice(0, 4)}` : ''}` : '';
+    const add = (x, i) => `<button class="par-add${pzIn(x) ? ' on' : ''}" onclick="event.stopPropagation(); pzAdd(${i})">${pzIn(x) ? '✓ In parlay' : '+ Parlay'}</button>`;
+    const man = (r, k) => `<button class="pz-man" onclick="${pzOpen(r, k)}">${faceHtml(r.pid, r.name, r.hs)}<span><b>${esc(r.name)}</b>${xiTag(r)}<small>${logoImg(r.team, 'pb-logo')} ${pzDo(k)} · ${Odds.am(pzP(r, k))}</small></span></button>`;
+    const body = pzF.view === 'table'
+      ? `<div class="rc-tablewrap"><table class="rc-table u-tbl"><thead><tr><th></th><th>${pzDo(K.a[0])}</th><th>${pzDo(K.b[0])}</th><th class="num u-fair" title="Ron's fair price for both, no vig, with its chance">Ron</th><th class="num" title="The two prices multiplied, as if they had nothing to do with each other">Multiplied</th><th class="num" title="The pair against multiplying">vs mult.</th><th class="num" title="Games in the last two years, in every competition we read">${K.hist === 'set' ? 'Set him up' : 'Both scored'}</th><th>Game</th><th></th></tr></thead>
+        <tbody>${rows.map((x, i) => `<tr><td class="num dim">${x.rank}</td><td onclick="${pzOpen(x.A, K.a[0])}"><b>${esc(x.A.name)}</b> <span class="dim">${esc(x.A.team)}</span></td><td onclick="${pzOpen(x.B, K.b[0])}"><b>${esc(x.B.name)}</b> <span class="dim">${esc(x.B.team)}</span></td>${uiFair(x.p)}<td class="num dim">${Odds.am(x.naive)}</td><td class="num">${gap(x)}</td><td class="num dim">${x.h.length ? x.h.length + '×' : '—'}</td><td class="dim">${lgMark(x.A.lg)}${esc(vs(x.A))} · ${dayLabel(etDay(x.A.start))}</td><td>${add(x, i)}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="pb-list">${rows.map((x, i) => `<div class="pb-card pz-card"><div class="pb-rank">${x.rank}</div>
+          <div class="pz-men">${man(x.A, K.a[0])}${man(x.B, K.b[0])}</div>
+          <div class="pz-mid"><div class="pb-line">${lgMark(x.A.lg)}${esc(vs(x.A))} · ${dayLabel(etDay(x.A.start))} ${gameTime(x.A.start)}</div>${hist(x) ? `<div class="pb-line">${hist(x)}</div>` : ''}</div>
+          <div class="pz-end"><div class="pb-price"><span class="pb-odds dog">${Odds.am(x.p)}</span><span class="pb-pct">both · ${Odds.pct(x.p)}</span></div><div class="pz-act">${gap(x)}${add(x, i)}</div></div>
+        </div>`).join('')}</div>`;
+    el.innerHTML = head + body + `<div class="t3-note">Each pair is two players in the same game, each priced <b>if he plays</b>, then priced together. Multiplying two prices gets a same-game pair wrong: a goal usually comes with an assist, so a scorer and his teammate's assist land together <b>more</b> often than that, and two men sharing one game's goals land <b>less</b> often. The gap for each kind of pair was measured on 6,671 to 11,253 games in eight competitions, and set so the pair's price comes true on seasons it hadn't seen: on goal and assist pairs that cut the average miss from about 11% to 5%.
+      The count is how often it has happened in the last two years, in every league and cup we read, for whichever club they were at (a few smaller leagues, such as Belgium's and Turkey's, don't say who set up a goal, so clubs from there count European games only). It's there to read, not in the price: we tested adding it, and it didn't price seasons it hadn't seen any better. Tap a player for his card. <b>+ Parlay</b> puts both in the slip, where the books' own prices are.</div>`;
+  }
+
   // ── What moves a goal price: the tornado (as /nhl's goal card) ─────────
   // Each factor is a multiplier on his expected goals against a reference
   // player (his position's league rates, 80 expected minutes, four starts in
@@ -1782,6 +1891,13 @@
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
         <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} · ${r.xa90.toFixed(2)} xA/90</span></span>
         <span class="hm-score hm-bet"><small>assist</small><b class="${r.as[0] >= 0.5 ? 'odfav' : 'oddog'}">${Odds.inline(r.as[0])}</b></span></div>`).join('');
+    // the likeliest scorer-and-assister pairs, one a scorer (priced as on Pairs)
+    const pairHome = (() => { const by = {}; for (const a of nextUp) if (a.p >= 0.2) for (const b of nextUp) if (a.pid !== b.pid && a.gid === b.gid && a.team === b.team && b.as?.[0] >= 0.05 && !(by[a.pid] && by[a.pid].b.as[0] >= b.as[0])) by[a.pid] = { a, b };
+      return Object.values(by).map(x => ({ ...x, p: RonParlay.priceLegs([pzLeg(x.a, 'any'), pzLeg(x.b, 'ast')]).p })).sort((x, y) => y.p - x.p).slice(0, 5).map(({ a, b, p }) => `
+      <div class="hm-row" onclick="event.stopPropagation(); pzF.kind='ga'; pzF.q=${esc(JSON.stringify(a.name + ', ' + b.name))}; switchNav('pairs')">
+        ${faceHtml(a.pid, a.name, a.hs, 'hm-photo')}
+        <span class="hm-name">${esc(a.name)}<span class="hm-subtle">${lgMark(a.lg)}${esc(a.team)} ${a.home ? 'vs' : '@'} ${esc(a.opp)} · with an assist from ${esc(b.name)}</span></span>
+        <span class="hm-score hm-bet"><small>both</small><b class="oddog">${Odds.inline(p)}</b></span></div>`).join(''); })();
     const shotsHome = nextUp.filter(r => r.sh).sort((a, b) => b.sh.mu - a.sh.mu).slice(0, 5).map(r => {
       const L = evenLine(r.sh.pmf, SK.sh.lines), p = pOver(r.sh.pmf, L);
       return `<div class="hm-row" onclick="event.stopPropagation(); openShotCard('sh','${r.pid}','${r.gid}')">
@@ -1800,6 +1916,7 @@
         <div class="hm-col">
           ${card('schedule', nd ? `${dayLabel(nd)} · ${next.length} Game${next.length === 1 ? '' : 's'}` : 'Schedule', 'Schedule', gameRows, D.nextDay ? `Next up: ${dayLabel(D.nextDay, true)}.` : 'No games in the next two weeks.')}
           ${astHome ? card('goals', 'Assists · next game', 'Assists', astHome, '', "gF.kind='ast';") : ''}
+          ${pairHome ? card('pairs', 'Pairs · next games', 'Pairs', pairHome, '', "pzF.kind='ga';") : ''}
           ${card('stats', `${lead} Shooters`, 'Stats', shooters, 'Not enough minutes played yet.')}
         </div>
       </div>`;

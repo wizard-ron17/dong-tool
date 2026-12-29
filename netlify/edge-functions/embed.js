@@ -101,6 +101,7 @@ const SOCCER_ROUTES = {
   recap:      { title: "Recap · Ron's Goal Tool", desc: "Every {L} goal of the round, game by game — scorer, assist, the running score, and our price on him — with the team box and who shot." },
   shots:      { title: "Shots · Ron's Goal Tool", desc: "Every {L} player's shots and shots on target for his next game, priced at every line — whether he starts, his shooting, and what the opponent allows." },
   goals:      { title: "Goals & Assists · Ron's Goal Tool", desc: "Every {L} player in a rotation priced to score, score first, score twice or get an assist — his minutes, his shooting, the chances he makes and the goals the line expects from his team." },
+  pairs:      { title: "Pairs · Ron's Goal Tool", desc: "Two {L} players in the same game: a goal and the teammate who sets it up, both to score, both on target — priced as the pair really lands, not by multiplying." },
   schedule:   { title: "Schedule · Ron's Goal Tool", desc: "Every {L} game with its three-way moneyline, total and the goals each side is expected to score, plus form and the box score." },
 };
 
