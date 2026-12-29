@@ -1443,14 +1443,18 @@
   // often as it says, research/soccer_pairs_check.py). Never a second copy of those numbers here. The history under each pair (soccer/<key>-pairs.json,
   // scripts/soccer-links.js) is context: how often he has set him up didn't price better on seasons it hadn't seen (research/soccer_links.py).
   const PZ = {        // a, b: each man's market and the study's floor for it; mates: the pair only means something inside one club
-    ga: { tab: 'Goal + assist', a: ['any', 0.06], b: ['ast', 0.05], mates: true, hist: 'set', word: 'set him up' },
     gg: { tab: 'Both score', a: ['any', 0.06], b: ['any', 0.06], hist: 'both', word: 'both scored' },
+    ga: { tab: 'Goal + assist', a: ['any', 0.06], b: ['ast', 0.05], mates: true, hist: 'set', word: 'set him up' },
     fa: { tab: '1st + assist', a: ['first', 0.03], b: ['ast', 0.05], mates: true, hist: 'set', word: 'set him up' },
     ss: { tab: 'On target', a: ['sot', 0.15], b: ['sot', 0.15], hist: 'both', word: 'both scored' },
   };
   const PZ_TOP = 60, PZ_POOL = 240;            // drawn, and priced to pick them from
-  const pzF = RonUf.state('setPairsF', { kind: 'ga', open: false, game: 'all', who: 'all', sort: 'p', q: '', view: 'cards' });
-  function setPairsF(k, v) { if (k === 'tab') { pzF.kind = v; pzF.sort = 'p'; pzF.who = 'all'; } else pzF[k] = v; renderPairs(); }
+  // Across games (12/29, Ron: "for people that like parlays", the Mbappé + Haaland pair; where the tool opens. A scorer and his setter open on Same game): the two men play in different games on one day, any leagues, so the prices just multiply.
+  // The likeliest list would be one star beside everybody, so a man is in at most PZ_EACH pairs unless he's searched for.
+  const PZ_SIDE = 150, PZ_EACH = 3;
+  const pzF = RonUf.state('setPairsF', { kind: 'gg', open: false, game: 'all', who: 'all', sort: 'p', q: '', view: 'cards', span: 'any', lgs: 'all' });
+  const pzAcross = () => pzF.span === 'any';
+  function setPairsF(k, v) { if (k === 'tab') { pzF.kind = v; pzF.sort = 'p'; pzF.who = 'all'; pzF.span = PZ[v].mates ? 'same' : 'any'; } else pzF[k] = v; renderPairs(); }
   const PXL = {}, pzBusy = {};                 // league -> its pairs.json
   const pzP = (r, k) => k === 'sot' ? (r.sot ? pOver(r.sot.pmf, 0.5) : null) : GK[k].at(r);
   const pzLeg = (r, k) => k === 'sot' ? socLeg(r, 'sot', pzP(r, k), 0.5) : socLeg(r, GK[k].m, pzP(r, k));
@@ -1475,6 +1479,30 @@
     if (pzF.sort !== 'n') out.sort((x, y) => y.p - x.p);
     return { n, rows: out.slice(0, PZ_TOP).map((x, i) => ({ ...x, rank: i + 1 })) };
   }
+  function pairRowsAcross() {
+    const K = PZ[pzF.kind], [ka, fa] = K.a, [kb, fb] = K.b, same = ka === kb, T = pzF.q.split(',').map(t => t.trim()).filter(Boolean), all = (1 << T.length) - 1;
+    const pool = dayScope(D.goals?.rows || []).filter(r => !gameStarted(r)), hit = new Map(pool.map(r => [r, T.reduce((m, t, i) => m | (matchQ(r, t) ? 1 << i : 0), 0)]));
+    // the likeliest of each market, plus anyone searched for or in the picked game: nobody else can make the top
+    const side = (k, f) => pool.filter(r => pzP(r, k) >= f).sort((x, y) => pzP(y, k) - pzP(x, k)).filter((r, i) => i < PZ_SIDE || hit.get(r) || r.gid === pzF.game).map(r => ({ r, p: pzP(r, k), h: hit.get(r), day: etDay(r.start) }));
+    const A = side(ka, fa), B = same ? A : side(kb, fb), out = [];
+    A.forEach((a, i) => { for (let j = same ? i + 1 : 0; j < B.length; j++) {
+      const b = B[j];
+      if (a.day !== b.day || a.r.gid === b.r.gid || a.r.pid === b.r.pid || (a.h | b.h) !== all) continue;
+      if (pzF.game !== 'all' && a.r.gid !== pzF.game && b.r.gid !== pzF.game) continue;
+      if (pzF.lgs === 'diff' && a.r.lg === b.r.lg || pzF.lgs === 'one' && a.r.lg !== b.r.lg) continue;
+      out.push({ a, b, p: a.p * b.p });
+    } });
+    const seen = {}, rows = [];
+    for (const { a, b } of out.sort((x, y) => y.p - x.p)) {
+      const ks = [a, b].filter(x => !x.h).map(x => x.r.pid);
+      if (ks.some(k => (seen[k] || 0) >= PZ_EACH)) continue;
+      for (const k of ks) seen[k] = (seen[k] || 0) + 1;
+      const legs = [pzLeg(a.r, ka), pzLeg(b.r, kb)];
+      rows.push({ A: a.r, B: b.r, mates: false, naive: a.p * b.p, h: [], legs, p: RonParlay.priceLegs(legs).p, rank: rows.length + 1 });
+      if (rows.length >= PZ_TOP) break;
+    }
+    return { n: rows.length, rows };
+  }
   let pzShown = [];
   const pzIn = (x) => x.legs.every(l => PARLAY.legs.some(o => o.k === parLeg(l).k));
   /** Both legs into the slip at once; tapped again, both out. */
@@ -1495,32 +1523,35 @@
     if (!has.includes(pzF.kind)) pzF.kind = has.includes('gg') ? 'gg' : has[0];
     const K = PZ[pzF.kind], games = dayGames(), ad = activeDay();
     if (pzF.game !== 'all' && !games.some(g => g.gid === pzF.game)) pzF.game = 'all';
-    const { n, rows } = pairRows(), SORT = { p: ['Most likely', (x) => x.p], n: [K.hist === 'set' ? 'Set him up most' : 'Scored together most', (x) => x.h.length] };
+    const X = pzAcross();
+    if (new Set(games.map(g => g.lg)).size < 2) pzF.lgs = 'all';
+    const { n, rows } = X ? pairRowsAcross() : pairRows(), SORT = { p: ['Most likely', (x) => x.p], n: [K.hist === 'set' ? 'Set him up most' : 'Scored together most', (x) => x.h.length] };
     pzShown = rows;
     const nm = (x) => `${x.A.name} + ${x.B.name}`, vs = (r) => `${r.home ? r.opp : r.team} @ ${r.home ? r.team : r.opp}`;
-    RonShare.set('setPairsF', () => ({ title: `Pairs · ${K.tab}`, sub: `${ad ? dayLabel(ad.day) : 'Next games'} · fair odds`, rows: rows.map(x => ({ name: nm(x), p: x.p, tag: 'Both', img: faceUrl(x.A.pid, x.A.hs), logo: D?.teams?.[x.A.team]?.logoDark || D?.teams?.[x.A.team]?.logo || null, line: `${pzDo(K.a[0])} + ${pzDo(K.b[0])} · ${vs(x.A)}` })) }));
+    RonShare.set('setPairsF', () => ({ title: `Pairs · ${K.tab}`, sub: `${ad ? dayLabel(ad.day) : 'Next games'}${X ? ' · across games' : ''} · fair odds`, rows: rows.map(x => ({ name: nm(x), p: x.p, tag: 'Both', img: faceUrl(x.A.pid, x.A.hs), logo: D?.teams?.[x.A.team]?.logoDark || D?.teams?.[x.A.team]?.logo || null, line: `${pzDo(K.a[0])} + ${pzDo(K.b[0])} · ${vs(x.A)}${X ? `, ${vs(x.B)}` : ''}` })) }));
     const controls = uiFilters('setPairsF', pzF.open, [
       ['Game', [['all', 'All games'], ...games.map(g => [g.gid, `${gameLbl(g)} · ${gameTime(g.start)}`])].map(([v, l]) => uiChip('setPairsF', 'game', v, l, pzF.game)).join('')],
-      ...(K.mates ? [] : [['Who', [['all', 'Any two'], ['mates', 'Teammates'], ['opp', 'Opponents']].map(([v, l]) => uiChip('setPairsF', 'who', v, l, pzF.who)).join('')]]),
-      ['Sort', Object.entries(SORT).map(([v, [l]]) => uiChip('setPairsF', 'sort', v, l, pzF.sort)).join('')],
-    ], (pzF.game !== 'all') + (pzF.who !== 'all') + (pzF.sort !== 'p')) + uiSearch('pairs-search', 'setPairsF', pzF.q, 'Search a player or team, commas for both…');
-    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${n.toLocaleString()} pairs${n > rows.length ? ` · top ${rows.length}` : ''} · if both play, fair odds, no vig</div>` + uiView('setPairsF', pzF.view);
-    const head = uiTabs('setPairsF', pzF.kind, has.map(k => [k, PZ[k].tab])) + dayBar() + controls + meta;
-    if (!rows.length) { el.innerHTML = head + `<div class="empty">${pzF.q ? 'No pair matches that search.' : 'No pairs left to price on this day.'}</div>`; return; }
+      ...(X && new Set(games.map(g => g.lg)).size > 1 ? [['Leagues', [['all', 'Any'], ['diff', 'Two different leagues'], ['one', 'Same league']].map(([v, l]) => uiChip('setPairsF', 'lgs', v, l, pzF.lgs)).join('')]] : []),
+      ...(K.mates || X ? [] : [['Who', [['all', 'Any two'], ['mates', 'Teammates'], ['opp', 'Opponents']].map(([v, l]) => uiChip('setPairsF', 'who', v, l, pzF.who)).join('')]]),
+      ...(X ? [] : [['Sort', Object.entries(SORT).map(([v, [l]]) => uiChip('setPairsF', 'sort', v, l, pzF.sort)).join('')]]),
+    ], (pzF.game !== 'all') + (X ? pzF.lgs !== 'all' : (pzF.who !== 'all') + (pzF.sort !== 'p'))) + uiSearch('pairs-search', 'setPairsF', pzF.q, 'Search a player or team, commas for both…');
+    const meta = `<div class="result-meta"><b>${ad ? dayLabel(ad.day, true) : "Each team's next game"}</b> · ${X ? `top ${rows.length} pairs · up to ${PZ_EACH} a player` : `${n.toLocaleString()} pairs${n > rows.length ? ` · top ${rows.length}` : ''}`} · if both play, fair odds, no vig</div>` + uiView('setPairsF', pzF.view);
+    const head = uiTabs('setPairsF', pzF.kind, has.map(k => [k, PZ[k].tab])) + `<div class="pairs-filter-row">${uiChip('setPairsF', 'span', 'any', 'Across games', pzF.span)}${uiChip('setPairsF', 'span', 'same', 'Same game', pzF.span)}</div>` + dayBar() + controls + meta;
+    if (!rows.length) { el.innerHTML = head + `<div class="empty">${pzF.q ? 'No pair matches that search.' : X ? 'It takes two games still to play on one day. Pick another day, or Same game.' : 'No pairs left to price on this day.'}</div>`; return; }
     const gap = (x) => { const g = Math.round((x.p / x.naive - 1) * 100); return `<span class="pz-gap" title="Against multiplying the two prices (${Odds.am(x.naive)}): how much more or less often the pair lands, measured on five seasons">${g > 0 ? '+' : g < 0 ? '−' : ''}${Math.abs(g)}% vs mult.</span>`; };
     const hist = (x) => x.h.length ? `${K.word} <b>${x.h.length}×</b> · last ${dayLabel(x.h.at(-1)).replace(/^\w+, /, '')}${x.h.at(-1).slice(0, 4) !== D.today.slice(0, 4) ? ` ${x.h.at(-1).slice(0, 4)}` : ''}` : '';
     const add = (x, i) => `<button class="par-add${pzIn(x) ? ' on' : ''}" onclick="event.stopPropagation(); pzAdd(${i})">${pzIn(x) ? '✓ In parlay' : '+ Parlay'}</button>`;
     const man = (r, k) => `<button class="pz-man" onclick="${pzOpen(r, k)}">${faceHtml(r.pid, r.name, r.hs)}<span><b>${esc(r.name)}</b>${xiTag(r)}<small>${logoImg(r.team, 'pb-logo')} ${pzDo(k)} · ${Odds.am(pzP(r, k))}</small></span></button>`;
     const body = pzF.view === 'table'
-      ? `<div class="rc-tablewrap"><table class="rc-table u-tbl"><thead><tr><th></th><th>${pzDo(K.a[0])}</th><th>${pzDo(K.b[0])}</th><th class="num u-fair" title="Ron's fair price for both, no vig, with its chance">Ron</th><th class="num" title="The two prices multiplied, as if they had nothing to do with each other">Multiplied</th><th class="num" title="The pair against multiplying">vs mult.</th><th class="num" title="Games in the last two years, in every competition we read">${K.hist === 'set' ? 'Set him up' : 'Both scored'}</th><th>Game</th><th></th></tr></thead>
-        <tbody>${rows.map((x, i) => `<tr><td class="num dim">${x.rank}</td><td onclick="${pzOpen(x.A, K.a[0])}"><b>${esc(x.A.name)}</b> <span class="dim">${esc(x.A.team)}</span></td><td onclick="${pzOpen(x.B, K.b[0])}"><b>${esc(x.B.name)}</b> <span class="dim">${esc(x.B.team)}</span></td>${uiFair(x.p)}<td class="num dim">${Odds.am(x.naive)}</td><td class="num">${gap(x)}</td><td class="num dim">${x.h.length ? x.h.length + '×' : '—'}</td><td class="dim">${lgMark(x.A.lg)}${esc(vs(x.A))} · ${dayLabel(etDay(x.A.start))}</td><td>${add(x, i)}</td></tr>`).join('')}</tbody></table></div>`
+      ? `<div class="rc-tablewrap"><table class="rc-table u-tbl"><thead><tr><th></th><th>${pzDo(K.a[0])}</th><th>${pzDo(K.b[0])}</th><th class="num u-fair" title="Ron's fair price for both, no vig, with its chance">Ron</th>${X ? '' : `<th class="num" title="The two prices multiplied, as if they had nothing to do with each other">Multiplied</th><th class="num" title="The pair against multiplying">vs mult.</th><th class="num" title="Games in the last two years, in every competition we read">${K.hist === 'set' ? 'Set him up' : 'Both scored'}</th>`}<th>${X ? 'Games' : 'Game'}</th><th></th></tr></thead>
+        <tbody>${rows.map((x, i) => `<tr><td class="num dim">${x.rank}</td><td onclick="${pzOpen(x.A, K.a[0])}"><b>${esc(x.A.name)}</b> <span class="dim">${esc(x.A.team)}</span></td><td onclick="${pzOpen(x.B, K.b[0])}"><b>${esc(x.B.name)}</b> <span class="dim">${esc(x.B.team)}</span></td>${uiFair(x.p)}${X ? '' : `<td class="num dim">${Odds.am(x.naive)}</td><td class="num">${gap(x)}</td><td class="num dim">${x.h.length ? x.h.length + '×' : '—'}</td>`}<td class="dim">${lgMark(x.A.lg)}${esc(vs(x.A))} · ${dayLabel(etDay(x.A.start))}${X ? `<br>${lgMark(x.B.lg)}${esc(vs(x.B))} · ${dayLabel(etDay(x.B.start))}` : ''}</td><td>${add(x, i)}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="pb-list">${rows.map((x, i) => `<div class="pb-card pz-card"><div class="pb-rank">${x.rank}</div>
           <div class="pz-men">${man(x.A, K.a[0])}${man(x.B, K.b[0])}</div>
-          <div class="pz-mid"><div class="pb-line">${lgMark(x.A.lg)}${esc(vs(x.A))} · ${dayLabel(etDay(x.A.start))} ${gameTime(x.A.start)}</div>${hist(x) ? `<div class="pb-line">${hist(x)}</div>` : ''}</div>
-          <div class="pz-end"><div class="pb-price"><span class="pb-odds dog">${Odds.am(x.p)}</span><span class="pb-pct">both · ${Odds.pct(x.p)}</span></div><div class="pz-act">${gap(x)}${add(x, i)}</div></div>
+          <div class="pz-mid"><div class="pb-line">${lgMark(x.A.lg)}${esc(vs(x.A))} · ${dayLabel(etDay(x.A.start))} ${gameTime(x.A.start)}</div>${X ? `<div class="pb-line">${lgMark(x.B.lg)}${esc(vs(x.B))} · ${dayLabel(etDay(x.B.start))} ${gameTime(x.B.start)}</div>` : ''}${hist(x) ? `<div class="pb-line">${hist(x)}</div>` : ''}</div>
+          <div class="pz-end"><div class="pb-price"><span class="pb-odds dog">${Odds.am(x.p)}</span><span class="pb-pct">both · ${Odds.pct(x.p)}</span></div><div class="pz-act">${X ? '' : gap(x)}${add(x, i)}</div></div>
         </div>`).join('')}</div>`;
-    el.innerHTML = head + body + `<div class="t3-note">Each pair is two players in the same game, each priced <b>if he plays</b>, then priced together. Multiplying two prices gets a same-game pair wrong: a goal usually comes with an assist, so a scorer and his teammate's assist land together <b>more</b> often than that, and two men sharing one game's goals land <b>less</b> often. The gap for each kind of pair was measured on 6,671 to 11,253 games in eight competitions, and set so the pair's price comes true on seasons it hadn't seen: on goal and assist pairs that cut the average miss from about 11% to 5%.
-      The count is how often it has happened in the last two years, in every league and cup we read, for whichever club they were at (a few smaller leagues, such as Belgium's and Turkey's, don't say who set up a goal, so clubs from there count European games only). It's there to read, not in the price: we tested adding it, and it didn't price seasons it hadn't seen any better. Tap a player for his card. <b>+ Parlay</b> puts both in the slip, where the books' own prices are.</div>`;
+    el.innerHTML = head + body + (X ? `<div class="t3-note">Each pair is two players in <b>different games on the same day</b>, from any of the leagues you have picked, each priced <b>if he plays</b>. Two games don't affect each other, so the fair price is the two multiplied. These are the likeliest pairs, with no player in more than ${PZ_EACH} so one star doesn't fill the list; search a player to see all of his. Likely isn't the same as good value: a parlay multiplies the book's cut too. Tap a player for his card. <b>+ Parlay</b> puts both in the slip, where the books' own prices are, and you can keep adding.</div>` : `<div class="t3-note">Each pair is two players in the same game, each priced <b>if he plays</b>, then priced together. Multiplying two prices gets a same-game pair wrong: a goal usually comes with an assist, so a scorer and his teammate's assist land together <b>more</b> often than that, and two men sharing one game's goals land <b>less</b> often. The gap for each kind of pair was measured on 6,671 to 11,253 games in eight competitions, and set so the pair's price comes true on seasons it hadn't seen: on goal and assist pairs that cut the average miss from about 11% to 5%.
+      The count is how often it has happened in the last two years, in every league and cup we read, for whichever club they were at (a few smaller leagues, such as Belgium's and Turkey's, don't say who set up a goal, so clubs from there count European games only). It's there to read, not in the price: we tested adding it, and it didn't price seasons it hadn't seen any better. Tap a player for his card. <b>+ Parlay</b> puts both in the slip, where the books' own prices are.</div>`);
   }
 
   // ── What moves a goal price: the tornado (as /nhl's goal card) ─────────
@@ -1924,7 +1955,7 @@
     // the likeliest scorer-and-assister pairs, one a scorer (priced as on Pairs)
     const pairHome = (() => { const by = {}; for (const a of nextUp) if (a.p >= 0.2) for (const b of nextUp) if (a.pid !== b.pid && a.gid === b.gid && a.team === b.team && b.as?.[0] >= 0.05 && !(by[a.pid] && by[a.pid].b.as[0] >= b.as[0])) by[a.pid] = { a, b };
       return Object.values(by).map(x => ({ ...x, p: RonParlay.priceLegs([pzLeg(x.a, 'any'), pzLeg(x.b, 'ast')]).p })).sort((x, y) => y.p - x.p).slice(0, 5).map(({ a, b, p }) => `
-      <div class="hm-row" onclick="event.stopPropagation(); pzF.kind='ga'; pzF.q=${esc(JSON.stringify(a.name + ', ' + b.name))}; switchNav('pairs')">
+      <div class="hm-row" onclick="event.stopPropagation(); pzF.kind='ga'; pzF.span='same'; pzF.q=${esc(JSON.stringify(a.name + ', ' + b.name))}; switchNav('pairs')">
         ${faceHtml(a.pid, a.name, a.hs, 'hm-photo')}
         <span class="hm-name">${esc(a.name)}<span class="hm-subtle">${lgMark(a.lg)}${esc(a.team)} ${a.home ? 'vs' : '@'} ${esc(a.opp)} · with an assist from ${esc(b.name)}</span></span>
         <span class="hm-score hm-bet"><small>both</small><b class="oddog">${Odds.inline(p)}</b></span></div>`).join(''); })();
@@ -1947,7 +1978,7 @@
         <div class="hm-col">
           ${card('schedule', nd ? `${dayLabel(nd)} · ${next.length} Game${next.length === 1 ? '' : 's'}` : 'Schedule', 'Schedule', gameRows, D.nextDay ? `Next up: ${dayLabel(D.nextDay, true)}.` : 'No games in the next two weeks.')}
           ${astHome ? card('assists', 'Assists · next game', 'Assists', astHome, '') : ''}
-          ${pairHome ? card('pairs', 'Pairs · next games', 'Pairs', pairHome, '', "pzF.kind='ga';") : ''}
+          ${pairHome ? card('pairs', 'Pairs · next games', 'Pairs', pairHome, '', "pzF.kind='ga'; pzF.span='same';") : ''}
           ${card('stats', `${lead} Shooters`, 'Stats', shooters, 'Not enough minutes played yet.')}
         </div>
       </div>`;
