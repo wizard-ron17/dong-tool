@@ -26,7 +26,7 @@ from scipy.special import owens_t, ndtr, ndtri
 
 def bvn(h, k, r):
     """P(X < h, Y < k) for standard bivariate normal with correlation r.
-    Vectorised via Owen's T: Φ2 = ½[Φ(h)+Φ(k)] − T(h, a_h) − T(k, a_k) − c."""
+    Vectorised via Owen's T: Φ2 = ½[Φ(h)+Φ(k)] − T(h, a_h) − T(k, a_k) − c. (Wrong when h and k are BOTH exactly 0, two 50.000% legs; sgp.js isn't.)"""
     h, k, r = np.broadcast_arrays(np.asarray(h, float), np.asarray(k, float), np.asarray(r, float))
     s = np.sqrt(np.maximum(1 - r * r, 1e-12))
     with np.errstate(divide="ignore", invalid="ignore"):

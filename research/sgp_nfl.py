@@ -62,7 +62,8 @@ def tables(d):
         att=("pass_attempt", "sum"), cmp=("complete_pass", "sum"), ints=("interception", "sum"), ptd=("pass_touchdown", "sum"),
         pyds=("passing_yards", "sum")).rename(columns={"passer_player_id": "pid", "posteam": "team"})
     qb = qb[qb.att >= 15]                               # starters
-    k = d[d.kicker_player_id.notna()].copy()
+    # field goals and extra points only (12/29): on a kickoff posteam is the RECEIVING side, so every kicker had a second row, 0 points, for the other club
+    k = d[d.kicker_player_id.notna() & (d.field_goal_result.notna() | d.extra_point_result.notna())].copy()
     k["pts"] = np.where(k.field_goal_result == "made", 3, 0) + np.where(k.extra_point_result == "good", 1, 0)
     kk = k.groupby(["game_id", "posteam", "kicker_player_id"], as_index=False).pts.sum().rename(columns={"kicker_player_id": "pid", "posteam": "team"})
     return sk, qb, kk
