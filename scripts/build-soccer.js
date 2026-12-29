@@ -15,6 +15,7 @@
 // soccer/league-days.json. Nothing here needs editing next season: the season
 // and its match days are read off the feed.
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { get, pool, etDate, shiftDate, compact } from './soccer-api.js';
 import { LEAGUES, LIVE, siteOf, site2Of, seasonOf, midSeason, fileOf } from './soccer-leagues.js';
 import { reduceSummary, freshState, applyGame, posFam, abOf, chancesOf, xaOf, STATE_VERSION } from './soccer-state.js';
@@ -398,6 +399,12 @@ function due(L) {
 
 const asked = process.argv.slice(2), unknown = asked.filter(k => !LEAGUES[k]);
 if (unknown.length) { console.error(`unknown league ${unknown.join(', ')}: ${Object.keys(LEAGUES).join(', ')}`); process.exit(1); }
+// on GitHub, start from main as it is now: the lineup watcher runs for hours and refreshes scripts/ itself, but the fitted models
+// are in soccer/, so new code met old models, and its next push would have put them back (12/29). Never on Ron's Mac.
+if (process.env.GITHUB_ACTIONS === 'true') {
+  try { execFileSync('git', ['fetch', '-q', 'origin', 'main'], { stdio: 'inherit' }); execFileSync('git', ['reset', '-q', '--hard', 'FETCH_HEAD'], { stdio: 'inherit' }); }
+  catch { console.log('could not refresh from main: building with what we have'); }
+}
 const run = (asked.length ? asked : LIVE).map(k => LEAGUES[k]).filter(L => asked.length || due(L) || (console.log(`${L.name}: nothing new to build`), false));
 // one league's failure doesn't cost the others their build, but the run still fails (a build alert)
 for (const L of run) { console.log(`\n── ${L.name} ──`); try { await build(L); } catch (e) { console.error(`${L.name} failed:`, e); process.exitCode = 1; } }
