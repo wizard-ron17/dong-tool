@@ -100,7 +100,7 @@ const ROUTES = [
   ['nfl', '/nfl/'], ['nfl', '/nfl/picks'], ['nfl', '/nfl/fantasy'], ['nfl', '/nfl/yards/pass'],
   ['nhl', '/nhl/'], ['nhl', '/nhl/picks'], ['nhl', '/nhl/points'],
   ['nba', '/nba/'], ['nba', '/nba/threes'], ['nba', '/nba/points'], ['nba', '/nba/recap'], ['nba', '/nba/player/4065648'],
-  ['soccer', '/soccer/'], ['soccer', '/soccer/schedule'], ['soccer', '/soccer/recap'], ['soccer', '/soccer/goals'], ['soccer', '/soccer/shots'], ['soccer', '/soccer/pairs'], ['soccer', '/soccer/ucl/pairs'], ['soccer', '/soccer/stats'],
+  ['soccer', '/soccer/'], ['soccer', '/soccer/schedule'], ['soccer', '/soccer/recap'], ['soccer', '/soccer/goals'], ['soccer', '/soccer/assists'], ['soccer', '/soccer/ucl/assists'], ['soccer', '/soccer/shots'], ['soccer', '/soccer/pairs'], ['soccer', '/soccer/ucl/pairs'], ['soccer', '/soccer/stats'],
   ['soccer', '/soccer/epl/'], ['soccer', '/soccer/epl/shots'], ['soccer', '/soccer/ucl/goals'], ['soccer', '/soccer/uel/goals'], ['soccer', '/soccer/uel/schedule'], ['soccer', '/soccer/ucl/schedule'], ['soccer', '/soccer/ucl/stats'], ['soccer', '/soccer/laliga/goals'], ['soccer', '/soccer/seriea/'], ['soccer', '/soccer/bundesliga/shots'], ['soccer', '/soccer/ligue1/stats'], ['soccer', '/soccer/mls/recap'], ['soccer', '/soccer/mls/stats'],      // one league's own address
   ['plays', '/plays/?pub'], ['plays', '/plays/record?pub'], ['plays', '/plays/tracker?pub'],   // ?pub: the public page (12/24: Plays wasn't checked at all)
 ];
@@ -142,13 +142,14 @@ async function browserChecks() {
             // inline <style> sheets only (fonts etc. are cross-origin and unreadable)
             const css = [...document.styleSheets].filter(s => s.ownerNode && s.ownerNode.tagName === 'STYLE')
               .map(s => ({ id: s.ownerNode.id || '', text: s.ownerNode.textContent, parsed: s.cssRules.length }));
-            return { css, text: document.body.innerText.trim().length,
+            return { css, text: document.body.innerText.trim().length, broke: document.body.innerText.includes("didn't draw"),
                      overflow: document.documentElement.scrollWidth - window.innerWidth };
           });
           for (const s of r.css) {
             const want = braceDepth(s.text).top;
             if (want !== s.parsed) fail(where, `<style${s.id ? ' #' + s.id : ''}> has ${want} rules in the file, the browser kept ${s.parsed} (a malformed rule it dropped)`);
           }
+          if (r.broke) fail(where, 'a panel threw while drawing (the page caught it and shows "didn\'t draw")');
           if (r.text < 150) fail(where, `almost nothing rendered (${r.text} characters of text)`);
           // Open one of each kind of card the page offers (openPick, openLc, openGame…):
           // a card that throws on open never shows in a board render (10/4: NFL picks).

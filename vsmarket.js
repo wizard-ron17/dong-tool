@@ -24,7 +24,7 @@
   const NAMES = { nhl: { picks: 'Goals', points: 'Points', shots: 'Shots', blocks: 'Blocked Shots', saves: 'Saves', allowed: 'Goals Allowed', hits: 'Hits' },
     nfl: { picks: 'Tuds', yards: 'Yards', receptions: 'Receptions', kickers: 'Kickers', completions: 'Completions', interceptions: 'Interceptions' },
     nba: { threes: 'Threes', points: 'Points', first: 'First Basket', stocks: 'Steals & Blocks', doubles: 'Double & Triple-Doubles' },
-    soccer: { goals: 'Goals & Assists', shots: 'Shots' } };
+    soccer: { goals: 'Goals', assists: 'Assists', shots: 'Shots' } };
   const WORD = { us: 'Ours sharper', even: 'Even', mkt: 'Close sharper', none: 'Not graded' };
   const SUM = { us: ['us', 'Beats the close'], mix: ['mix', 'Mixed'], even: ['even', 'Even'], mkt: ['mkt', 'Close sharper'], none: ['none', 'Not graded'] };
 
