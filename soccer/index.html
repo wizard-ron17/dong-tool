@@ -349,7 +349,7 @@
   .gkm span { display: block; font-size: 0.642rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gkm b { display: block; font-family: var(--font-d); font-size: 1rem; line-height: 1.25; color: var(--text-strong); }
   .gkm small { font-size: 0.642rem; color: var(--dim); }
-  .gkm-ol .ol-strip { margin-bottom: 0.7rem; }
+  .gkm-ol .ol-hd { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.3rem 0.9rem; width: auto; margin: 0 0 0.7rem; text-align: center; }
   .pm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; margin-top: 0.5rem; }
   .pm-stat { background: var(--surface1); border: 1px solid var(--border); border-radius: 9px; padding: 0.45rem 0.3rem; text-align: center; }
   .pm-stat-v { font-family: var(--font-d); font-size: 1.05rem; font-weight: 700; color: var(--text-strong); line-height: 1; }
@@ -1471,7 +1471,7 @@
       </div>
       <div class="pm-body">
         ${ks.length > 1 ? `<div class="gkm" role="group" aria-label="Market">${ks.map(k => `<button class="${k === gcKind ? 'on' : ''}" aria-pressed="${k === gcKind}" onclick="setGcKind('${k}')"><span>${k === 'any' ? 'Anytime' : GK[k].lab}</span><b>${Odds.am(GK[k].at(r))}</b><small>${Odds.pct(GK[k].at(r))}</small></button>`).join('')}</div>` : ''}
-        ${RonLive.on ? `<div class="gkm-ol">${RonLive.card({ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, K.mkt, pK, 'yes')}</div>` : ''}
+        ${RonLive.on ? `<div class="gkm-ol">${RonLive.head({ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, K.mkt, pK, 'yes')}</div>` : ''}
         <div class="lc-add" style="text-align:center;margin:0.2rem 0 0.7rem">${gcAddBtn(r)}</div>
         ${gcKind === 'first' ? `<p class="pm-foot">His expected goals raced against every goal both teams should score. It counts only if he's on the pitch before the first one: books refund a player who comes on after it, and skip own goals.</p>` : gcKind === 'g2' ? '<p class="pm-foot">Two or more, off the same expected goals as his anytime price.</p>' : ''}
         ${!ast && r.fx ? `<div class="pm-sec">What moves ${gcKind === 'any' ? 'the price' : 'his expected goals'}</div>${goalTornado(r)}` : ''}
