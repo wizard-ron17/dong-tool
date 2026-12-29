@@ -1364,6 +1364,7 @@
     const el = dataGate(`${side}-content`); if (!el) return;
     RonLive.start('soccer', () => renderGoals(F));
     const G = D.goals;
+    if (G?.rows?.length && F === cF && !G.rows.some(r => r.cd)) { el.innerHTML = '<div class="empty">Card prices post with the next data update.</div>'; return; }
     if (!G?.rows?.length) { el.innerHTML = '<div class="empty">No games to price yet. The board fills in once the next games are on the schedule.</div>'; return; }
     if (!own && !G.rows.some(r => GK[F.kind].at(r) != null)) F.kind = 'any';
     const K = GK[F.kind], has = own ? [] : GOAL_KS.filter(k => G.rows.some(r => GK[k].at(r) != null));
