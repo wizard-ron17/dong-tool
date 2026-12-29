@@ -47,11 +47,11 @@
 
   // ── Grading ──
   // a market's stat and line: 'any' counts goals (NHL) or touchdowns (NFL)
-  const BIN = { any: ['any', 0.5], first: ['first', 0.5], last: ['last', 0.5], g2: ['any', 1.5], g3: ['any', 2.5], td2: ['any', 1.5], pass2: ['pass2', 1.5], dd: ['dd', 0.5], td: ['td', 0.5], ast: ['ast', 0.5] };     // ast: soccer's Assist (NHL's carry their line)
+  const BIN = { any: ['any', 0.5], first: ['first', 0.5], last: ['last', 0.5], g2: ['any', 1.5], g3: ['any', 2.5], td2: ['any', 1.5], pass2: ['pass2', 1.5], dd: ['dd', 0.5], td: ['td', 0.5], ast: ['ast', 0.5], card: ['card', 0.5] };     // ast: soccer's Assist (NHL's carry their line)
   const statOf = (m) => { const [f, L] = String(m).split('@'); return L != null ? [f, +L] : BIN[f] || null; };
   const canGrade = (b) => b.legs.length > 0 && b.legs.every((l) => l.sp && l.g && l.p && l.m && statOf(l.m));
   // Soccer: some books void a man who comes off the bench (the odds board's soccer.mjs VOID_SUB holds the sources; keep the two the same)
-  const VOID_SUB = [[/prophet|novig|polymarket|pinnacle/i, /^(any|sh|sot|ast|first)$/], [/bovada/i, /^(sh|sot)$/]];
+  const VOID_SUB = [[/prophet|novig|polymarket|pinnacle/i, /^(any|sh|sot|ast|first|card)$/], [/bovada/i, /^(sh|sot)$/]];
   const subVoid = (book, f) => VOID_SUB.some(([b, m]) => b.test(book || '') && m.test(f));
   function gradeLeg(l, d, book) {
     if (!d?.final || !d.r) return null;
@@ -59,7 +59,7 @@
     if (l.sp === 'soccer' && r.sub && subVoid(book, f)) return { res: 'void', act: r[f] ?? null };
     if (d.et && l.sp === 'soccer' && (f === 'sh' || f === 'sot')) return null;            // extra time: his shots in the 90 aren't split out
     // soccer: no 'first' on a man who played = he came on after the first goal, a refund; null = nobody knows who scored it
-    if (l.sp === 'soccer' && r.any != null && (r[f] === null || f === 'ast' && r.ast == null)) return null;
+    if (l.sp === 'soccer' && r.any != null && (r[f] === null || (f === 'ast' || f === 'card') && r[f] == null)) return null;      // card: a box written before 12/29, or extra time, carries none
     const a = r[f]; if (a == null) return { res: 'void', act: null };                    // no box-score line: he didn't play
     return { act: a, res: a === L ? 'void' : (a > L) === (l.side === 'yes') ? 'win' : 'loss' };
   }

@@ -57,6 +57,18 @@ export function chancesOf(s) {
 export const XA = { six: 0.147, mid: 0.138, side: 0.074, out: 0.082 };
 export const xaOf = (o) => o ? +Object.entries(XA).reduce((a, [k, w]) => a + w * (o[k] || 0), 0).toFixed(3) : 0;
 
+/** The fouls each man gave away and won, and whether he was carded (yellow or red),
+ *  off a summary's box score: { player: [committed, won, card] }; null when ESPN has no fouls for the game (then no cards means nothing). */
+export function foulsOf(s) {
+  const out = {}; let n = 0;
+  for (const r of s.rosters || []) for (const x of r.roster || []) {
+    if (!x.athlete?.id || !(x.starter || x.subbedIn)) continue;
+    const v = Object.fromEntries((x.stats || []).map(q => [q.name, q.value])), c = num(v.foulsCommitted) || 0, w = num(v.foulsSuffered) || 0;
+    out[x.athlete.id] = [c, w, num(v.yellowCards) + num(v.redCards) > 0 ? 1 : 0]; n += c;
+  }
+  return n ? out : null;
+}
+
 /** One final's summary -> { id, date, slug, len, home, away, players[], goals[], box{} }. key: what a club is filed under
  *  (its abbreviation; the Champions League's history spans leagues that share abbreviations, so it files by ESPN's club id). */
 export function reduceSummary(s, f, key = abOf) {
@@ -100,7 +112,7 @@ export function reduceSummary(s, f, key = abOf) {
       kind: og ? 'Own goal' : pen ? 'Penalty' : txt.replace(/^Goal\s*-?\s*/i, '').trim(), h, a });
   }
 
-  const players = [], bench = {}, CH = chancesOf(s);
+  const players = [], bench = {}, CH = chancesOf(s), FO = foulsOf(s);
   for (const r of s.rosters || []) {
     const ab = key(r.team);
     for (const x of r.roster || []) {
@@ -111,7 +123,7 @@ export function reduceSummary(s, f, key = abOf) {
       const off = Math.min(subOut[pid] ?? len, sentOff[pid] ?? len);
       players.push({ pid, name: x.athlete.displayName, hs: x.athlete.headshot ? 1 : 0, team: ab, gpos: x.position?.abbreviation || '', starter: !!x.starter,
         min: Math.max(1, off - on), g: num(st.totalGoals), a: num(st.goalAssists), sh: num(st.totalShots), sot: num(st.shotsOnTarget),
-        yc: num(st.yellowCards), rc: num(st.redCards), og: num(st.ownGoals), pk: pens[pid] || 0, pka: pka[pid] || 0, xa: CH ? xaOf(CH[pid]) : null });
+        yc: num(st.yellowCards), rc: num(st.redCards), og: num(st.ownGoals), pk: pens[pid] || 0, pka: pka[pid] || 0, xa: CH ? xaOf(CH[pid]) : null, fo: FO ? FO[pid] || [0, 0, 0] : null });
     }
   }
 

@@ -553,6 +553,7 @@
     {"group": "Props", "g": "g1"},
     {"nav": "goals", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 19V6h19v13\"/><path d=\"M7.5 6v13M12 6v13M16.5 6v13M2.5 10.5h19M2.5 15h19\" stroke-width=\"1.2\" opacity=\"0.6\"/></svg>", "name": "Goals", "desc": "Every player priced to score, score first or score twice &mdash; his minutes, his shooting, his penalties and the goals the line expects from his team."},
     {"nav": "assists", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"5\" cy=\"17.5\" r=\"2.6\"/><path d=\"M8.5 14.5C11 9.5 14.5 7 20 6.5M15.8 3.5L20.5 6.4 17.6 11\"/></svg>", "name": "Assists", "desc": "Every player priced to set up a goal &mdash; the chances he makes, his minutes and the goals the line expects from his team."},
+    {"nav": "cards", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9.5\" y=\"3\" width=\"10\" height=\"14\" rx=\"1.6\"/><path d=\"M6 7.2l-1.6.5a1.6 1.6 0 0 0-1 2l3.2 9.9a1.6 1.6 0 0 0 2 1l5.6-1.8\"/></svg>", "name": "Cards", "desc": "Every player priced to be booked &mdash; his fouls, his cards, his minutes and how often this opponent gets men carded."},
     {"nav": "shots", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.8\"/><path d=\"M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5\"/></svg>", "name": "Shots", "desc": "Shots and shots on target for every player, priced at every line &mdash; his role, his shooting and the opponent."},
     {"nav": "pairs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8.5\" cy=\"9\" r=\"3.2\"/><circle cx=\"15.5\" cy=\"9\" r=\"3.2\"/><path d=\"M3.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8M10.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8\"/></svg>", "name": "Pairs", "desc": "Who sets up whom and who scores together &mdash; two players in one game, priced as the pair really lands."},
   ] });
@@ -564,6 +565,7 @@
   <div id="panel-recap" class="panel"><div id="recap-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-goals" class="panel"><div id="goals-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-assists" class="panel"><div id="assists-content"><div class="empty">Loading…</div></div></div>
+  <div id="panel-cards" class="panel"><div id="cards-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-shots" class="panel"><div id="shots-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-pairs" class="panel"><div id="pairs-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-schedule" class="panel"><div id="schedule-content"><div class="empty">Loading…</div></div></div>
@@ -585,8 +587,8 @@
     document.querySelectorAll('.lg-logo, .lg-mark').forEach(img => { img.src = img.src.replace(/soccer\/500(-dark)?\//, `soccer/${currentTheme() === 'dark' ? '500-dark' : '500'}/`); }); });
 
   // ── Nav + routing ──────────────────────────────────────────────────────
-  const SOC_NAVS = ['home', 'stats', 'recap', 'goals', 'assists', 'shots', 'pairs', 'schedule'];   // tools added here as they ship
-  const PAGE_TITLES = { home: "Ron's Goal Tool", stats: "Stats · Ron's Goal Tool", recap: "Recap · Ron's Goal Tool", goals: "Goals · Ron's Goal Tool", assists: "Assists · Ron's Goal Tool", shots: "Shots · Ron's Goal Tool", pairs: "Pairs · Ron's Goal Tool", schedule: "Schedule · Ron's Goal Tool" };
+  const SOC_NAVS = ['home', 'stats', 'recap', 'goals', 'assists', 'cards', 'shots', 'pairs', 'schedule'];   // tools added here as they ship
+  const PAGE_TITLES = { home: "Ron's Goal Tool", stats: "Stats · Ron's Goal Tool", recap: "Recap · Ron's Goal Tool", goals: "Goals · Ron's Goal Tool", assists: "Assists · Ron's Goal Tool", cards: "Cards · Ron's Goal Tool", shots: "Shots · Ron's Goal Tool", pairs: "Pairs · Ron's Goal Tool", schedule: "Schedule · Ron's Goal Tool" };
   let activeNav = 'home', applyingRoute = false;
   // ── Leagues ────────────────────────────────────────────────────────────
   // One switcher for the whole app: every league at once (All), or one. The
@@ -619,7 +621,7 @@
     if (k !== 'all' && !LEAGUES[k]) return;
     const change = k !== lgSel; lgSel = k;
     if (!keep) try { localStorage.setItem('socLeague', k); } catch (e) { /* storage off */ }
-    if (change) { scheduleDate = recapDate = null; dayF.day = null; dayF.started = false; gF.game = aF.game = sF.game = 'all'; stF.team = 'all'; mergeLeagues(); loadSoccer(); }
+    if (change) { scheduleDate = recapDate = null; dayF.day = null; dayF.started = false; gF.game = aF.game = cF.game = sF.game = 'all'; stF.team = 'all'; mergeLeagues(); loadSoccer(); }
     if (!applyingRoute) { commitRoute(); renderPanel(activeNav); }
   }
   function drawLgBar() {
@@ -665,6 +667,7 @@
     else if (nav === 'schedule') renderSchedule();
     else if (nav === 'goals') renderGoals();
     else if (nav === 'assists') renderGoals(aF);
+    else if (nav === 'cards') renderGoals(cF);
     else if (nav === 'shots') renderShots();
     else if (nav === 'pairs') renderPairs();
   }
@@ -1013,7 +1016,7 @@
     return { id: gid, lg: r.lg, start: null, date: r.date, slug: r.slug, state: 'post', detail: r.len > 90 ? 'AET' : 'FT', home: r.home, away: r.away, lines: null };
   }
   const COL_GOAL = { k: 'goal', lab: 'Goal', title: 'Anytime goal', yes: true };
-  const COL_YES = [COL_GOAL, { k: 'first', lab: '1st', title: 'First goal', yes: true }, { k: 'g2', lab: '2+', title: '2+ goals', yes: true }, { k: 'ast', lab: 'Ast', title: 'Assist', yes: true }];
+  const COL_YES = [COL_GOAL, { k: 'first', lab: '1st', title: 'First goal', yes: true }, { k: 'g2', lab: '2+', title: '2+ goals', yes: true }, { k: 'ast', lab: 'Ast', title: 'Assist', yes: true }, { k: 'card', lab: 'Card', title: 'To be booked: yellow or red', yes: true }];
   const BX_SOC = [{ k: 'min', lab: 'MIN', title: 'Minutes played' }, { k: 'g', lab: 'G', title: 'Goals' }, { k: 'a', lab: 'A', title: 'Assists' },
     { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }];
   const FAM_ORDER = { GK: 0, DEF: 1, MID: 2, FWD: 3 };
@@ -1022,14 +1025,14 @@
     if (!done) {
       // before kickoff: every priced player, his price to score and the minutes it assumes
       const G = (D.goals?.rows || []).filter(r => r.gid === g.id);
-      const yes = (r) => Object.fromEntries(['first', 'g2', 'ast'].filter(k => GK[k].at(r) != null).map(k => [k, { p: GK[k].at(r), leg: socLeg(r, GK[k].m, GK[k].at(r)), open: `openGoalCard('${r.pid}','${g.id}','${k}')` }]));
-      const cols = [COL_GOAL, COL_YES[3], { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }, COL_YES[1], COL_YES[2], { k: 'em', lab: 'MIN', title: 'Expected minutes' }];
+      const yes = (r) => Object.fromEntries(['first', 'g2', 'ast', 'card'].filter(k => GK[k].at(r) != null).map(k => [k, { p: GK[k].at(r), leg: socLeg(r, GK[k].m, GK[k].at(r)), open: `openGoalCard('${r.pid}','${g.id}','${k}')` }]));
+      const cols = [COL_GOAL, COL_YES[3], { k: 'sh', lab: 'SH', title: 'Shots' }, { k: 'sot', lab: 'SOT', title: 'Shots on target' }, COL_YES[1], COL_YES[2], COL_YES[4], { k: 'em', lab: 'MIN', title: 'Expected minutes' }];
       const teams = [g.away.ab, g.home.ab].map(t => ({ abbr: t, logo: logoImg(t, ''), sub: esc(teamName(t)), groups: [{ name: 'Player', cols,
         rows: G.filter(r => r.team === t).sort((a, b) => b.p - a.p).map(r => ({ name: r.name, pos: r.pos, sub: r.xi === 'XI' ? 'XI' : r.xi === 'bench' ? 'bench' : '', face: faceHtml(r.pid, r.name, r.hs),
           open: `openGoalCard('${r.pid}','${g.id}','any')`, cells: { goal: { p: r.p, leg: socLeg(r, 'g1', r.p), open: `openGoalCard('${r.pid}','${g.id}','any')` }, ...yes(r),
             ...(r.sh ? { sh: shotCell(r, 'sh'), sot: shotCell(r, 'sot') } : {}), em: { info: true, big: `${r.em.toFixed(0)}'`, sort: r.em } } })) }] }));
       return RonSlate.box({ state: g.state === 'in' ? 'live' : 'pre', teams,
-        note: 'Our price for every player in the rotation, if he plays (books void a player who doesn\'t): to score, an assist, his projected shots and shots on target, the first goal and two or more, with the line closest to even and its fair price. Tap a number for the full ladder, a player for his goal price.',
+        note: 'Our price for every player in the rotation, if he plays (books void a player who doesn\'t): to score, an assist, his projected shots and shots on target, the first goal, two or more and a card, with the line closest to even and its fair price. Tap a number for the full ladder, a player for his goal price.',
         empty: g.state === 'in' ? 'Live: the box fills in at full time.' : 'Prices post once the game is inside the build\'s window, about four days out.' });
     }
     if (rxOf(g.lg) !== 'ready') { loadRecapBox(); return `<div class="empty" style="padding:2rem 0">${rxOf(g.lg) === 'error' ? 'Couldn\'t load the player box.' : 'Loading…'}</div>`; }
@@ -1040,6 +1043,7 @@
       if (v.gf != null && RG && (p.st || f1?.pid === p.pid || on < (f1 ? f1.m : 90))) o.first = { p: v.gf, got: f1?.pid === p.pid ? 1 : 0 };
       if (v.g2 != null) o.g2 = { p: v.g2, got: p.g > 1 ? 1 : 0 };
       if (v.as != null) o.ast = { p: v.as, got: p.a };
+      if (v.cd != null && (RG?.len || 90) <= 90) o.card = { p: v.cd, got: p.yc || p.rc ? 1 : 0 };
       return o; };
     const cells = (p) => ({ ...Object.fromEntries(BX_SOC.map(c => [c.k, { info: true, big: c.k === 'min' ? `${p.min}'` : p[c.k], sort: p[c.k] }])),
       ...(ghP(H[p.pid]) != null ? { goal: { p: ghP(H[p.pid]), got: p.g } } : {}), ...props(p), ...loggedShots(H[p.pid], p) });
@@ -1052,7 +1056,7 @@
     });
     loadGoalHist();
     return RonSlate.box({ state: Object.keys(H).length ? 'post' : 'pre', teams,
-      note: 'What each player did, graded against our last prices before kickoff: to score, first, twice, an assist, and over his shots and on-target lines (green: it landed; a long price is meant to miss).',
+      note: 'What each player did, graded against our last prices before kickoff: to score, first, twice, an assist, a card, and over his shots and on-target lines (green: it landed; a long price is meant to miss).',
       empty: 'No player box for this game (it\'s older than the recap\'s four weeks).' });
   }
   function socGameHtml(g) {
@@ -1259,7 +1263,7 @@
   // to kick off, and drops players whose game has started: you can still open a
   // finished day, or show the started games, from the bar.
   const dayF = { day: null, started: false };
-  function setDay(day) { dayF.day = day; dayF.started = false; gF.game = aF.game = sF.game = 'all'; renderPanel(activeNav); }
+  function setDay(day) { dayF.day = day; dayF.started = false; gF.game = aF.game = cF.game = sF.game = 'all'; renderPanel(activeNav); }
   function setDayStarted(v) { dayF.started = v; renderPanel(activeNav); }
   const gameStarted = (r) => Date.parse(r.start) <= Date.now();
   function slateDays() {
@@ -1313,14 +1317,16 @@
   /** The backtest line, one per league on the page: each season priced by a model fitted only on the seasons before it. */
   const lgTested = (f) => { const x = lgOn().filter(k => ALL[k]?.goals?.rows?.length).map(k => [k, f(ALL[k])]).filter(v => v[1]); return x.length ? ` Tested on seasons it hadn't seen: ${x.map(([k, t]) => `${LEAGUES[k].name} ${t}`).join('; ')}.` : ''; };
   const XA_TIP = 'Chances made per 90: the shots he set up, each worth how often one from there goes in (expected assists), shrunk toward his position\'s rate';
+  const CD_TIP = { f: 'Fouls he gives away per 90, pulled toward his position\'s usual', c: 'Cards per 90, pulled toward his position\'s usual', o: 'Cards a game shown to teams playing this opponent, over its last 20' };
   const GOAL_MIN = 0.02;            // the board's floor: a 1-in-50 defender is noise on a list (the box score keeps him)
-  // The three Yes markets on Goals, and Assists' own board (12/29: first goal, 2+ goals, assists, scripts/soccer-props.js). m: the parlay leg, mkt: the odds board's
+  // The three Yes markets on Goals, and Assists' and Cards' own boards (12/29: first goal, 2+ goals, assists, scripts/soccer-props.js). m: the parlay leg, mkt: the odds board's
   // key, at: our price off a row (null: a build from before it carried them), min: the board's floor. A row from an old build has no tab but Anytime.
   const GK = {
     any: { m: 'g1', mkt: 'any', tab: 'Anytime', lab: 'Anytime goal', verb: 'to score', no: 'no goal', min: GOAL_MIN, at: (r) => r.p },
     first: { m: 'gf', mkt: 'first', tab: 'First', lab: 'First goal', verb: 'scores first', no: 'not first', min: GOAL_MIN, at: (r) => r.gf?.[0] ?? null },
     g2: { m: 'g2', mkt: 'g2', tab: '2+', lab: '2+ goals', verb: '2 or more', no: 'under 2', min: 0.01, at: (r) => r.g2?.[0] ?? null },
     ast: { m: 'ast', mkt: 'ast', tab: 'Assists', lab: 'Assist', verb: 'an assist', no: 'no assist', min: 0.03, at: (r) => r.as?.[0] ?? null },
+    card: { m: 'cd', mkt: 'card', tab: 'Cards', lab: 'To be booked', verb: 'booked', no: 'not booked', min: 0.05, at: (r) => r.cd?.[0] ?? null },
   };
   const GOAL_KS = ['any', 'first', 'g2'];   // Goals' tabs and its card's markets; an assist has its own page and card
   const GK_OF = Object.fromEntries(Object.entries(GK).map(([k, v]) => [v.m, k]));
@@ -1328,18 +1334,20 @@
   const aF = RonUf.state('setAstF', { kind: 'ast', open: false, game: 'all', pos: 'ALL', sort: 'p', q: '', view: 'cards' });
   function setGoalsF(k, v) { if (k === 'tab') { gF.kind = v; gF.sort = 'p'; } else gF[k] = v; renderGoals(); }
   function setAstF(k, v) { aF[k] = v; renderGoals(aF); }
-  // Goals and Assists draw with the same code: F is the board's own filters, and its key for the slip's Yes / No side
-  const sideKey = (F) => F === aF ? 'assists' : 'goals';
+  const cF = RonUf.state('setCardF', { kind: 'card', open: false, game: 'all', pos: 'ALL', sort: 'p', q: '', view: 'cards' });
+  function setCardF(k, v) { cF[k] = v; renderGoals(cF); }
+  // Goals, Assists and Cards draw with the same code: F is the board's own filters, and its key for the slip's Yes / No side
+  const sideKey = (F) => F === aF ? 'assists' : F === cF ? 'cards' : 'goals', boardOf = (nav) => nav === 'assists' ? aF : nav === 'cards' ? cF : gF;
   const goalGames = () => [...new Map((D.goals?.rows || []).map(r => [r.gid, r])).values()].sort((a, b) => a.start.localeCompare(b.start));
   const gameLbl = (r) => `${r.home ? r.opp : r.team} @ ${r.home ? r.team : r.opp}`;
   // his row on the local odds board (odds-live.js): anytime goal, Yes
   const olPid = (r) => `${r.gid}|${r.pid}`;                           // the board's game and player ids are ESPN's too
-  const glLive = (r, F = activeNav === 'assists' ? aF : gF) => [{ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, GK[F.kind].mkt, r.pO ?? r.p, parSideGet(sideKey(F)) === 'under' ? 'no' : 'yes'];
+  const glLive = (r, F = boardOf(activeNav)) => [{ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, GK[F.kind].mkt, r.pO ?? r.p, parSideGet(sideKey(F)) === 'under' ? 'no' : 'yes'];
   /** A parlay leg, its Over / Yes (parlay.js). Keyed by game and player: a club can play twice inside the board's window. xi: his role is known. */
   const socLeg = (r, m, p, L) => ({ m, k: `${m}|${olPid(r)}${L != null ? `|${L}` : ''}`, n: r.name, t: r.team, g: parGame(r), st: new Date(r.start).toISOString(), p, i: olPid(r), pid: olPid(r),
     s: GK_OF[m] ? GK[GK_OF[m]].lab : `Over ${L} ${SK[m].unit}`, ...(L != null ? { L } : {}), ...(r.xi ? { xi: 1 } : {}) });
   function goalRows(F = gF) {
-    const S = { p: (r) => r.p, em: (r) => r.em, sh90: (r) => r.sh90, xa90: (r) => r.xa90 ?? 0, imp: (r) => r.imp ?? 0, ev: (r) => RonLive.evB(...glLive(r, F)) }[F.sort] || ((r) => r.p);
+    const S = { p: (r) => r.p, em: (r) => r.em, sh90: (r) => r.sh90, xa90: (r) => r.xa90 ?? 0, f90: (r) => r.cb?.[1] ?? 0, c90: (r) => r.cb?.[0] ?? 0, opp: (r) => r.cb?.[2] ?? 0, imp: (r) => r.imp ?? 0, ev: (r) => RonLive.evB(...glLive(r, F)) }[F.sort] || ((r) => r.p);
     const K = GK[F.kind];                       // each row's p is the price of the market on show
     return dayScope(D.goals?.rows || []).filter(r => K.at(r) != null).map(r => F.kind === 'any' ? r : { ...r, p: K.at(r) }).filter(r => (r.p >= K.min || F.q) && (F.game === 'all' || r.gid === F.game)
         && (F.pos === 'ALL' || r.pos === F.pos) && matchQ(r, F.q) && (!RonLive.evOnly || RonLive.keep(...glLive(r, F))))
@@ -1352,17 +1360,17 @@
     logo: D?.teams?.[r.team]?.logoDark || D?.teams?.[r.team]?.logo || null,
     line: `${r.team} ${r.home ? 'vs' : '@'} ${r.opp} · ${r.em.toFixed(0)}' expected` });
   function renderGoals(F = gF) {
-    const ast = F === aF, SET = ast ? 'setAstF' : 'setGoalsF', side = sideKey(F), redraw = ast ? 'renderGoals(aF)' : 'renderGoals()';
+    const ast = F === aF, crd = F === cF, own = ast || crd, SET = ast ? 'setAstF' : crd ? 'setCardF' : 'setGoalsF', side = sideKey(F), redraw = ast ? 'renderGoals(aF)' : crd ? 'renderGoals(cF)' : 'renderGoals()';
     const el = dataGate(`${side}-content`); if (!el) return;
     RonLive.start('soccer', () => renderGoals(F));
     const G = D.goals;
     if (!G?.rows?.length) { el.innerHTML = '<div class="empty">No games to price yet. The board fills in once the next games are on the schedule.</div>'; return; }
-    if (!ast && !G.rows.some(r => GK[F.kind].at(r) != null)) F.kind = 'any';
-    const K = GK[F.kind], has = ast ? [] : GOAL_KS.filter(k => G.rows.some(r => GK[k].at(r) != null));
+    if (!own && !G.rows.some(r => GK[F.kind].at(r) != null)) F.kind = 'any';
+    const K = GK[F.kind], has = own ? [] : GOAL_KS.filter(k => G.rows.some(r => GK[k].at(r) != null));
     const tabs = has.length > 1 ? uiTabs(SET, F.kind, has.map(k => [k, GK[k].tab])) : '';
     const games = dayGames();
     if (F.game !== 'all' && !games.some(g => g.gid === F.game)) F.game = 'all';
-    const GL_SORT = { p: ['Shortest price', r => r.p], em: ['Expected minutes', r => r.em], ...(ast ? { xa90: ['Chances made / 90', r => r.xa90] } : {}), sh90: ['Shots / 90', r => r.sh90], ...(ast ? {} : { g90: ['Goals / 90', r => r.g90] }), imp: ['Team goals', r => r.imp], ...(ast ? {} : { pk: ['Penalties', r => r.pk || null] }), ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...glLive(r, F))] } : {}) };
+    const GL_SORT = { p: ['Shortest price', r => r.p], em: ['Expected minutes', r => r.em], ...(ast ? { xa90: ['Chances made / 90', r => r.xa90] } : {}), ...(crd ? { f90: ['Fouls / 90', r => r.cb[1]], c90: ['Cards / 90', r => r.cb[0]], opp: ['Opponent draws', r => r.cb[2]] } : { sh90: ['Shots / 90', r => r.sh90] }), ...(own ? {} : { g90: ['Goals / 90', r => r.g90] }), ...(crd ? {} : { imp: ['Team goals', r => r.imp] }), ...(own ? {} : { pk: ['Penalties', r => r.pk || null] }), ...(RonLive.on ? { ev: ['Best EV', r => RonLive.evB(...glLive(r, F))] } : {}) };
     const rows = uiSorted(goalRows(F).map(r => parSideRow(r, side)), F.sort, GL_SORT), noSide = parSideGet(side) === 'under';
     RonShare.set(SET, () => ({ title: noSide ? `No ${K.lab.toLowerCase()}` : K.lab, sub: `${dayLabel(G.from)}${G.to && G.to !== G.from ? ' – ' + dayLabel(G.to) : ''} · fair odds`, rows: rows.map(shareGoal) }));
     const changed = (F.game !== 'all') + (F.pos !== 'ALL') + (F.sort !== 'p');
@@ -1376,23 +1384,26 @@
     if (!rows.length) { el.innerHTML = tabs + dayBar() + controls + meta + '<div class="empty">Nothing matches that filter.</div>'; return; }
     const open = (r) => `openGoalCard('${r.pid}','${r.gid}','${F.kind}')`;
     const started = (r) => new Date(r.start) <= new Date();
-    const facts = (r) => `<span class="pb-f" title="Expected minutes: his last five games for this team, the latest weighted most"><b>${r.em.toFixed(0)}'</b> MIN</span>
+    const facts = (r) => crd ? `<span class="pb-f" title="Expected minutes: his last five games for this team, the latest weighted most"><b>${r.em.toFixed(0)}'</b> MIN</span>
+      <span class="pb-f" title="${CD_TIP.f}"><b>${r.cb[1].toFixed(1)}</b> FOULS/90</span>
+      <span class="pb-f" title="${CD_TIP.c}"><b>${r.cb[0].toFixed(2)}</b> CARDS/90</span>
+      <span class="pb-f" title="${CD_TIP.o}"><b>${r.cb[2].toFixed(1)}</b> OPP DRAWS</span>` : `<span class="pb-f" title="Expected minutes: his last five games for this team, the latest weighted most"><b>${r.em.toFixed(0)}'</b> MIN</span>
       ${ast ? `<span class="pb-f" title="${XA_TIP}"><b>${r.xa90.toFixed(2)}</b> xA/90</span>` : `<span class="pb-f" title="Shots per 90, shrunk toward his position's rate"><b>${r.sh90.toFixed(1)}</b> SH/90</span>`}
       <span class="pb-f" title="Goals the line expects from his team"><b>${r.imp != null ? r.imp.toFixed(2) : '—'}</b> TEAM</span>
       ${!ast && r.pk >= 0.2 ? `<span class="pb-f" title="His share of his team's recent penalties"><b>${Math.round(r.pk * 100)}%</b> PENS</span>` : ''}`;
     let body;
     if (F.view === 'table') {
-      const G = [['Player', 2], ['Price', 1, 'price'], ['Situational', 1, 'sit'], ['Production', 4, 'prod'], ['Game', 1, 'game']];      // assists: minutes, chances made, last eight, shots
+      const G = [['Player', 2], ['Price', 1, 'price'], ['Situational', 1, 'sit'], ['Production', 4, 'prod'], ['Game', 1, 'game']];      // cards: the cards this opponent draws, minutes, fouls, cards, fouls won; assists: minutes, chances made, last eight, shots
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
-        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}<th class="num" title="Goals the line expects from his team">Team</th><th class="num" title="Expected minutes">Min</th>${ast ? `<th class="num" title="${XA_TIP}">xA/90</th><th class="num" title="The same over his last eight games">Last 8</th><th class="num">SH/90</th>` : `<th class="num">SH/90</th><th class="num">G/90</th><th class="num" title="His share of his team's penalties">Pens</th>`}<th>Game</th></tr></thead>
+        <thead>${uiBand(G)}<tr><th></th><th>Player</th><th class="num u-fair" title="Ron's fair price: our model, no vig, with its chance">Ron</th>${RonLive.th()}${crd ? `<th class="num" title="${CD_TIP.o}">Opp draws</th>` : '<th class="num" title="Goals the line expects from his team">Team</th>'}<th class="num" title="Expected minutes">Min</th>${crd ? `<th class="num" title="${CD_TIP.f}">Fouls/90</th><th class="num" title="${CD_TIP.c}">Cards/90</th><th class="num" title="Fouls he wins per 90">Won/90</th>` : ast ? `<th class="num" title="${XA_TIP}">xA/90</th><th class="num" title="The same over his last eight games">Last 8</th><th class="num">SH/90</th>` : `<th class="num">SH/90</th><th class="num">G/90</th><th class="num" title="His share of his team's penalties">Pens</th>`}<th>Game</th></tr></thead>
         <tbody>${rows.map(r => `
           <tr onclick="${open(r)}"${started(r) ? ' class="dim"' : parAttr(glLeg(r, F))}>
             <td class="num dim">${r.rank}</td>
             <td><b>${esc(r.name)}</b> <span class="dim">${esc(r.pos || '')}</span> ${xiTag(r)}</td>
             ${uiFair(r.p)}${RonLive.on ? RonLive.cells(...glLive(r, F)) : ''}
-            <td class="num dim">${r.imp != null ? r.imp.toFixed(2) : '—'}</td>
+            <td class="num dim">${crd ? r.cb[2].toFixed(2) : r.imp != null ? r.imp.toFixed(2) : '—'}</td>
             <td class="num dim">${r.em.toFixed(0)}'</td>
-            ${ast ? `<td class="num dim">${r.xa90.toFixed(2)}</td><td class="num dim">${r.xa8.toFixed(2)}</td><td class="num dim">${r.sh90.toFixed(2)}</td>`
+            ${crd ? `<td class="num dim">${r.cb[1].toFixed(2)}</td><td class="num dim">${r.cb[0].toFixed(2)}</td><td class="num dim">${r.cb[4].toFixed(2)}</td>` : ast ? `<td class="num dim">${r.xa90.toFixed(2)}</td><td class="num dim">${r.xa8.toFixed(2)}</td><td class="num dim">${r.sh90.toFixed(2)}</td>`
               : `<td class="num dim">${r.sh90.toFixed(2)}</td><td class="num dim">${r.g90.toFixed(2)}</td><td class="num dim">${r.pk ? Math.round(r.pk * 100) + '%' : '—'}</td>`}
             <td class="dim">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))}</td>
           </tr>`).join('')}</tbody></table></div>`;
@@ -1419,6 +1430,7 @@
       first: () => `Our anytime price turned into a race: his expected goals spread over the minutes he's likely on the pitch, against every goal both teams are expected to score. A starter gets the whole race, a sub only what's left of it, so a goalless game counts against everyone. Own goals don't count, and neither does extra time. The price is <b>if he's on the pitch before the first goal</b>: books refund a player who comes on after it. ${role}${T('first')}`,
       g2: () => `Two or more goals in 90 minutes <b>if he plays</b>, from the same expected goals as his anytime price. The step from one goal to two was fitted on eight competitions, for starters and subs apart: once he scores, a second comes about as often as chance says, no more. ${role} Books charge the most here: a starter's price has implied two to three times as many as really landed.${T('two')}`,
       ast: () => `At least one assist in 90 minutes <b>if he plays</b>. It runs on the <b>chances he makes</b>: every shot he set up, weighted by where it was taken from (xA). That says more than his assists, because an assist also needs somebody else to finish. Then his last eight games, his minutes, his own shooting, and the goals the line expects from his team. An assist off a penalty or an own goal doesn't count. ${role}${T('assist')}`,
+      card: () => `A yellow or a red in 90 minutes <b>if he plays</b>. It runs on the <b>fouls he gives away</b> and the cards he's been shown, both pulled toward his position's usual, his minutes, how often this opponent gets men booked, and how strict the league has been lately. A favourite's players and the home side's see a few less. <b>The referee isn't in it</b>: the big leagues' refs aren't in our data before kickoff, so if you know a strict one is on, lean higher. Fouls came from ESPN's box scores. ${role} Books charge a lot here: their prices have implied about 23% for starters, and about 16% were booked.${lgTested((d) => { const M = d.goals?.cardsModel; return M && `AUC ${M.auc.toFixed(3)} before the lineups, ${M.aucKnown.toFixed(3)} once they post (${M.seasons[0]}–${M.seasons.at(-1)})`; })}`,
     };
     el.innerHTML = tabs + dayBar() + controls + meta + body + `<div class="t3-note">${how[F.kind]()}${OL_NOTE()}</div>`;
   }
@@ -1575,8 +1587,8 @@
     const all = D.goals?.rows || [];
     const r = all.find(x => x.pid === String(pid) && (!gid || x.gid === String(gid))); if (!r) return;
     gcRow = r; gcKind = kind || gcKind; if (GK[gcKind].at(r) == null) gcKind = 'any';
-    const K = GK[gcKind], pK = K.at(r), ast = gcKind === 'ast', ks = ast ? [] : GOAL_KS.filter(k => GK[k].at(r) != null);
-    gcDeck = (activeNav === 'goals' && !ast) || (activeNav === 'assists' && ast) ? goalRows(ast ? aF : gF) : all.filter(x => x.gid === r.gid && K.at(x) != null).sort((a, b) => K.at(b) - K.at(a));
+    const K = GK[gcKind], pK = K.at(r), ast = gcKind === 'ast', crd = gcKind === 'card', ks = ast || crd ? [] : GOAL_KS.filter(k => GK[k].at(r) != null);
+    gcDeck = activeNav === (crd ? 'cards' : ast ? 'assists' : 'goals') ? goalRows(boardOf(activeNav)) : all.filter(x => x.gid === r.gid && K.at(x) != null).sort((a, b) => K.at(b) - K.at(a));
     gcAt = gcDeck.findIndex(x => x.pid === r.pid && x.gid === r.gid);
     const dlg = RonModal.open('gc-back', { cls: 'pm', nav: { prev: 'goalCardStep(-1)', next: 'goalCardStep(1)' } });
     const stat = (v, l, tip) => `<div class="pm-stat" title="${tip}"><div class="pm-stat-v">${v}</div><div class="pm-stat-l">${l}</div></div>`;
@@ -1592,21 +1604,21 @@
         ${RonLive.on ? `<div class="gkm-ol">${RonLive.head({ name: r.name, team: r.team, start: r.start, pid: olPid(r) }, K.mkt, pK, 'yes')}</div>` : ''}
         <div class="lc-add" style="text-align:center;margin:0.2rem 0 0.7rem">${gcAddBtn(r)}</div>
         ${gcKind === 'first' ? `<p class="pm-foot">His expected goals raced against every goal both teams should score. It counts only if he's on the pitch before the first one: books refund a player who comes on after it, and skip own goals.</p>` : gcKind === 'g2' ? '<p class="pm-foot">Two or more, off the same expected goals as his anytime price.</p>' : ''}
-        ${!ast && r.fx ? `<div class="pm-sec">What moves ${gcKind === 'any' ? 'the price' : 'his expected goals'}</div>${goalTornado(r)}` : ''}
+        ${!ast && !crd && r.fx ? `<div class="pm-sec">What moves ${gcKind === 'any' ? 'the price' : 'his expected goals'}</div>${goalTornado(r)}` : ''}
         <div class="pm-sec">The numbers</div>
         <div class="pm-stats">
           ${stat(`${r.em.toFixed(0)}'`, 'Exp. minutes', 'His last five games for this team, the latest weighted most')}
           ${stat(`${r.st5}/5`, 'Starts L5', 'Starts in his team\'s last five games')}
           ${ast ? stat(r.xa90.toFixed(2), 'xA / 90', XA_TIP) + stat(r.xa8.toFixed(2), 'xA / 90, last 8', 'The same over his last eight games, pulled toward his usual') : ''}
-          ${stat(r.sh90.toFixed(2), 'Shots / 90', 'Shrunk toward his position\'s rate')}
-          ${ast ? stat(r.imp != null ? r.imp.toFixed(2) : '—', 'Team goals', 'What the line (1X2 + total, devigged) expects his team to score') + stat(`${Math.round((r.ps / Math.max(r.ps + (r.pb || 0), 1e-9)) * 100)}%`, 'Starts if he plays', 'Known once the lineups post') : `${stat(r.sot90.toFixed(2), 'On target / 90', 'Shrunk toward his position\'s rate')}
+          ${crd ? stat(r.cb[1].toFixed(2), 'Fouls / 90', CD_TIP.f) + stat(r.cb[0].toFixed(2), 'Cards / 90', CD_TIP.c) + stat(r.cb[2].toFixed(2), 'Opp draws', CD_TIP.o) + stat(r.cb[3].toFixed(2), 'League usual', 'Cards a side gets a game lately, across the league') + stat(r.cb[4].toFixed(2), 'Fouls won / 90', 'Fouls he wins, pulled toward his position\'s usual') : stat(r.sh90.toFixed(2), 'Shots / 90', 'Shrunk toward his position\'s rate')}
+          ${crd ? stat(`${Math.round((r.ps / Math.max(r.ps + (r.pb || 0), 1e-9)) * 100)}%`, 'Starts if he plays', 'Known once the lineups post') : ast ? stat(r.imp != null ? r.imp.toFixed(2) : '—', 'Team goals', 'What the line (1X2 + total, devigged) expects his team to score') + stat(`${Math.round((r.ps / Math.max(r.ps + (r.pb || 0), 1e-9)) * 100)}%`, 'Starts if he plays', 'Known once the lineups post') : `${stat(r.sot90.toFixed(2), 'On target / 90', 'Shrunk toward his position\'s rate')}
           ${stat(r.g90.toFixed(2), 'Goals / 90', 'Non-penalty, shrunk toward his position\'s rate')}
           ${stat(r.imp != null ? r.imp.toFixed(2) : '—', 'Team goals', 'What the line (1X2 + total, devigged) expects his team to score')}
           ${stat(r.pk ? Math.round(r.pk * 100) + '%' : '—', 'Pen share', `His share of his team's last ${r.pkN} penalties`)}
           ${stat(r.mu.toFixed(2), 'Exp. goals', 'The model\'s goal count for him in this game')}`}
         </div>
-        <p class="pm-foot">${ast ? `Rated on the shots he sets up and where they come from: his assists alone depend on who finishes.` : `Over his last ${r.apps} appearances: <b>${r.np}</b> non-penalty goal${r.np === 1 ? '' : 's'} and <b>${r.shots ?? '—'}</b> shots in ${r.min.toLocaleString()} minutes.`}
-          ${r.play != null ? ` He plays in <b>${Math.round(r.play * 100)}%</b> of games like this; the price is if he does (a book voids the bet if he doesn't).` : ''}${!ast && sharePk >= 0.05 ? ` About ${Math.round(sharePk * 100)}% of his price is penalties.` : ''}${r.noLine ? ' No line on this game yet: his team is priced at the league\'s average goals.' : ''}
+        <p class="pm-foot">${crd ? 'A yellow or a red counts. The referee isn\'t in the price: a strict one means more cards for everybody.' : ast ? `Rated on the shots he sets up and where they come from: his assists alone depend on who finishes.` : `Over his last ${r.apps} appearances: <b>${r.np}</b> non-penalty goal${r.np === 1 ? '' : 's'} and <b>${r.shots ?? '—'}</b> shots in ${r.min.toLocaleString()} minutes.`}
+          ${r.play != null ? ` He plays in <b>${Math.round(r.play * 100)}%</b> of games like this; the price is if he does (a book voids the bet if he doesn't).` : ''}${!ast && !crd && sharePk >= 0.05 ? ` About ${Math.round(sharePk * 100)}% of his price is penalties.` : ''}${r.noLine ? ' No line on this game yet: his team is priced at the league\'s average goals.' : ''}
           ${r.xi ? ` Lineups are out: he's ${r.xi === 'XI' ? 'in the starting XI' : 'on the bench'}, and the price knows it.` : ''}</p>
       </div>`;
     RonModal.navState('gc-back', gcAt, gcDeck.length);
@@ -1900,6 +1912,11 @@
         ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
         <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} · ${r.xa90.toFixed(2)} xA/90</span></span>
         <span class="hm-score hm-bet"><small>assist</small><b class="${r.as[0] >= 0.5 ? 'odfav' : 'oddog'}">${Odds.inline(r.as[0])}</b></span></div>`).join('');
+    const cardHome = nextUp.filter(r => r.cd).sort((a, b) => b.cd[0] - a.cd[0]).slice(0, 5).map(r => `
+      <div class="hm-row" onclick="event.stopPropagation(); openGoalCard('${r.pid}','${r.gid}','card')">
+        ${faceHtml(r.pid, r.name, r.hs, 'hm-photo')}
+        <span class="hm-name">${esc(r.name)}<span class="hm-subtle">${lgMark(r.lg)}${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} · ${r.cb[1].toFixed(1)} fouls/90</span></span>
+        <span class="hm-score hm-bet"><small>booked</small><b class="oddog">${Odds.inline(r.cd[0])}</b></span></div>`).join('');
     // the likeliest scorer-and-assister pairs, one a scorer (priced as on Pairs)
     const pairHome = (() => { const by = {}; for (const a of nextUp) if (a.p >= 0.2) for (const b of nextUp) if (a.pid !== b.pid && a.gid === b.gid && a.team === b.team && b.as?.[0] >= 0.05 && !(by[a.pid] && by[a.pid].b.as[0] >= b.as[0])) by[a.pid] = { a, b };
       return Object.values(by).map(x => ({ ...x, p: RonParlay.priceLegs([pzLeg(x.a, 'any'), pzLeg(x.b, 'ast')]).p })).sort((x, y) => y.p - x.p).slice(0, 5).map(({ a, b, p }) => `
@@ -1920,6 +1937,7 @@
           ${card('recap', lastRound ? `${roundLabel(lastRound)} Recap` : 'Recap', 'Recap', lastCard, 'No games in the last four weeks.')}
           ${card('goals', 'Goals · next game', 'Goals', goalsHome, 'The board fills in once the next games are on the schedule.', "gF.kind='any';")}
           ${card('shots', 'Shots · next game', 'Shots', shotsHome, 'The board fills in once the next games are on the schedule.')}
+          ${cardHome ? card('cards', 'Cards · next game', 'Cards', cardHome, '') : ''}
           ${card('stats', `${lead} Scorers`, 'Stats', leaders, 'No goals yet.')}
         </div>
         <div class="hm-col">

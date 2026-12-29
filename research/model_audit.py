@@ -343,7 +343,8 @@ def soccer():
     W = pd.read_parquet(os.path.join(HERE, ".cache/soccer/props-wf.parquet")); W = W[(W.played == 1) & W.two_pre.notna()].drop_duplicates(["lg", "gid", "pid"]); wn = W.season.nunique()      # research/soccer_props.py
     O = W[W.bfirst == 1]; score("Soccer", "First goal", "first", O.first_pre, O["first"] == 1, wn, tool="Goals", note="all eight leagues since 2024, players on the pitch before the first goal (books refund the rest)")
     score("Soccer", "2+ goals", "2+", W.two_pre, W.goals > 1, wn, tool="Goals", note="all eight leagues since 2024, players who took part, priced before the lineups")
-    A = W[W.ast_pre.notna()]; score("Soccer", "Assist", "1+", A.ast_pre, A.asts > 0, wn, tool="Goals", note="all eight leagues since 2024, players who took part, priced before the lineups")
+    A = W[W.ast_pre.notna()]; score("Soccer", "Assist", "1+", A.ast_pre, A.asts > 0, wn, tool="Assists", note="all eight leagues since 2024, players who took part, priced before the lineups")
+    C = pd.read_parquet(os.path.join(HERE, ".cache/soccer/cards-wf.parquet")); C = C[(C.played == 1) & C.card_pre.notna()].drop_duplicates(["lg", "gid", "pid"]); score("Soccer", "To be booked", "card", C.card_pre, C.card > 0, C.season.nunique(), tool="Cards", note="all eight leagues since 2024, players who took part, priced before the lineups")      # research/soccer_cards.py
     for k in (1, 2, 3): score("Soccer", f"Shots {k}+", f"{k}+", D[f"sh{k - .5}"], D.shots >= k, ns, tool="Shots", note=note)
     for k in (1, 2): score("Soccer", f"On target {k}+", f"{k}+", D[f"sot{k - .5}"], D.sots >= k, ns, tool="Shots", note=note)
 

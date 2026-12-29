@@ -20,11 +20,12 @@ import { LEAGUES, LIVE, siteOf, site2Of, seasonOf, midSeason, fileOf } from './s
 import { reduceSummary, freshState, applyGame, posFam, abOf, chancesOf, xaOf, STATE_VERSION } from './soccer-state.js';
 import { am2p, devig, impliedGoals, summaryLine, lineGoals } from './soccer-lines.js';
 import { clubFinals, cupSummary, clubKey } from './soccer-cup.js';
-import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, cupFeatures, goalPrice, goalFactors, GOALS_VERSION } from './soccer-goals.js';
+import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, cupFeatures, goalPrice, goalFactors, GOALS_VERSION, cardFeatures, cardTeam, cardLine } from './soccer-goals.js';
 import { fileURLToPath } from 'node:url';
 import { openLinks } from './soccer-links.js';
 import { shotLadder, muRole, levelOf } from './soccer-shots.js';
 import { goalProps, assistPrice } from './soccer-props.js';
+import { cardPrice } from './soccer-cards.js';
 
 const AHEAD = 14;        // schedule days ahead (a week has a weekend and maybe a midweek round)
 const BEHIND = 4;        // ...and behind (last weekend's finals stay on the schedule)
@@ -221,6 +222,17 @@ async function build(L) {
     await pool([...lack], 8, async ([id, list]) => { try { const c = chancesOf(await (L.cup ? cupSummary(id) : get(`${SITE}/summary?event=${id}`))); for (const [pid, a] of list) { a[11] = 0; a[12] = c ? xaOf(c[pid]) : null; } } catch (e) { bad++; } });
     console.log(`Chances made: ${lack.size - bad} older games read${bad ? `, ${bad} not (tried again next build)` : ''}`);
   }
+  // and the fouls and cards (12/29, soccer-cards.js), the same way: each man's own, and both sides' totals on the team's game
+  const lackF = new Map(); for (const [pid, P] of Object.entries(GS.players)) for (const a of P.apps) if (a.length < 16) { if (!lackF.has(a[0])) lackF.set(a[0], []); lackF.get(a[0]).push([pid, a]); }
+  if (lackF.size) {
+    let bad = 0; const TG = new Map(); for (const [ab, T] of Object.entries(GS.teams)) for (const g of T.games) { if (!TG.has(g.id)) TG.set(g.id, []); TG.get(g.id).push([ab, g]); }
+    await pool([...lackF], 8, async ([id, list]) => { try {
+      const s = await (L.cup ? cupSummary(id) : get(`${SITE}/summary?event=${id}`)), r = reduceSummary(s, { id }, L.cup ? clubKey : undefined), by = new Map(r.players.map(p => [p.pid, p.fo]));
+      for (const [pid, a] of list) { const fo = by.get(pid); a[12] ??= null; a[13] = fo ? fo[2] : null; a[14] = fo ? fo[0] : null; a[15] = fo ? fo[1] : null; }
+      for (const [ab, g] of TG.get(id) || []) Object.assign(g, cardLine(r.players, ab));
+    } catch (e) { bad++; } });
+    console.log(`Fouls and cards: ${lackF.size - bad} older games read${bad ? `, ${bad} not (tried again next build)` : ''}`);
+  }
   // a player not seen in 400 days has left the league's rotations
   const cut = shiftDate(today, -400);
   for (const [pid, P] of Object.entries(GS.players)) if (!(P.apps.at(-1)?.[1] >= cut)) delete GS.players[pid];
@@ -266,7 +278,7 @@ async function build(L) {
   // Lineups post about an hour out: once they do, a player outside the
   // matchday squad drops off, and goals, shots and on target re-price off the
   // known role (XI, or a named sub, who comes on about 56% of the time).
-  const GM = readJSON(GOAL_MODEL, null), PM = readJSON(new URL('../soccer/props-model.json', import.meta.url), null);     // research/soccer_props.py
+  const GM = readJSON(GOAL_MODEL, null), PM = readJSON(new URL('../soccer/props-model.json', import.meta.url), null), CM = readJSON(new URL('../soccer/cards-model.json', import.meta.url), null);     // research/soccer_props.py
   let goals = null;
   if (GM) {
     const src = GS.level || (SM?.sh.level && { sh: SM.sh.level.days, sot: SM.sot.level.days });
@@ -292,7 +304,7 @@ async function build(L) {
       }
       for (const [ab, opp, home] of [[g.home.ab, g.away.ab, true], [g.away.ab, g.home.ab, false]]) {
         const imp = g.lines?.impHome != null ? (home ? g.lines.impHome : g.lines.impAway) : null, oppImp = imp == null ? null : home ? g.lines.impAway : g.lines.impHome;
-        const tf = teamFeatures(GS, keyOf(ab), keyOf(opp));
+        const tf = teamFeatures(GS, keyOf(ab), keyOf(opp)), ct = cardTeam(GS, keyOf(ab), keyOf(opp));
         for (const a of rosters.get(ab) || []) {
           const f = feats(a.id, ab, g.date); if (!f) continue;
           const xi = squads?.[ab] ? squads[ab].get(a.id) || 'out' : null;
@@ -322,6 +334,9 @@ async function build(L) {
             for (const [k, v] of [['g2', Q.two], ['gf', Q.first], ['as', A]]) if (v) more[k] = split ? [two(v.p), two(v.st)] : [two(v.p)];
             if (A) Object.assign(more, { xa90: +A.xa90.toFixed(3), xa8: +A.xa8.toFixed(3)});
           }
+          // to be booked, the same two prices; cb: his cards and fouls per 90, then the cards a game the other side's opponents get and the level
+          const C = CM && cardPrice({ ...f, ...cardFeatures(GS, a.id) }, ct, { imp, oppImp, home }, GM.role, CM, L.key, xi);
+          if (C) Object.assign(more, { cd: split ? [two(C.p), two(C.st)] : [two(C.p)], cb: [+C.c90.toFixed(3), +C.f90.toFixed(2), +ct.oyca.toFixed(2), +ct.lyc.toFixed(2), +C.w90.toFixed(2)] });
           if (shot.sh) Object.assign(shot, { stMin: f.stMin, subMin: f.subMin, osha: tf.osha == null ? null : +tf.osha.toFixed(1) });
           rows.push({ gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: ab, opp, home, pos: squad[a.id]?.pos || f.pos, hs: squad[a.id]?.hs || 0,
             p: +P.p.toFixed(4), ...(split ? { pSt: +P0.pSt.toFixed(4) } : {}), pAll: +P0.p.toFixed(4), play: +play.toFixed(3), ps: +P.ps.toFixed(3), pb: +P.pb.toFixed(3), mu: +(P.mu / play).toFixed(3), muPk: +P.muPk.toFixed(3), em: +P.x.em.toFixed(1), st5: f.st5, imp, noLine: imp == null ? 1 : 0, xi,
@@ -332,14 +347,14 @@ async function build(L) {
     }
     rows.sort((a, b) => b.p - a.p);
     goals = { from: first || null, to: round.at(-1)?.date || null, generated: new Date().toISOString(),
-      model: GM.meta?.walkForward || null, shotsModel: SM ? { sh: SM.sh.meta?.walkForward, sot: SM.sot.meta?.walkForward, lines: { sh: SM.sh.lines, sot: SM.sot.lines } } : null, rows, propsModel: PM ? { assist: PM.assist.wf[L.key], two: PM.two.wf, first: PM.first.wf } : null };
+      model: GM.meta?.walkForward || null, shotsModel: SM ? { sh: SM.sh.meta?.walkForward, sot: SM.sot.meta?.walkForward, lines: { sh: SM.sh.lines, sot: SM.sot.lines } } : null, rows, propsModel: PM ? { assist: PM.assist.wf[L.key], two: PM.two.wf, first: PM.first.wf } : null, cardsModel: CM?.wf[L.key] || null };
     // the last pre-kickoff price of every priced player, by date and game: Recap and Schedule grade off it
     const H = readJSON(GOAL_HIST, { days: {} });
-    // { g: P(goal), g2, gf, as, sh: [mu, P(o0.5), P(o1.5) …], sot: […] } per player (a bare number is an older goal-only entry)
+    // { g: P(goal), g2, gf, as, cd, sh: [mu, P(o0.5), P(o1.5) …], sot: […] } per player (a bare number is an older goal-only entry)
     const lad = (S, kind) => S ? [S.mu, ...SM[kind].lines.map(L => +Math.max(0, 1 - S.pmf.slice(0, Math.floor(L) + 1).reduce((x, y) => x + y, 0)).toFixed(4))] : undefined;
     for (const r of rows) if (new Date(r.start) > new Date()) {
       const d = etDate(new Date(r.start));
-      ((H.days[d] ||= {})[r.gid] ||= {})[r.pid] = { g: r.p, g2: r.g2?.[0], gf: r.gf?.[0], as: r.as?.[0], sh: lad(r.sh, 'sh'), sot: lad(r.sot, 'sot') };
+      ((H.days[d] ||= {})[r.gid] ||= {})[r.pid] = { g: r.p, g2: r.g2?.[0], gf: r.gf?.[0], as: r.as?.[0], cd: r.cd?.[0], sh: lad(r.sh, 'sh'), sot: lad(r.sot, 'sot') };
     }
     for (const d of Object.keys(H.days)) if (d < shiftDate(today, -HIST_DAYS)) delete H.days[d];
     fs.writeFileSync(GOAL_HIST, JSON.stringify(H));
