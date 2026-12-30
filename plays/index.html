@@ -2953,6 +2953,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     return (d === 'all' || (d === '3h' ? t - Date.now() <= 3 * 3600e3 : dayK(t) === d)) && (!w || w[2] == null || (h >= w[2] && h < w[3]));
   }
   function dayBar(list) {
+    // a redraw starts the strip at its left end: bring the picked day back into view
+    setTimeout(() => { const b = document.querySelector('.panel.visible .ab-days .on'), w = b?.closest('.ab-days'); if (w) w.scrollLeft += b.getBoundingClientRect().left - w.getBoundingClientRect().left - (w.clientWidth - b.offsetWidth) / 2; }, 0);
     const cur = abDay(), ks = new Set((list || []).map(r => dayK(r.g.start))); if (/^\d/.test(cur)) ks.add(cur);
     return `<div class="ab-days"><div class="rf-seg" role="group" aria-label="Which day">${[['all', 'Any day'], ['3h', 'Next 3h'], ...[...ks].sort().map(k => [k, dayL(k)])].map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}" onclick="setF('day','${v}')">${l}</button>`).join('')}</div></div>`;
   }
