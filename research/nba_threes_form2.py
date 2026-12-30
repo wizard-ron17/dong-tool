@@ -105,7 +105,7 @@ def export_threes():
     His rate is the stats engine's, so a thin last season lets the one before in (10/29, threesRate's prev2):
     walk-forward 1+ log loss -0.11% (better every season), -0.66% on the thin-season players."""
     NS.STATS = ["tpm"]
-    D, league, _ = NS.build()
+    D, league, _ = NS.build(NS.LAST_FULL)
     D = D[D.tpm.notna()].copy()
     M = pd.read_parquet(os.path.join(HERE, "nba_minutes.parquet"))
     M = M[(M.type == 2) & (~M.dnp)][["gid", "pid", "date", "tpm"]].copy(); M["h1"] = M.tpm >= 1
@@ -116,11 +116,11 @@ def export_threes():
     ldr = np.log1p(D.drought.fillna(82).clip(upper=82))
     X = np.column_stack([NS.X_of(D, "tpm"), ldr, ldr ** 2])
     b = TH.glm_poisson(X, D.tpm.values, D.off.values)
-    cols = ["const", "lrate", "form", "limp", "lopp", "home", "early", "form_x_early", "ldr", "ldr2"]
+    cols = ["const", "lrate", "form", "limp", "lopp", "home", "early", "form_x_early", "share", "ldr", "ldr2"]
     return {
         "note": "research/nba_threes_form2.py — made threes: Poisson GLM on the stats engine's columns (his rate, last-10 form, implied, opponent, home, early season) plus log(1 + games since his last made three) and its square; NB alpha 0.1 over minutes. A thin last season lets the one before in (prev2), as the stats engine.",
         "cols": cols, "coef": dict(zip(cols, [float(x) for x in b])), "rows": int(len(D)),
-        "shrink_min": 300, "prev_weight": 0.5, "prev2_weight": NS.PREV2_W, "prev2_full": NS.PREV2_FULL, "form_k": 120, "opp_shrink_games": 10, "drought_cap": 82,
+        "shrink_min": NS.RATE["tpm"][0], "fade_min": NS.RATE["tpm"][1], "prev_weight": 0.5, "prev2_weight": NS.PREV2_W, "prev2_full": NS.PREV2_FULL, "form_k": 120, "opp_shrink_games": 10, "drought_cap": 82,
         "alpha": 0.1, "sd_min": 5.2, "clip": {"imp": [0.6, 1.4], "opp": [0.7, 1.3]}, "rungs": [1, 2, 3, 4, 5],
         "league": {"fam_rate": league["fam_rate"]["tpm"], "allowed": league["allowed"]["tpm"], "implied": league["implied"]},
     }

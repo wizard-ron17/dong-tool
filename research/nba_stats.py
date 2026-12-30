@@ -6,7 +6,7 @@ steals, blocks, stocks — plus double/triple-doubles built from pts/reb/ast (re
 
 Every stat is the same shape (nba_points.py found it, round three):
   mu = projected minutes (nba_minutes.py) x his per-minute rate, times the game
-     his rate   season to date + 0.5 x last season, shrunk 300 minutes to his
+     his rate   season to date + 0.5 x last season (fading, see RATE), shrunk 80 minutes (steals / blocks 300) to his
                 position family's rate — LAST season's family rate (the build
                 can't know this season's; research/nba_parity.mjs). When last
                 season was thin (injury), the season before it counts too:
@@ -14,7 +14,8 @@ Every stat is the same shape (nba_points.py found it, round three):
                 season leaves it out (10/28: deviance better on every stat,
                 0.7-1.2% on the thin-season players)
      form       his last-10 rate against that rate (shrunk 120 minutes)
-     the game   his team's implied points / last season's league mean, the
+     the game   his team's implied points against what tonight's nine would score (SHARE; rebounds, steals and
+                blocks: against last season's league mean), the
                 opponent's allowance of this stat per game so far (shrunk 10
                 games) / last season's league mean, home
   Poisson GLM on log mu, log(projected minutes) as the offset.
@@ -32,6 +33,17 @@ from scipy.stats import nbinom, gamma as gamma_dist
 HERE = os.path.dirname(os.path.abspath(__file__))
 PREV2_W, PREV2_FULL = 0.5, 1500
 STATS = ["pts", "reb", "ast", "pra", "stl", "blk", "stk"]
+# 12/29, both walk-forward on 2021-22..2026-27 and replayed on the live boards of 11/20-12/27:
+# RATE: how hard his rate is shrunk (minutes) and how fast last season fades as this season's minutes come in,
+#   weight 0.5 x tau / (tau + minutes so far) (nba_rate_tune.py). Steals and blocks got worse with it: they keep 300 / no fade.
+# SHARE: tonight's game for points, assists, PRA and threes = the team's implied points over what the nine men with the most
+#   projected minutes would score at their own rates over a full 240. The implied total alone fit NEGATIVE: it falls when a star
+#   sits, exactly when the men left shoot more, so the two cancelled. It takes the implied total's place for these four.
+#   Deviance x1000: points -50 (t -14), PRA -48, assists -7, threes -2; with RATE -63 / -62 / -12 / -9. Rebounds: nothing live.
+RATE = {**{st: (80, 600) for st in ("pts", "reb", "ast", "pra", "tpm")}, **{st: (300, None) for st in ("stl", "blk", "stk")}}
+SHARE = ("pts", "ast", "pra", "tpm")
+SHARE_TOP, SHARE_LR, SHARE_FORM, SHARE_C0, SHARE_CLIP = 9, 1.1, 0.6, 0.0599, 0.35
+LAST_FULL = "2025-26"          # exports fit on finished seasons only (the league constants are last season's)
 RUNGS = {"pts": [10, 15, 20, 25, 30, 35], "reb": [4, 6, 8, 10, 12, 14], "ast": [2, 4, 6, 8, 10, 12],
          "pra": [15, 20, 25, 30, 35, 40, 45], "stl": [1, 2, 3], "blk": [1, 2, 3], "stk": [1, 2, 3, 4]}
 NODES = np.polynomial.hermite_e.hermegauss(9)
@@ -63,8 +75,10 @@ def ladder(mu, mproj, sd, a, pw, rungs, g=1.0):
     return out
 
 
-def build():
+def build(through=None):
+    """through: the last season to read (an export passes LAST_FULL, so a season in progress never becomes "last season")."""
     D = pd.read_parquet(os.path.join(HERE, "nba_minutes.parquet"))
+    if through: D = D[D.season <= through]
     D = D.sort_values(["pid", "date", "gid"]).reset_index(drop=True)
     for c in ("pts", "reb", "ast", "stl", "blk", "min"): D[c] = D[c].astype(float).fillna(0)
     D["pra"] = D.pts + D.reb + D.ast; D["stk"] = D.stl + D.blk
@@ -80,8 +94,9 @@ def build():
     imp_s = D.groupby("season").implied.mean(); D["limp"] = np.log((D.implied / D.season.map(imp_s.shift(1).fillna(imp_s))).fillna(1.0).clip(0.6, 1.4))
     D["home"] = D.home.astype(float)
     TG = pd.read_parquet(os.path.join(HERE, "nba_team_games.parquet"))   # every played row, as the build counts
+    if through: TG = TG[TG.season <= through]
     league = {"implied": float(D[D.season == ss[-1]].implied.mean()), "fam_rate": {}, "allowed": {}}
-    for st in STATS:
+    for st in dict.fromkeys(["pts", *STATS]):                              # points always: the share term is built from it
         D[f"s_{st}"] = g[st].cumsum() - D[st]
         pt = D.groupby(["pid", "season"])[st].sum().reset_index()
         D = D.merge(pt.assign(season=pt.season.map(nxt)).dropna().rename(columns={st: f"p_{st}"}), on=["pid", "season"], how="left").fillna({f"p_{st}": 0})
@@ -91,7 +106,8 @@ def build():
         frp = fr.assign(season=fr.season.map(nxt)).dropna()
         fr = pd.concat([frp, fr[fr.season == ss[0]]]).drop_duplicates(["season", "fam"])
         D = D.merge(fr, on=["season", "fam"], how="left")
-        D[f"rate_{st}"] = (D[f"s_{st}"] + 0.5 * D[f"p_{st}"] + D.k2 * D[f"q_{st}"] + 300 * D[f"fr_{st}"]) / (D.s_min + 0.5 * D.p_min + D.k2 * D.q_min + 300)
+        k, tau = RATE[st]; w = 0.5 * (tau / (tau + D.s_min) if tau else 1.0)
+        D[f"rate_{st}"] = (D[f"s_{st}"] + w * D[f"p_{st}"] + D.k2 * D[f"q_{st}"] + k * D[f"fr_{st}"]) / (D.s_min + w * D.p_min + D.k2 * D.q_min + k)
         rs = D.groupby("pid")[st].transform(lambda x: x.shift(1).rolling(10, min_periods=1).sum()).fillna(0)
         rm = D.groupby("pid")["min"].transform(lambda x: x.shift(1).rolling(10, min_periods=1).sum()).fillna(0)
         D[f"r10_{st}"] = np.log(((rs + 120 * D[f"rate_{st}"]) / (rm + 120)).clip(1e-3)) - np.log(D[f"rate_{st}"].clip(1e-3))
@@ -104,6 +120,9 @@ def build():
         D = D.merge(tg[["gid", "team", f"opp_{st}"]], on=["gid", "team"], how="left")
     D = D[D.mproj.notna() & (D.mproj > 3)].copy()
     D["off"] = np.log(D.mproj.clip(1))
+    top = D.groupby(["gid", "team"]).mproj.rank(ascending=False, method="first") <= SHARE_TOP
+    own = D.mproj * np.exp(SHARE_LR * np.log(D.rate_pts.clip(1e-4)) + SHARE_FORM * D.r10_pts); tk = [D.gid, D.team]
+    D["share"] = (np.log(D.implied * (D.mproj * top).groupby(tk).transform("sum") / 240 / (own * top).groupby(tk).transform("sum")) - SHARE_C0).clip(-SHARE_CLIP, SHARE_CLIP).fillna(0)
     D["early"] = np.exp(-D.n_prior.fillna(0) / 3)                       # 1 in his first game of the season, ~0 by the tenth
     cats = D[["pts", "reb", "ast", "stl", "blk"]] >= 10
     D["dd"] = (cats.sum(axis=1) >= 2).astype(float); D["td"] = (cats.sum(axis=1) >= 3).astype(float)
@@ -116,8 +135,13 @@ def build():
 
 
 def X_of(d, st):
-    return np.column_stack([np.ones(len(d)), np.log(d[f"rate_{st}"].clip(1e-4)), d[f"r10_{st}"], d.limp,
-                            np.log(d[f"opp_{st}"].fillna(1).clip(0.7, 1.3)), d.home, d.early, d[f"r10_{st}"] * d.early])
+    """COLS below. A stat has the share term or the implied total, never both: the other column is zeros (its coefficient stays 0)."""
+    sh = st in SHARE
+    return np.column_stack([np.ones(len(d)), np.log(d[f"rate_{st}"].clip(1e-4)), d[f"r10_{st}"], d.limp * (not sh),
+                            np.log(d[f"opp_{st}"].fillna(1).clip(0.7, 1.3)), d.home, d.early, d[f"r10_{st}"] * d.early, d.share * sh]).astype(float)
+
+
+COLS = ["const", "lrate", "r10", "limp", "lopp", "home", "early", "r10_x_early", "share"]
 
 
 def fit_stat(tr, st):
@@ -200,18 +224,19 @@ def main():
         print(f"\nsaved nba_stats_oos.parquet ({len(O):,} rows) and nba_stats_dd_oos.parquet ({len(DD):,})")
         return
 
-    # export: every stat fit on all seasons
-    fits = {st: fit_stat(D, st) for st in STATS}
+    # export: every stat fit on all finished seasons
+    D, league, _ = build(LAST_FULL); fits = {st: fit_stat(D, st) for st in STATS}
     M = json.load(open(os.path.join(HERE, "nba_model.json")))
     M["stats"] = {
         "note": "research/nba_stats.py — mu = projected minutes x his rate x the game (Poisson GLM, log(minutes) offset); variance given minutes = a x lam^p; ladder mixed over minutes.",
-        "cols": ["const", "lrate", "r10", "limp", "lopp", "home", "early", "r10_x_early"], "shrink_min": 300, "prev_weight": 0.5, "form_k": 120,
+        "cols": COLS, "prev_weight": 0.5, "form_k": 120, "rate": {st: {"k": RATE[st][0], "fade": RATE[st][1]} for st in STATS},
+        "share": {"stats": [st for st in SHARE if st in STATS], "top": SHARE_TOP, "lrate": SHARE_LR, "form": SHARE_FORM, "c0": SHARE_C0, "clip": SHARE_CLIP},
         "prev2_weight": PREV2_W, "prev2_full": PREV2_FULL,
         "opp_shrink_games": 10, "clip": {"imp": [0.6, 1.4], "opp": [0.7, 1.3]},
         "models": {st: {"coef": [float(x) for x in fits[st][0]], "a": fits[st][1], "p": fits[st][2], "rungs": RUNGS[st]} for st in STATS},
         "league": league,
         "dd": {"v": float(R.v.iloc[-1]), "g_nodes": [float(x) for x in (gamma_dist.ppf((np.arange(7) + 0.5) / 7, 1 / R.v.iloc[-1], scale=R.v.iloc[-1]) if R.v.iloc[-1] > 0 else [1.0])], "blend_dd": blend["dd"], "blend_td": blend["td"], "l40_prior": 10,
-               "base_dd": float(D[D.season == ss[-1]].dd.mean()), "base_td": float(D[D.season == ss[-1]].td.mean())},
+               "base_dd": float(D[D.season == LAST_FULL].dd.mean()), "base_td": float(D[D.season == LAST_FULL].td.mean())},
     }
     json.dump(M, open(os.path.join(HERE, "nba_model.json"), "w"), indent=1)
     print("\nexported stats models:", {st: (round(fits[st][1], 2), round(fits[st][2], 2)) for st in STATS}, "dd", M["stats"]["dd"])

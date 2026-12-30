@@ -125,12 +125,12 @@ export function pairF(H, team, i, outs) {
   return f;
 }
 
-/** His made threes per minute: season to date + half of last season, shrunk to his position family. */
+/** His made threes per minute: season to date + last season at half weight (fading, models' rate), shrunk to his position family. */
 export function threesRate(s, prev, pos, famRates = MODEL.threes.league.fam_rate, prev2) {
   const T = MODEL.threes, fr = famRates[fam(pos)] ?? 0.05;
-  const pt = prev?.tpm || 0, pm = prev?.min || 0;
+  const pt = prev?.tpm || 0, pm = prev?.min || 0, w = fadeOf(T.prev_weight, T.fade_min, s.min);
   const k2 = prev2 && T.prev2_weight ? T.prev2_weight * clip(1 - pm / T.prev2_full, 0, 1) : 0;   // as statRate
-  return (s.tpm + T.prev_weight * pt + k2 * (prev2?.tpm || 0) + T.shrink_min * fr) / (s.min + T.prev_weight * pm + k2 * (prev2?.min || 0) + T.shrink_min);
+  return (s.tpm + w * pt + k2 * (prev2?.tpm || 0) + T.shrink_min * fr) / (s.min + w * pm + k2 * (prev2?.min || 0) + T.shrink_min);
 }
 
 /** Opponent's threes allowed per game so far, shrunk 10 games to the league, as a ratio. */
@@ -147,12 +147,12 @@ export function oppThreesRatio(team, lgAllowed) {
  * his last made three (log(1 + games), capped, and its square: the player who
  * has stopped shooting them). drought: the state's dr.t1, null = none on record.
  */
-export function threesMu({ rate, form = 0, implied, oppRatio, home, mproj, early = 0, drought = null }) {
+export function threesMu({ rate, form = 0, implied, share = 0, oppRatio, home, mproj, early = 0, drought = null }) {
   const T = MODEL.threes, c = T.coef;
   const impR = implied != null ? implied / T.league.implied : 1;
   const l = Math.log1p(Math.min(drought ?? T.drought_cap, T.drought_cap));
   const z = c.const + c.lrate * Math.log(Math.max(rate, 1e-4)) + c.form * form + c.limp * Math.log(clip(impR, ...T.clip.imp))
-          + c.lopp * Math.log(clip(oppRatio, ...T.clip.opp)) + c.home * (home ? 1 : 0) + c.early * early + c.form_x_early * form * early
+          + c.lopp * Math.log(clip(oppRatio, ...T.clip.opp)) + c.home * (home ? 1 : 0) + c.early * early + c.form_x_early * form * early + (c.share || 0) * share
           + c.ldr * l + c.ldr2 * l * l;
   return Math.exp(z + Math.log(Math.max(mproj, 1)));
 }
@@ -229,13 +229,28 @@ export function ftWeight(s, prev) {
 // rate x the game; variance given minutes a x lam^p; mixed over his minutes.
 const STAT_PARTS = { tpm: ['tpm'], pts: ['pts'], reb: ['reb'], ast: ['ast'], pra: ['pts', 'reb', 'ast'], stl: ['stl'], blk: ['blk'], stk: ['stl', 'blk'] };
 const sumParts = (o, st) => STAT_PARTS[st].reduce((a, k) => a + (o?.[k] || 0), 0);
+/** Last season's weight: fading as this season's minutes come in (12/29, research/nba_rate_tune.py), or fixed when the stat has no fade. */
+const fadeOf = (w, fade, min) => w * (fade ? fade / (fade + (min || 0)) : 1);
+/**
+ * Tonight's game for points, assists, PRA and threes (12/29, research/nba_stats.py SHARE): the team's implied points over what
+ * its nine men with the most projected minutes would score at their own rates over a full 240, on the log scale. Above 0 there
+ * are more points to go round than this group usually scores (a star is out, or the spot is better than their usual one).
+ * team: [{ mproj, rate, form }], rate and form for POINTS (statRate / statForm).
+ */
+export function teamShare(team, implied) {
+  const C = MODEL.stats.share; if (!C || implied == null) return 0;
+  const top = [...team].sort((a, b) => b.mproj - a.mproj).slice(0, C.top); let M = 0, E = 0;
+  for (const p of top) { M += p.mproj; E += p.mproj * Math.exp(C.lrate * Math.log(Math.max(p.rate, 1e-4)) + C.form * p.form); }
+  return E > 0 ? clip(Math.log(implied * M / 240 / E) - C.c0, -C.clip, C.clip) : 0;
+}
 /** His per-minute rate for a stat: season to date + half of last season, shrunk to his position (last season's).
  *  A thin last season (injury) lets the one before it in: weight prev2_weight x (1 - last season's minutes / prev2_full). */
 export function statRate(st, s, prev, pos, prev2) {
   const S = MODEL.stats, fr = S.league.fam_rate[st][fam(pos)] ?? Object.values(S.league.fam_rate[st])[0];
   const k2 = prev2 && S.prev2_weight ? S.prev2_weight * clip(1 - (prev?.min || 0) / S.prev2_full, 0, 1) : 0;
-  return (sumParts(s, st) + S.prev_weight * sumParts(prev, st) + k2 * sumParts(prev2, st) + S.shrink_min * fr)
-    / ((s?.min || 0) + S.prev_weight * (prev?.min || 0) + k2 * (prev2?.min || 0) + S.shrink_min);
+  const R = S.rate[st], w = fadeOf(S.prev_weight, R.fade, s?.min);
+  return (sumParts(s, st) + w * sumParts(prev, st) + k2 * sumParts(prev2, st) + R.k * fr)
+    / ((s?.min || 0) + w * (prev?.min || 0) + k2 * (prev2?.min || 0) + R.k);
 }
 /** How many games a team has played since a date: its games are the nights 5+ of tonight's roster played (nba/gamelog.json p rows, date at [1], minutes at [5]). */
 export function teamGap(ids, logP, before) {
@@ -256,11 +271,11 @@ export function statOpp(st, team) {
   return ((allowed * n + S.opp_shrink_games * lg) / (n + S.opp_shrink_games)) / lg;
 }
 /** Expected count tonight at his projected minutes. */
-export function statMu(st, { rate, form, implied, oppRatio, home, mproj, early = 0 }) {
+export function statMu(st, { rate, form, implied, share = 0, oppRatio, home, mproj, early = 0 }) {
   const S = MODEL.stats, b = S.models[st].coef;
   const impR = implied != null ? implied / S.league.implied : 1;
   const z = b[0] + b[1] * Math.log(Math.max(rate, 1e-4)) + b[2] * form + b[3] * Math.log(clip(impR, ...S.clip.imp))
-          + b[4] * Math.log(clip(oppRatio, ...S.clip.opp)) + b[5] * (home ? 1 : 0) + b[6] * early + b[7] * form * early;
+          + b[4] * Math.log(clip(oppRatio, ...S.clip.opp)) + b[5] * (home ? 1 : 0) + b[6] * early + b[7] * form * early + (b[8] || 0) * share;
   return Math.exp(z + Math.log(Math.max(mproj, 1)));
 }
 /** P(X >= k), NB with variance a x lam^p (floored at Poisson). */

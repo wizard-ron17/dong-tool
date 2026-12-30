@@ -46,7 +46,7 @@ def fit(Xm, y):
 
 
 def main():
-    D, _, _ = S.build()
+    D, _, _ = S.build(S.LAST_FULL)
     ss = sorted(D.season.unique()); ss = [ss[0]] + ss
     SD = json.load(open(MODEL))["minutes"]["lineup"]["sd"]
     x, w = S.NODES; w = w / w.sum(); rows = []

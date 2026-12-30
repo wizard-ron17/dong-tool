@@ -2387,6 +2387,8 @@
   const lcOdds = (r, pmf) => RonLive.ladder ? RonLive.ladder(olRow(r), lc.kind, { pick: lcPick(r, pmf), line: lc.line, over: (x) => overAt(pmf, x) }) : {};
   function lcChart(r, pmf) { return RonLadder.chart(pmf, lc.line, { unit: lcCfg().unit, trimTail: true, plus: false, mark: lcOdds(r, pmf).mark }); }
   function lcSide(r, pmf) { const o = lcOdds(r, pmf); return RonLadder.side(pmf, { line: lc.line, pick: lcPick(r, pmf), range: lcRange(), mark: o.mark, price: o.price }); }
+  // the team share (12/29): the team's implied points against what tonight's players usually score between them
+  const shTxt = (f) => f.sh == null || Math.abs(f.sh) < 0.02 ? '' : `, ${Math.round(Math.abs(Math.exp(f.sh) - 1) * 100)}% ${f.sh > 0 ? 'more' : 'less'} than this lineup usually scores`;
   function lcMetrics(r) {
     const f = r.f || {}, C = lcCfg();
     if (lc.kind === '3pm') return [
@@ -2395,7 +2397,7 @@
       ['trend', (f.rate ?? 0).toFixed(2), 'Made threes / 36'],
       ['team', f.l10 ?? '—', 'Made threes / game, last 10'],
       ['shield', f.opp != null ? '×' + f.opp.toFixed(2) : '—', `${r.opp} threes allowed`],
-      ['bars', f.imp ?? '—', `${r.team} implied points`],
+      ['bars', f.imp ?? '—', `${r.team} implied points${shTxt(f)}`],
     ];
     const u = C.unit.replace('points + rebounds + assists', 'PRA').replace('steals + blocks', 'stocks');
     return [
@@ -2404,7 +2406,7 @@
       ['trend', f.l10 ?? '—', 'Last 10 games'],
       ['team', f.st10 != null ? Math.round(f.st10 * 100) + '%' : '—', 'Started, last 10'],
       ['shield', f.opp != null ? '×' + f.opp.toFixed(2) : '—', `${r.opp} allows (vs league)`],
-      ['bars', f.imp ?? '—', `${r.team} implied points`],
+      ['bars', f.imp ?? '—', `${r.team} implied points${shTxt(f)}`],
     ];
   }
   function lcRender() {
@@ -2505,11 +2507,11 @@
   // closest to even money — position, game, sort), search, Cards / Table /
   // Compact, one price per row; tap a player for his ladder card.
   const BD = {
-    threes: { tabs: [['3pm', 'Threes']], note: 'His minutes (recent minutes, starts, teammates newly out, blowout risk) times his made threes per minute — this season and last, pulled toward his position — with his last ten games, how long since his last made three, the opponent\'s threes allowed and the team total; a negative binomial over his minutes. Walk-forward, it beat Kalshi\'s pre-game mid last season (log loss .509 vs .517): a resting order at the mid returned +9.8%, and crossing the spread broke even.' },
+    threes: { tabs: [['3pm', 'Threes']], note: 'His minutes (recent minutes, starts, teammates newly out, blowout risk) times his made threes per minute — this season and last, pulled toward his position — with his last ten games, how long since his last made three, the opponent\'s threes allowed and the team total against what tonight\'s lineup usually scores; a negative binomial over his minutes. Walk-forward, it beat Kalshi\'s pre-game mid last season (log loss .509 vs .517): a resting order at the mid returned +9.8%, and crossing the spread broke even.' },
     points: { tabs: [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['pra', 'PRA']] },
     stocks: { tabs: [['stl', 'Steals'], ['blk', 'Blocks'], ['stk', 'Stocks']] },
   };
-  const BD_NOTE = 'Projected minutes (recent minutes, starts, teammates newly out, blowout risk) times his per-minute rate — this season and last, pulled toward his position — with his last ten games, the opponent\'s allowance and the team total, spread over his minutes. Early in a season his recent games reach back past the summer, so they count for less. Beat each player\'s own last-20 hit rate at every line, walk-forward.';
+  const BD_NOTE = 'Projected minutes (recent minutes, starts, teammates newly out, blowout risk) times his per-minute rate — this season and last, pulled toward his position — with his last ten games, the opponent\'s allowance and the team total against what tonight\'s lineup usually scores, spread over his minutes. Early in a season his recent games reach back past the summer, so they count for less. Beat each player\'s own last-20 hit rate at every line, walk-forward.';
   const bdF = {};
   function bdState(nav) { return (bdF[nav] ||= RonUf.state(BD_SET[nav], { tab: BD[nav].tabs[0][0], open: false, line: 'auto', pos: 'ALL', game: 'all', sort: 'proj', q: '', view: 'cards' })); }   // RonUf.state: the sheet's Reset / what's changed
   function bdSet(nav, k, v, typing) {
@@ -2551,7 +2553,8 @@
   // ── Threes factor table: the made-threes model's terms as multipliers on his expected threes ─────
   // Shooter = his makes per minute against his position's (NBA's base power); Minutes = tonight's projected minutes
   // against his last ten (a role change); Form = his last ten against his longer rate; Drought = games since his last
-  // make (a long one pulls the price down); Spot = the opponent's threes allowed, his team's implied points, home.
+  // make (a long one pulls the price down); Spot = the opponent's threes allowed, his team's implied points against
+  // what tonight's lineup usually scores, home.
   // Lift = Minutes x Form x Drought x Spot: everything but who he is, the Value sort. The terms are the build's own
   // (D.threes.factors); the fallback mirrors research/nba_model.json for a build from before they shipped.
   const T3F_FALLBACK = {"coef": {"const": 0.17785473982264333, "lrate": 1.0599436098339632, "form": 0.40196136052634535, "limp": -0.12243364819939867, "lopp": 0.7232971381615508, "home": 0.028790438974564375, "early": -0.03373207833972826, "form_x_early": -0.004418511397529202, "ldr": -0.02215628813048044, "ldr2": -0.042475049625194834}, "league": {"fam_rate": {"C": 0.02658823808450838, "F": 0.05303480584637129, "G": 0.06489897194774773}, "implied": 115.42490724615735}, "clip": {"imp": [0.6, 1.4], "opp": [0.7, 1.3]}, "drought_cap": 82};
@@ -2568,7 +2571,7 @@
       minutes: Math.max(r.min, 1) / Math.max(f.m10 || r.min, 1),   // tonight's projected minutes against his last ten: a role that just grew (a teammate out) or shrank
       form: Math.exp(c.form * (f.form || 0)),
       drought: Math.exp(c.ldr * l + c.ldr2 * l * l),
-      spot: Math.exp(c.lopp * Math.log(clip(f.opp ?? 1, M.clip.opp)) + c.limp * Math.log(clip((f.imp ?? M.league.implied) / M.league.implied, M.clip.imp)) + c.home * (r.home ? 1 : 0)),
+      spot: Math.exp(c.lopp * Math.log(clip(f.opp ?? 1, M.clip.opp)) + c.limp * Math.log(clip((f.imp ?? M.league.implied) / M.league.implied, M.clip.imp)) + c.home * (r.home ? 1 : 0) + (c.share || 0) * (f.sh || 0)),
     };
     x.lift = x.minutes * x.form * x.drought * x.spot;
     x.opp = Math.exp(c.lopp * Math.log(clip(f.opp ?? 1, M.clip.opp)));
@@ -2645,7 +2648,7 @@
       <thead>${uiBand(G)}<tr><th title="Rank in the current sort"></th>${th('name', 'Player', 'Click any column to sort by it; click again to reverse')}${th('mu', 'Proj', 'Projected made threes')}${th('p', 'Ron', 'Our fair price at his line, no vig, with the line and chance below it', ' u-fair')}${RonLive.th((v, l, t) => th(v, l, t))}
         ${th('shooter', 'Shooter ×', "His makes per minute against his position's: who he is, the NBA version of MLB Power")}${th('minutes', 'Min ×', 'Projected minutes tonight against his last ten games: a role that just grew (a teammate out) or shrank')}
         ${th('form', 'Form ×', 'His last ten games against his longer rate')}${th('drought', 'Drought ×', 'Games since his last made three: a long drought pulls the price down')}
-        ${th('spot', 'Spot ×', "The opponent's threes allowed, his team's implied points, home")}${th('lift', 'Lift ×', 'Everything except Shooter: minutes x form x drought x spot')}${th('bueno', 'Bueno ×', "The matchup alone: Form x the opponent's threes allowed (MLB's Bueno is P. Vuln x Contact x Platoon). The 🎯 Value screen's score")}
+        ${th('spot', 'Spot ×', "The opponent's threes allowed, his team's implied points against what this lineup usually scores, home")}${th('lift', 'Lift ×', 'Everything except Shooter: minutes x form x drought x spot')}${th('bueno', 'Bueno ×', "The matchup alone: Form x the opponent's threes allowed (MLB's Bueno is P. Vuln x Contact x Platoon). The 🎯 Value screen's score")}
         ${th('tpa', '3PA/g', 'Three-point attempts per game')}${th('l10', 'L10', 'Made threes per game over his last ten')}${th('min', 'Min', 'Projected minutes tonight')}<th title="The game">Game</th></tr></thead>
       <tbody>${list.map((r, i) => `<tr onclick="${open(r)}"${parAttr(bdLeg('3pm', r, r.L, r.pAt))}>
         <td class="num dim">${i + 1}</td><td><b>${esc(r.name)}</b> <span class="dim">${esc(r.pos || '')}</span></td>

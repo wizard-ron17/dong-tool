@@ -60,7 +60,7 @@ export const recapHas = () => { try { return new Set(Object.keys(JSON.parse(fs.r
  *   fb:  gid -> pid -> P(first FIELD goal)  fbS: the power those were shrunk with (absent = not shrunk)
  *   fp:  gid -> pid -> P(first POINTS, free throws in: what the books settle and the board shows; 11/24 on)
  *   fbV: first-basket model version (2 = usage + FG% weights, shrunk per team; absent = v1)
- *   minV: minutes-rule version the stat boards were built on (2 = depth rule of 11/13; the rolling level reads only these)
+ *   minV: minutes-rule version the stat boards were built on (2 = depth rule of 11/13, 3 = tuned rate + team share of 12/29; the rolling level scales older days)
  *   st:  stat -> pid -> [mu, line, P(over)]  (pts reb ast pra stl blk stk, at the board's line nearest even money)
  */
 export function savePrices(date, { threes, doubles, first, stats, nearEven, fbShrink, fbV, minV }, today, shiftDate) {

@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import { get, pool, SITE, SITE2, CORE, etDate, shiftDate, compact } from './nba-api.js';
 import { reduceSummary, freshState, applyGame, BOX, STATE_VERSION } from './nba-state.js';
 import { MODEL, fam, minutesInputs, projectMinutes, pairHistory, pairF, threesRate, oppThreesRatio, threesMu, threesLadder, pWinTip, pTeamFirst, fbWeight, ftWeight,
-  teamGap, statRate, statForm, statOpp, statMu, statLadder, statNearEven, doublesPrice } from './nba-models.js';
+  teamGap, teamShare, statRate, statForm, statOpp, statMu, statLadder, statNearEven, doublesPrice } from './nba-models.js';
 import { buildFun } from './nba-fun.js';
 import { recapDetail, saveRecap, recapHas, savePrices, leagueRow, saveLeagueDays } from './nba-recap.js';
 import { updateVideos } from './nba-video.js';
@@ -298,10 +298,10 @@ async function main() {
   // which have the minutes right).
   const clip = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   const LEVEL_STATS = ['pts', 'reb', 'ast', 'pra'];
-  // minutes rule version (2 = depth counts OUT players who played the team's last game, 11/13). Boards built on the old
-  // rule had ~0.64 min more per player; their raw means are scaled by what the fix moved them on the same slate (11/13,
-  // 222 players, rebuilt both ways) so the level isn't corrected twice. They age out of the 14 days by 11/28.
-  const MIN_V = 2, OLD_RULE = { pts: 0.9711, reb: 0.9698, ast: 0.9732, pra: 0.9712 };
+  // raw-projection version (2 = the depth rule of 11/13; 3 = the tuned rate and team share of 12/29). A day logged on 2 is
+  // scaled by what 3 does to the same boards (12/10-12/27 rebuilt both ways, [20+ projected minutes, under 20]), so the level
+  // doesn't correct the same thing twice. Version-2 days age out of the 14 by 1/12.
+  const MIN_V = 3, V2 = { pts: [0.9833, 0.9550], reb: [0.9945, 0.9969], ast: [0.9747, 0.9617], pra: [0.9835, 0.9643] };
   // Split by role (12/09, Ron's weak-models dig, fair archive 11/14-12/08): before the level, players projected 20+ minutes
   // scored 0.994-1.000 of their raw means (lined players 0.999 points, 1.002 PRA); the bench under 20 scored 0.84-0.93
   // (their per-minute rate, not their minutes: 15-20 min players played 1.00 of projection and scored 0.92). One level for
@@ -312,6 +312,7 @@ async function main() {
   const LEVEL_MIN = 20, LEVEL_BENCH_N = 300;
   const RECENT_MIN = { b3: 0.15, b10: 0.13 };   // recent-minutes weights (see the minutes block below)
   let recentMoved = 0;
+  const shares = [];                            // each priced team's share term, for the log
   const statLevel = (() => {
     const out = Object.fromEntries(LEVEL_STATS.map(st => [st, { f: 1, n: 0, fBench: 1, nBench: 0 }]));
     try {
@@ -325,7 +326,7 @@ async function main() {
         const add = (k, a, r) => { S[k][0] += a; S[k][1] += r; S[k][2]++; };
         for (const d of days) for (const [pid, v] of Object.entries(PH[d].st?.[st] || {})) {
           const g = box.get(pid + '|' + d); if (!g) continue;
-          const a = parts.reduce((x, k) => x + (g[k] || 0), 0), r = (v[3] ?? v[0]) * (PH[d].minV === MIN_V ? 1 : OLD_RULE[st]);
+          const a = parts.reduce((x, k) => x + (g[k] || 0), 0), r = (v[3] ?? v[0]) * (PH[d].minV === MIN_V ? 1 : V2[st][v[4] >= LEVEL_MIN ? 0 : 1]);
           add('all', a, r);
           if (v[4] != null) add(v[4] >= LEVEL_MIN ? 'reg' : 'bench', a, r);
         }
@@ -403,6 +404,7 @@ async function main() {
       const teamLast = T?.last || null, b2b = teamLast === shiftDate(g.date, -1);
       const gap = teamGap(roster.map(a => String(a.id)), logP, g.date);
       const ctxList = ((teamCtx[g.id] ||= {})[me] = []);
+      const priced = [];                                          // everyone on the boards tonight: the team share needs them all first
       for (const a of roster) {
         if (isOut(a)) continue;
         const s = state.players[a.id]; if (!s?.last10?.length) continue;
@@ -431,13 +433,19 @@ async function main() {
         // set of prices. Missed the team's last 10+, not on the report, not in the posted five: 20% of them played (11/12-12/27),
         // for 10 minutes against 16 projected, and their Overs hit 27% priced 45%. Back in the five: 6 of 6 played, so he stays.
         if (five && !five.ids.has(String(a.id)) && !injuries[a.id] && gap(s.last10[s.last10.length - 1].d) >= GHOST_GAMES) { ghosts.push(`${a.displayName} (${me})`); continue; }
+        const ptsRate = statRate('pts', s, prevTot, pos, priorPrev[a.id]?.prev2);
+        priced.push({ a, s, prevTot, pos, inp, five, M, pm, mproj: M.min, rate: ptsRate, form: statForm('pts', s, ptsRate) });
+      }
+      // the team's total against what these men would score at their usual rates (12/29, teamShare)
+      const share = teamShare(priced, implied); if (priced.length) shares.push(share);
+      for (const { a, s, prevTot, pos, inp, five, M, pm } of priced) {
         // every counting-stat ladder and the double / triple-double, off the same minutes (research/nba_stats.py)
         const base = { gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: me, opp, home, pos, min: +M.min.toFixed(1), sd: +M.sd.toFixed(2), q: injuries[a.id]?.status || null, ...(pm ? { pm: +pm.toFixed(2) } : {}),
           ...(five ? { st: five.ids.has(String(a.id)) ? 1 : 0, lu: five.status } : {}) };
         const mus = {};
         for (const st of STATS) {
           const r0 = statRate(st, s, prevTot, pos, priorPrev[a.id]?.prev2);
-          const muRaw = statMu(st, { rate: r0, form: statForm(st, s, r0), implied, oppRatio: statOpp(st, state.teams?.[opp]), home, mproj: M.min, early: inp.early });
+          const muRaw = statMu(st, { rate: r0, form: statForm(st, s, r0), implied, share, oppRatio: statOpp(st, state.teams?.[opp]), home, mproj: M.min, early: inp.early });
           const L = statLevel[st], mu = muRaw * ((M.min >= LEVEL_MIN ? L?.f : L?.fBench) ?? 1);   // the rolling level above, by role
           mus[st] = mu;                                                      // doubles price off the same means
           // the card's key metrics: his per-game rate (this season, else last), his last ten, the matchup
@@ -447,7 +455,7 @@ async function main() {
           statRows[st].push({ ...base, mu: +mu.toFixed(2), mr: +muRaw.toFixed(2), p: statLadder(st, mu, M.min, M.sd).map(x => +x.toFixed(4)),
             f: { avg: s.gp ? per(s, s.gp) : per(prevTot, prevTot?.gp), avgWhen: s.gp ? 'season' : 'last season',
                  l10: per(R10.reduce((o, g) => { for (const k of parts) o[k] = (o[k] || 0) + (g[k] || 0); return o; }, {}), R10.length),
-                 opp: +statOpp(st, state.teams?.[opp]).toFixed(3), imp: implied, st10: +(inp.start10 ?? 0).toFixed(2) } });
+                 opp: +statOpp(st, state.teams?.[opp]).toFixed(3), imp: implied, sh: +share.toFixed(3), st10: +(inp.start10 ?? 0).toFixed(2) } });
         }
         const dbl = doublesPrice(mus, M.min, M.sd, s.cats40);
         ddRows.push({ ...base, pts: +mus.pts.toFixed(1), reb: +mus.reb.toFixed(1), ast: +mus.ast.toFixed(1),
@@ -458,14 +466,14 @@ async function main() {
           l40: (s.cats40 || '').length, dd40: [...(s.cats40 || '')].filter(c => +c >= 2).length, td40: [...(s.cats40 || '')].filter(c => +c >= 3).length });
         const rate = threesRate(s, prevTot, pos, undefined, priorPrev[a.id]?.prev2);
         const form3 = statForm('tpm', s, rate);
-        const mu = threesMu({ rate, form: form3, implied, oppRatio: oppThreesRatio(state.teams?.[opp]), home, mproj: M.min,
+        const mu = threesMu({ rate, form: form3, implied, share, oppRatio: oppThreesRatio(state.teams?.[opp]), home, mproj: M.min,
           early: inp.early, drought: s.dr?.t1 ?? null });
         const p = threesLadder(mu, M.min, M.sd);
         rows.push({ gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: me, opp, home, pos,
           min: +M.min.toFixed(1), sd: +M.sd.toFixed(2), mu: +mu.toFixed(3), p: p.map(x => +x.toFixed(4)),
           f: { m10: +(inp.m10 ?? 0).toFixed(1), st10: +(inp.start10 ?? 0).toFixed(2), rate: +(rate * 36).toFixed(2),
                tpa: s.gp ? +(s.tpa / s.gp).toFixed(1) : (prevTot?.gp ? +(prevTot.tpa / prevTot.gp).toFixed(1) : null),
-               vac: +vac.toFixed(1), opp: +oppThreesRatio(state.teams?.[opp]).toFixed(3), imp: implied, q: injuries[a.id]?.status || null, ...(pm ? { pm: +pm.toFixed(2) } : {}),
+               vac: +vac.toFixed(1), opp: +oppThreesRatio(state.teams?.[opp]).toFixed(3), imp: implied, sh: +share.toFixed(3), q: injuries[a.id]?.status || null, ...(pm ? { pm: +pm.toFixed(2) } : {}),
                l10: (s.reg10 || []).length ? +((s.reg10 || []).reduce((x, g) => x + (g.tpm || 0), 0) / s.reg10.length).toFixed(1) : null,
                form: +form3.toFixed(3), dr: s.dr?.t1 ?? null } });
       }
@@ -603,6 +611,7 @@ async function main() {
   console.log(`Ghosts left off the boards: ${ghosts.length}${ghosts.length ? ' · ' + ghosts.join(', ') : ''}`);
   console.log(`Who sits (pairs): ${pairsMoved} players moved 0.5+ min${pairsH ? '' : ' (off: no history)'}`);
   console.log(`Recent minutes: ${recentMoved} players moved 1+ min`);
+  if (shares.length) console.log(`Team share: ${shares.length} teams, average ${(shares.reduce((a, x) => a + x, 0) / shares.length).toFixed(3)}, range ${Math.min(...shares).toFixed(2)} to ${Math.max(...shares).toFixed(2)}`);
   console.log(`Wrote nba/data.json — ${Object.keys(teams).length} teams, ${schedule.length} scheduled, ${recap.length} recapped, ${leaders.length} leaders (${fromPriors ? 'last season' : 'this season'}), ${Object.keys(injuries).length} injured`);
 }
 
