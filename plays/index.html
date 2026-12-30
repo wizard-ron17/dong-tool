@@ -2819,7 +2819,10 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       for (const y of px) if (y.s) for (const n of px) if (!n.s && n.b !== y.b) { const c = 1 / y.d + 1 / n.d; if (c < 1 && (!top || c < top.c)) top = { c, y, n }; }
       if (!top) continue;
       const { c, y, n } = top, m = 1 / c - 1, yn = r.L == null;
-      const evY = r.f == null ? null : r.f * y.d - 1, evN = r.f == null ? null : (1 - r.f) * n.d - 1;
+      // which of the two is off: judged by two or more other books, never by the pair itself (bet365 was often the only book
+      // with both sides up, so every price against it looked 20% too good)
+      const oth = Object.entries(r.bf || {}).filter(([b]) => b !== y.b && b !== n.b).map(x => x[1]).sort((a, b) => a - b), h = oth.length >> 1;
+      const ref = oth.length < 2 ? null : oth.length % 2 ? oth[h] : (oth[h - 1] + oth[h]) / 2, evY = ref == null ? null : ref * y.d - 1, evN = ref == null ? null : (1 - ref) * n.d - 1;
       // the most you could put on both before an exchange's money runs out
       const room = Math.min(...[y, n].map(x => x.x > 0 ? x.x * x.d * c : Infinity));
       out.push({ ...r, yn, m, c, y, n0: n, evY, evN, room, up: y.t && n.t ? Math.max(y.t, n.t) : null, chk: m >= 0.08 || Math.max(evY ?? 0, evN ?? 0) > 0.25 });
@@ -2859,7 +2862,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const card = (a) => {
       const S = arbStakes(a), ev = [a.evY, a.evN], lead = ev[0] == null ? -1 : ev[0] >= ev[1] ? 0 : 1;
       const leg = (x, i) => `<div class="ab-leg">${side(a, x)}<span class="ab-px">${bookHtml(x.b, x.o)}</span><b class="ab-st">${usd(S.s[i])}</b>${x.u ? `<a class="ab-go" href="${esc(x.u)}" target="_blank" rel="noopener">Bet ↗</a>` : '<span class="ab-go off"></span>'}
-        <span class="ab-sub">checked ${agoS(A.read[x.b] || A.at).replace(/^(?!just)(.*)$/, '$1 ago')}${x.x > 0 ? ` · ${usd(x.x >= 100 ? Math.floor(x.x) : Math.floor(x.x * 100) / 100)} available` : ''}${i === lead && ev[i] > 0.02 ? ` · <span title="This price beats the market's fair by ${pctS(ev[i])}: on its own it's the better bet of the two">the price that's off, ${pctS(ev[i])}</span>` : ''}</span></div>`;
+        <span class="ab-sub">checked ${agoS(A.read[x.b] || A.at).replace(/^(?!just)(.*)$/, '$1 ago')}${x.x > 0 ? ` · ${usd(x.x >= 100 ? Math.floor(x.x) : Math.floor(x.x * 100) / 100)} available` : ''}${i === lead && ev[i] > 0.02 ? ` · <span title="This price beats the other books' fair by ${pctS(ev[i])}: on its own it's the better bet of the two">the price that's off, ${pctS(ev[i])}</span>` : ''}</span></div>`;
       const nt = arbNotes(a, a.y, a.n0);
       return `<div class="ab-card"><div class="ab-hd"><div><b class="ab-nm">${esc(a.n)}</b> <span class="dim">${esc(LBL[a.sp][a.fam] || a.fam)}</span>${a.chk ? ' ' + badge('check', 'Check', 'Over 8% profit, or one price far off the market: usually a mistake the book will cancel, or news. Confirm both prices first.') : ''}
           <div class="ab-gm">${LBL.sp[a.sp]} · ${esc(gameLbl(a))} · ${when(a)}${a.up ? ` · open ${agoS(a.up)}` : ''}</div></div>
