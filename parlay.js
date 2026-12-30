@@ -549,7 +549,10 @@
   // NBA same-game correlations, measured: research/sgp_nba.py, the stat engine's walk-forward ladders as margins
   // (2022-23..2025-26, rotation players, the near-even rung), so ρ is only what's left beyond the prices. Only
   // pairs whose 95% game-bootstrap interval excludes zero; the rest price as independent. Teammates and opponents
-  // are small at every pairing (|ρ| <= .042): a book's same-game price far under the legs multiplied is its margin. Double-doubles, triple-doubles and first basket aren't measured: they multiply.
+  // are small at every pairing (|ρ| <= .042): a book's same-game price far under the legs multiplied is its margin.
+  // 12/29 (research/nba_pairs_check.py): the pair's PRICE against 2021-22..2025-26 results. Points, rebounds, assists, PRA and threes held;
+  // double-doubles, triple-doubles and first basket were multiplied blind (his triple-double with a high assists line landed 3x as often), and
+  // steals or blocks with stocks counted games where one bet already won the other. Three numbers = his other leg's Over at 75%, 50% and 25%.
   const SGP_NBA = {
     // same player: one night's minutes lift every stat; a combo holds its parts
     'same:pts+reb': 0.293,    // [+0.285, +0.301]
@@ -575,11 +578,16 @@
     'same:pra+stk': 0.213,    // [+0.202, +0.222]
     'same:pra+3pm': 0.611,    // [+0.605, +0.616]
     'same:stl+blk': 0.068,    // [+0.060, +0.078]
-    'same:stl+stk': 0.900,    // [+0.897, +0.902]
+    'same:stl+stk': 0.770,    // only where one doesn't settle the other (nbaCore)
     'same:stl+3pm': 0.092,    // [+0.077, +0.100]
-    'same:blk+stk': 0.774,    // [+0.768, +0.780]
+    'same:blk+stk': 0.670,    // the same
     'same:blk+3pm': 0.073,    // [+0.064, +0.084]
     'same:stk+3pm': 0.105,    // [+0.091, +0.111]
+    'same:pts+dd': [0.54, 0.42, 0.28], 'same:reb+dd': [0.69, 0.75, 0.75], 'same:ast+dd': [0.32, 0.38, 0.44], 'same:pra+dd': [0.77, 0.69, 0.58],
+    'same:3pm+dd': 0.09, 'same:stl+dd': 0.08, 'same:blk+dd': 0.10, 'same:stk+dd': 0.11, 'same:fb+dd': 0.11,
+    'same:pts+td': [0.26, 0.10, 0], 'same:reb+td': [0.90, 0.67, 0.63], 'same:ast+td': [0.90, 0.85, 0.78], 'same:pra+td': [0.60, 0.53, 0.50], 'same:stl+td': 0.11, 'same:stk+td': 0.10,
+    'same:pts+fb': [0.23, 0.205, 0.16], 'same:pra+fb': [0.19, 0.17, 0.14], 'same:3pm+fb': 0.11, 'same:reb+fb': 0.04, 'same:ast+fb': 0.03, 'same:blk+fb': 0.025,
+    'mate:dd+dd': -0.074, 'mate:dd+td': -0.08, 'mate:ast+td': -0.08, 'mate:reb+dd': -0.05, 'mate:ast+dd': -0.04, 'mate:pts+fb': -0.03,
     // teammates: one ball (11/04: every pairing of the main stats measured; tiny, the prices hold most of it)
     'mate:pts+pts': -0.038,   // [-0.048, -0.033]
     'mate:pts+reb': -0.008,   // [-0.012, -0.004]
@@ -624,7 +632,7 @@
     'opp:stl+stl': 0.007,     // [+0.001, +0.014]
     'opp:blk+blk': 0.010,     // [+0.004, +0.018]
   };
-  const NBA_KIND = new Set(['pts', 'reb', 'ast', '3pm', 'pra', 'stl', 'blk', 'stk']);
+  const NBA_KIND = new Set(['pts', 'reb', 'ast', '3pm', 'pra', 'stl', 'blk', 'stk', 'dd', 'td', 'fb']);
   const NBA_WHY = { same: 'one night\'s minutes lift all his stats', mate: 'teammates share one ball', opp: 'one pace for both sides' };
   /** The measured rule for two NBA legs in one game: 'same:pts+reb' etc., or null (independent). */
   function sgpRuleNBA(a, b) {
@@ -633,16 +641,51 @@
     for (const k of [`${kind}:${a.m}+${b.m}`, `${kind}:${b.m}+${a.m}`]) if (k in SGP_NBA) return k;
     return null;
   }
-  const sgpRhoNBA = (a, b) => { const k = sgpRuleNBA(a, b); return k ? side(a) * side(b) * SGP_NBA[k] : 0; };
-  function priceNBA(legs, naive) {
+  const sgpRhoNBA = (a, b) => { const k = sgpRuleNBA(a, b); if (!k) return 0;
+    let r = SGP_NBA[k];
+    if (Array.isArray(r)) { const o = ['dd', 'td', 'fb'].includes(a.m) ? b : a, x = Math.min(2, Math.max(0, (0.75 - (side(o) > 0 ? o.p : 1 - o.p)) * 4)), i = Math.min(1, Math.floor(x)); r = r[i] + (r[i + 1] - r[i]) * (x - i); }
+    return side(a) * side(b) * r; };
+  /** What a set of one player's legs already guarantees: the least (Overs) or most (Unders) of each stat. 10+ points and 10+ rebounds are a
+   *  double-double, parts add up to PRA, a three is three points, a first basket is a point. */
+  function nbaBounds(legs) {
+    const lo = { pts: 0, reb: 0, ast: 0, '3pm': 0, pra: 0, stl: 0, blk: 0, stk: 0, dd: 0, td: 0, fb: 0 }, hi = Object.fromEntries(Object.keys(lo).map(k => [k, Infinity]));
+    for (const l of legs) {
+      const L = nbaLine(l); if (L == null || !(l.m in lo)) continue;
+      if (side(l) > 0) lo[l.m] = Math.max(lo[l.m], Math.floor(L) + 1); else hi[l.m] = Math.min(hi[l.m], Math.ceil(L) - 1);
+    }
+    lo.pts = Math.max(lo.pts, 3 * lo['3pm'], lo.fb ? 1 : 0); lo.pra = Math.max(lo.pra, lo.pts + lo.reb + lo.ast); lo.stk = Math.max(lo.stk, lo.stl + lo.blk);
+    const tens = ['pts', 'reb', 'ast', 'stl', 'blk'].filter(k => lo[k] >= 10).length; if (tens >= 3) lo.td = 1; if (tens >= 2 || lo.td) lo.dd = 1;
+    hi.pra = Math.min(hi.pra, hi.pts + hi.reb + hi.ast); hi.stk = Math.min(hi.stk, hi.stl + hi.blk); for (const k of ['pts', 'reb', 'ast']) hi[k] = Math.min(hi[k], hi.pra);
+    for (const k of ['stl', 'blk']) hi[k] = Math.min(hi[k], hi.stk); hi['3pm'] = Math.min(hi['3pm'], Math.floor(hi.pts / 3)); if (hi.dd < 1) hi.td = 0;
+    return { lo, hi };
+  }
+  const nbaLine = (l) => ['dd', 'td', 'fb'].includes(l.m) ? 0.5 : Number.isFinite(+l.L) && l.L != null ? +l.L : ((x) => Number.isFinite(x) ? x : null)(parseFloat(String(l.k).split('|')[2]));
+  const nbaMan = (a, b) => a.i === b.i && a.g === b.g;
+  /** The legs that still matter (one another leg settles adds nothing), or null when they can't all win. */
+  function nbaCore(given) {
+    for (const l of given) { const b = nbaBounds(given.filter(o => nbaMan(o, l))); if (Object.keys(b.lo).some(k => b.lo[k] > b.hi[k])) return null; }
+    const core = [...given];
+    for (const l of given) {
+      const L = nbaLine(l), rest = core.filter(o => o !== l && nbaMan(o, l)); if (L == null || !rest.length) continue;
+      const b = nbaBounds(rest); if (side(l) > 0 ? b.lo[l.m] > L : b.hi[l.m] < L) core.splice(core.indexOf(l), 1);
+    }
+    return core;
+  }
+  function priceNBA(given, naive) {
     // the league's 10/16/2026 memo: its partner books take no parlay of 2+ unders on one player (exchanges aren't partners)
-    const unders = {}; for (const l of legs) if (side(l) < 0) unders[l.i] = (unders[l.i] || 0) + 1;
+    const unders = {}; for (const l of given) if (side(l) < 0) unders[l.i] = (unders[l.i] || 0) + 1;
     const banned = Object.values(unders).some(n => n >= 2);
     const ban = banned ? ['NBA partner books won\'t take 2+ unders on one player (league rule, 10/16/2026); the exchanges can'] : [];
-    if (legs.length > 1 && window.SGP) {
-      const res = SGP.price(legs, sgpRhoNBA);
-      if (res.pairs.length) {
-        const why = [...new Set(res.pairs.map(q => { const k = sgpRuleNBA(legs[q.a], legs[q.b]); return k ? (q.rho > 0 ? '▲ ' : '▼ ') + NBA_WHY[k.split(':')[0]] : null; }).filter(Boolean))];
+    const cant = (note) => ({ p: 1e-6, corr: 'sgp', why: ['two legs can\'t both win'], notes: [note] });
+    const fb = given.filter(l => l.m === 'fb'), two = fb.find(l => fb.some(o => o !== l && o.g && o.g === l.g && o.i !== l.i));
+    if (two) return cant(`Two first baskets in one game can't both win. Take <b>${parEsc(two.n)}</b> or the other out.`);
+    const legs = nbaCore(given);
+    if (!legs) return cant('Two of one player\'s legs can\'t both win. Take one out.');
+    if (given.length > 1 && window.SGP) {
+      const res = legs.length > 1 ? SGP.price(legs, sgpRhoNBA) : { p: legs[0].p, pairs: [] };
+      if (res.pairs.length || legs.length < given.length) {
+        const why = [...new Set(res.pairs.map(q => { const k = sgpRuleNBA(legs[q.a], legs[q.b]); return k ? (q.rho > 0 ? '▲ ' : '▼ ') + (/^same:.*(dd|td)$/.test(k) ? 'the same stats make his double-double or triple-double' : /^same:.*fb$/.test(k) ? 'a first basket is a start on his points' : NBA_WHY[k.split(':')[0]]) : null; }).filter(Boolean))];
+        if (legs.length < given.length) why.push('one leg already settles another');
         return { p: res.p, corr: 'sgp', why, notes: [sgpNote(why, res.p, naive), ...ban] };
       }
     }
