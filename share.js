@@ -64,7 +64,7 @@
 
   // ── Bets: Ron's Plays ──
   const F = (w, px, d) => `${w} ${px}px ${d ? "'Chakra Petch'" : "'Plus Jakarta Sans'"}, sans-serif`;
-  const SIDE = { o: ['#b794f6', 'rgba(183,148,246,.16)'], u: ['#63b3ed', 'rgba(99,179,237,.16)'], w: ['#f0a94b', 'rgba(240,169,75,.16)'], g: [C.muted, 'rgba(141,155,178,.14)'] };
+  const SIDE = { o: ['#b794f6', 'rgba(183,148,246,.16)'], u: ['#63b3ed', 'rgba(99,179,237,.16)'], w: ['#f0a94b', 'rgba(240,169,75,.16)'], g: [C.muted, 'rgba(141,155,178,.14)'], m: ['#fff', '#6a5af0'] };
   const FOOT_BETS = 'Prices move: check yours before you bet.';
   function kit(x) {
     const T = (s, px, py, font, fill, al = 'left', max = 0) => { x.font = font; x.fillStyle = fill; x.textAlign = al; s = String(s ?? '');
