@@ -1244,6 +1244,9 @@
   .ab-sel { background: var(--surface1); border: 1px solid var(--border2); border-radius: 8px; color: var(--text-strong); font: 600 16px var(--font-b); padding: 0.3rem 0.5rem; max-width: 100%; } .ab-sel:focus { border-color: var(--accent); outline: none; }
   .pr-terms { background: var(--surface0); border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 0.9rem; margin-bottom: 0.7rem; }
   .pr-terms p { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.82rem; }
+  .pr-bands { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin: 0 0 0.9rem; } .pr-bands button { display: flex; flex-direction: column; gap: 0.1rem; align-items: flex-start; padding: 0.55rem 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface1); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+  .pr-bands small { font-size: 0.72rem; color: var(--muted); white-space: nowrap; } .pr-bands b { font-size: 1.05rem; } .pr-bands b.best { color: var(--accent); } .pr-bands button.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } .pr-bands button:disabled { opacity: 0.5; cursor: default; } .pr-bands .over { font-weight: 700; color: var(--text); }
+  @media (max-width: 760px) { .pr-bands { display: flex; overflow-x: auto; scrollbar-width: none; } .pr-bands button { flex: 0 0 auto; } }
   .pr-row { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: flex-end; }
   .pr-f { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.72rem; font-weight: 600; color: var(--muted); } .pr-f .rf-seg { align-self: flex-start; }
   .pr-terms .pr-hand { margin: 0.7rem 0 0; padding: 0; }
@@ -2957,7 +2960,10 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   function arbEv(r, y, n) {
     const mids = (bf) => { const oth = Object.entries(bf || {}).filter(([b]) => b !== y.b && b !== n.b).map(x => x[1]).sort((a, b) => a - b), h = oth.length >> 1; return oth.length < 2 ? null : oth.length % 2 ? oth[h] : (oth[h - 1] + oth[h]) / 2; };
     const ref = mids(r.bf), refN = r.mid ? mids(r.bf2) : ref, evY = ref == null ? null : ref * y.d - 1, evN = refN == null ? null : (1 - refN) * n.d - 1;
-    return { evY, evN, chk: 1 / (1 / y.d + 1 / n.d) - 1 >= 0.08 || Math.max(evY ?? 0, evN ?? 0) > 0.25 };
+    // and when too few books post both sides to say: against what three or more others pay on the same side (12/30: bet365 had +625
+    // where eight had +220 to +376). 30% over the next best is one book's mistake, not a better price
+    const lone = [y, n].some((x, i) => { const o = (r.all || []).filter(a => a[0] !== x.b && a[1 + i] != null).map(a => rawD(a[1 + i])); return o.length >= 3 && rawD(x.o) > 1.3 * Math.max(...o); });
+    return { evY, evN, chk: lone || 1 / (1 / y.d + 1 / n.d) - 1 >= 0.08 || Math.max(evY ?? 0, evN ?? 0) > 0.25 };
   }
   // each row's best pair at your books: the arbs, or in low-hold mode the lines whose best pair costs up to F.ahold %.
   // F.abk: one of the two bets has to be at this book (F.amn: at these odds or longer)
@@ -3018,7 +3024,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   // T: { k: kind, p: boost %, v: what $1 of bonus bet is worth to you, r: the bonus }. For a promo bet of S that returns d:
   // proAB = [what you're up if it wins, if it loses], before the hedge. The hedge H at a price returning h makes them equal:
   // A - H = B + H(h - 1), so H = (A - B) / h and you keep A - H.
-  const PRO = { free: ['Free bet', 'A bonus bet. If it wins you get the winnings, not the stake.', 'Free bet'], boost: ['Odds boost', 'A profit boost on a bet with your own money.', 'Your bet'],
+  const PRO = { free: ['Free bet', 'A bonus bet. If it wins you get the winnings, not the stake.', 'Free bet'], boost: ['Odds boost', 'A profit boost on a bet with your own money. It boosts only the winnings, so the longer the odds, the more of your bet it is worth, and the bigger the hedge.', 'Your bet'],
     sweat: ['No-sweat bet', 'Also called risk-free or second chance: your own money, and if it loses the stake comes back as a bonus bet.', 'Your bet'],
     bg: ['Bet & get', 'Bet your own money and get a bonus bet, win or lose.', 'Your bet'], wg: ['Win & get', 'Bet your own money and get a bonus bet only if it wins.', 'Your bet'] };
   const proT = () => ({ k: F.prk, p: F.prp, v: F.prv, r: F.prr });
@@ -3034,7 +3040,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   }
   // the best hedge for each promo bet: at another of your books, with the money there to take all of it, for no more than F.prcap.
   // "Any sportsbook" leaves the exchanges out as the promo's book: pick one by name for its promo
-  function proList() {
+  function proList(cap = F.prcap) {
     const q = F.q.trim().toLowerCase(), T = proT(), S = F.pra, out = [], lo = !F.prmin ? 0 : rawD(F.prmin) - 1e-9, hi = F.prmax == null ? Infinity : rawD(F.prmax) + 1e-9;
     for (const r of HD?.list || []) {
       if ((F.sport !== 'all' && r.sp !== F.sport) || !dayOk(r.g.start) || !abKind(r) || !abHit(r, q)) continue;
@@ -3044,7 +3050,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
         const [A0, B0] = proAB(S, x.d, T);
         for (const h of r.px) {                                       // best price first
           if (h.s === x.s || h.b === x.b || !bookOn(h.b)) continue;
-          const H = (A0 - B0) / h.d; if (H > F.prcap) break;          // every later one needs more
+          const H = (A0 - B0) / h.d; if (H > cap) break;          // every later one needs more
           if (h.x > 0 && h.x < H) continue;
           const y = x.s ? x : h, n0 = x.s ? h : x, keep = A0 - H; if (keep <= 0) break;
           out.push({ ...r, k: `${arbBase(r)}|${x.s}|${x.b}`, p: x.s ? 0 : 1, yn: r.L == null, y, n0, H, keep, ...arbEv(r, y, n0) });
@@ -3312,6 +3318,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     if (proNum[k]) { const n = parseFloat(String(v).replace(/[$,%\s]/g, '')); if (!(n >= proNum[k][0] && n <= proNum[k][1])) return; F[k] = n; }
     else if (k === 'prmin') { const t = String(v).trim(), o = t ? Math.round(+Odds.parse(t)) : 0; if (t && !anOdds(o)) return; F[k] = o; }
     else F[k] = v;
+    if (k === 'prk') proB = null;
     proN = 50; save(); typing ? proDraw() : render();
   }
   function proSort(k) { proS = [k, proS[0] === k ? -proS[1] : 1]; render(); }
@@ -3347,11 +3354,19 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     el.innerHTML = terms + uiFilters('setF', F.open, [['', fb]], chg) + uiSearch('promos-search', 'setF', F.q, 'Search a player, team or market…') + dayBar(HD.list) + '<div id="pro-out"></div>' + how;
     proDraw();
   }
+  // odds ranges for the promo bet, in decimal. Tapping one shows only it, and raises "Hedge at most" when its best bet needs more
+  const PBAND = [[1, 2.5], [2.5, 4], [4, 7], [7, 11], [11, Infinity]], bAm = (d) => Math.round((d - 1) * 100), inBand = (a, [lo, hi]) => { const d = rawD((a.p ? a.n0 : a.y).o); return d >= lo - 1e-9 && d < hi - 1e-9; };
+  let proB = null;
+  function proBand(i, need) { proB = proB === i ? null : i; if (proB != null && need > F.prcap) { F.prcap = need; const e = document.getElementById('pr-prcap'); if (e) e.value = need; } proN = 50; save(); proDraw(); }
   function proDraw() {
     const el = document.getElementById('pro-out'); if (!el || !HD) return;
-    const T = proT(), S0 = F.pra, got = proList().sort((a, b) => b.keep - a.keep), seen = new Set(), all = [], [of, ofT] = proOf(S0, T);
+    const T = proT(), S0 = F.pra, any = proList(Infinity).filter(a => F.achk || !a.chk), got = proList().filter(a => proB == null || inBand(a, PBAND[proB])).sort((a, b) => b.keep - a.keep), seen = new Set(), all = [], [of, ofT] = proOf(S0, T);
     // a player's best bet on each stat: his other lines and books are in its card
     let hid = 0; for (const a of got) { if (a.chk && !F.achk) { hid++; continue; } const k = `${a.g.id}|${a.pid}|${arbStat(a)}`; if (!seen.has(k)) { seen.add(k); all.push(a); } }
+    // by odds, whatever the hedge (12/30, Ron: a boost is worth more at long odds; the hedge limit was hiding them): the best of each range
+    const top = PBAND.map((B) => any.reduce((t, a) => inBand(a, B) && !(t && t.keep >= a.keep) ? a : t, null)), most = Math.max(...top.map(t => t ? t.keep : 0));
+    const bands = top.filter(Boolean).length < 2 && proB == null ? '' : `<div class="pr-bands" role="group" aria-label="What it keeps by odds">${top.map((t, i) => { const [lo, hi] = PBAND[i], l = lo <= 1 ? `Under ${Odds.px(bAm(hi))}` : hi === Infinity ? `${Odds.px(bAm(lo))} or longer` : `${Odds.px(bAm(lo))} to ${Odds.px(bAm(hi))}`;
+      return `<button class="${proB === i ? 'on' : ''}" aria-pressed="${proB === i}"${t || proB === i ? '' : ' disabled'} onclick="proBand(${i},${t ? Math.ceil(t.H / 50) * 50 : 0})"><small>${l}</small>${t ? `<b${t.keep === most ? ' class="best"' : ''}>${Math.round(t.keep / of * 100)}%</b><small${t.H > F.prcap ? ' class="over"' : ''}>${usd(Math.round(t.H))} hedge</small>` : '<b class="dim">none</b><small>&nbsp;</small>'}</button>`; }).join('')}</div>`;
     // what's kept with the hedge rounded the way it's shown, so the order matches the numbers
     const P = (a) => a.p ? a.n0 : a.y, Q = (a) => a.p ? a.y : a.n0, stake = (a) => proHedge(S0, P(a).d, Q(a).d, T, Q(a).x);
     for (const a of all) { const [A0, B0] = proAB(S0, P(a).d, T), H = stake(a); a.sH = H; a.kp = Math.min(A0 - H, B0 + H * Q(a).d - H); }
@@ -3378,7 +3393,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
         <div class="ab-who"><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)} · ${when(a)}</div><div class="ab-gm">checked ${ck(a)}</div></div>
         <div class="ab-legs pr-legs">${[P(a), Q(a)].map((x, k) => `<div>${role[k]}${side(a, x)}<span>${px(a, x)}</span><b class="ab-st">${usd(k ? stake(a) : S0)}</b></div>`).join('')}</div>
         <div class="ab-win"><b>${keepS(a)}</b><span class="pr-of"><b>${pc(a)}</b> ${ofT}</span></div></div>`).join('')}</div>`;
-    el.innerHTML = head + (rows.length ? body + (all.length > proN ? `<button class="pr-more" onclick="proMore()">Show 50 more</button>` : '') : `<div class="empty">Nothing fits${dayS() ? dayS() + ',' : ''}${F.prb ? ` at ${esc(FULL[bookName(F.prb)] || bookName(F.prb))}` : ''} right now. Try a bigger hedge, shorter odds or fewer filters.</div>`);
+    el.innerHTML = bands + head + (rows.length ? body + (all.length > proN ? `<button class="pr-more" onclick="proMore()">Show 50 more</button>` : '') : `<div class="empty">Nothing fits${dayS() ? dayS() + ',' : ''}${F.prb ? ` at ${esc(FULL[bookName(F.prb)] || bookName(F.prb))}` : ''} right now. Try a bigger hedge, shorter odds or fewer filters.</div>`);
   }
   const proDk = (a) => `${F.prk}|${arbKey(a)}`;
 
