@@ -13,6 +13,7 @@
 <script src="/board.js"></script>
 <script src="/ladder.js"></script>
 <script src="/slate.js"></script>
+<script src="/futures.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
 <meta name="description" content="Anytime goalscorers in the Champions League and Europa League, Europe's top five leagues and MLS, every player priced off his minutes, his shooting and the goals the line expects, plus the schedule with lines, every goal of the weekend graded against our price, and the season's scorers and shooters. Inspired by Green Means Go.">
@@ -556,6 +557,8 @@
     {"nav": "cards", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9.5\" y=\"3\" width=\"10\" height=\"14\" rx=\"1.6\"/><path d=\"M6 7.2l-1.6.5a1.6 1.6 0 0 0-1 2l3.2 9.9a1.6 1.6 0 0 0 2 1l5.6-1.8\"/></svg>", "name": "Cards", "desc": "Every player priced to be booked &mdash; his fouls, his cards, his minutes and how often this opponent gets men carded."},
     {"nav": "shots", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.8\"/><path d=\"M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5\"/></svg>", "name": "Shots", "desc": "Shots and shots on target for every player, priced at every line &mdash; his role, his shooting and the opponent."},
     {"nav": "pairs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8.5\" cy=\"9\" r=\"3.2\"/><circle cx=\"15.5\" cy=\"9\" r=\"3.2\"/><path d=\"M3.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8M10.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8\"/></svg>", "name": "Pairs", "desc": "Who sets up whom and who scores together &mdash; two players in one game, priced as the pair really lands."},
+    {"group": "Season", "g": "g2"},
+    {"nav": "futures", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "League winners, top 4, relegation and top scorer: every book side by side, with the market's fair.", "isNew": true}
   ] });
 </script>
 
@@ -568,6 +571,7 @@
   <div id="panel-cards" class="panel"><div id="cards-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-shots" class="panel"><div id="shots-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-pairs" class="panel"><div id="pairs-content"><div class="empty">Loading…</div></div></div>
+  <div id="panel-futures" class="panel"><div id="futures-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-schedule" class="panel"><div id="schedule-content"><div class="empty">Loading…</div></div></div>
 
   <footer class="site-foot"></footer>
@@ -587,8 +591,8 @@
     document.querySelectorAll('.lg-logo, .lg-mark').forEach(img => { img.src = img.src.replace(/soccer\/500(-dark)?\//, `soccer/${currentTheme() === 'dark' ? '500-dark' : '500'}/`); }); });
 
   // ── Nav + routing ──────────────────────────────────────────────────────
-  const SOC_NAVS = ['home', 'stats', 'recap', 'goals', 'assists', 'cards', 'shots', 'pairs', 'schedule'];   // tools added here as they ship
-  const PAGE_TITLES = { home: "Ron's Goal Tool", stats: "Stats · Ron's Goal Tool", recap: "Recap · Ron's Goal Tool", goals: "Goals · Ron's Goal Tool", assists: "Assists · Ron's Goal Tool", cards: "Cards · Ron's Goal Tool", shots: "Shots · Ron's Goal Tool", pairs: "Pairs · Ron's Goal Tool", schedule: "Schedule · Ron's Goal Tool" };
+  const SOC_NAVS = ['home', 'stats', 'recap', 'goals', 'assists', 'cards', 'shots', 'pairs', 'schedule', 'futures'];   // tools added here as they ship
+  const PAGE_TITLES = { futures: "Futures · Ron's Goal Tool", home: "Ron's Goal Tool", stats: "Stats · Ron's Goal Tool", recap: "Recap · Ron's Goal Tool", goals: "Goals · Ron's Goal Tool", assists: "Assists · Ron's Goal Tool", cards: "Cards · Ron's Goal Tool", shots: "Shots · Ron's Goal Tool", pairs: "Pairs · Ron's Goal Tool", schedule: "Schedule · Ron's Goal Tool" };
   let activeNav = 'home', applyingRoute = false;
   // ── Leagues ────────────────────────────────────────────────────────────
   // One switcher for the whole app: every league at once (All), or one. The
@@ -662,6 +666,7 @@
   }
   function drawPanel(nav) {
     if (nav === 'home') renderHome();
+    else if (nav === 'futures') RonFutures.render(document.getElementById('futures-content'), { sport: 'soccer', lg: lgSel, leagues: Object.fromEntries(Object.entries(LEAGUES).map(([k, l]) => [k, l.name])), logo: (id) => /^\d+$/.test(id) ? `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${id}.png&w=64&h=64` : '' });
     else if (nav === 'stats') renderStats();
     else if (nav === 'recap') renderRecap();
     else if (nav === 'schedule') renderSchedule();

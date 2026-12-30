@@ -11,6 +11,7 @@ const BASE_DESC = 'Daily MLB home run picks, value bats, due hitters, and any ba
 
 // Keyed by the first path segment (the client-side route).
 const ROUTES = {
+  futures:    { title: "Futures · Ron's Dong Tool", desc: "World Series odds from every book, side by side, with the market's fair and the best price for each team." },
   '':        { title: "Ron's Dong Tool", desc: BASE_DESC },
   picks:     { title: "Today's HR Picks · Ron's Dong Tool", desc: "Today's home run picks — Chalk & Value boards, scored by power, platoons, arm stuff, and park." },
   due:       { title: "Most Due for a Bomb · Ron's Dong Tool", desc: "Hitters overdue for a home run, ranked by drought length and proven power." },
@@ -36,6 +37,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 // The multi-sport landing + the Tud, Puck, Hoop and Goal Tools live outside the MLB (/mlb) route tree.
 const LANDING = { title: "Ron's Tools", desc: "Pick your sport — MLB home runs, strikeouts and walks; NFL touchdowns and yards; NHL goals, shots, saves and hits; NBA threes, points, rebounds and assists; goals, assists and shots in Europe's top five soccer leagues and MLS. Every prop priced, with parlays and line movement. Inspired by Green Means Go." };
 const NFL_ROUTES = {
+  futures:    { title: "Futures · Ron's Tud Tool", desc: "Super Bowl, conference, division, win total and award odds from every book, side by side, with the market's fair." },
   '':      { title: "Ron's Tud Tool", desc: "NFL player props, every line priced — anytime touchdowns, yards, receptions, completions, interceptions and kickers — plus fantasy projections, same-game parlays and a touchdown recap with replays." },
   fantasy: { title: "Fantasy · Ron's Tud Tool", desc: "Half-PPR fantasy points for every player on the slate, added up from our own stat projections — receptions, yards, touchdowns, passing and picks." },
   picks:   { title: "TD Picks · Ron's Tud Tool", desc: "Every skill player on the slate, priced to score a touchdown — and every starting QB, priced to throw one." },
@@ -60,6 +62,7 @@ const NFL_ROUTES = {
 };
 
 const NHL_ROUTES = {
+  futures:    { title: "Futures · Ron's Puck Tool", desc: "Stanley Cup, conference, division, season points and trophy odds from every book, side by side, with the market's fair." },
   '':         { title: "Ron's Puck Tool", desc: "NHL player props, every line priced — anytime goals, points, shots on goal, saves, hits and blocked shots — plus parlays, live win probability and a goal-by-goal recap with clips." },
   picks:      { title: "Goal Picks · Ron's Puck Tool", desc: "Every skater on the slate priced to score — anytime, 2+, first goal, last goal, first period and power-play goal." },
   points:     { title: "Points · Ron's Puck Tool", desc: "Projected points, assists and power-play points for every skater, priced at every line." },
@@ -78,6 +81,7 @@ const NHL_ROUTES = {
 };
 
 const NBA_ROUTES = {
+  futures:    { title: "Futures · Ron's Hoop Tool", desc: "Champion, conference, division, win total and award odds from every book, side by side, with the market's fair." },
   '':         { title: "Ron's Hoop Tool", desc: "NBA player props, every line priced — threes, points, rebounds, assists, PRA, steals and blocks, double- and triple-doubles and the first basket — plus droughts, milestones and a nightly recap." },
   threes:     { title: "Threes · Ron's Hoop Tool", desc: "Every rotation player priced 1+ to 5+ made threes — his minutes, his shooting rate and the matchup." },
   points:     { title: "Points · Ron's Hoop Tool", desc: "Projected points, rebounds, assists and PRA for every rotation player, priced at every line." },
@@ -96,6 +100,7 @@ const NBA_ROUTES = {
 // {L} is the league in the link: /soccer/epl/shots says Premier League, /soccer/shots all of them
 const SOCCER_LG = { epl: 'Premier League', ucl: 'Champions League', uel: 'Europa League', laliga: 'La Liga', seriea: 'Serie A', bundesliga: 'Bundesliga', ligue1: 'Ligue 1', mls: 'MLS' };
 const SOCCER_ROUTES = {
+  futures:    { title: "Futures · Ron's Goal Tool", desc: "{L} winner, top 4, relegation and top scorer odds from every book, side by side, with the market's fair." },
   '':         { title: "Ron's Goal Tool", desc: "{L} anytime goalscorers, every player priced — plus the schedule with DraftKings' lines and the goals they imply, every goal of the round graded against our price, and the season's scorers and shooters." },
   stats:      { title: "Leaders · Ron's Goal Tool", desc: "{L} season leaders — goals, assists, shots, shots on target and per-90 rates — plus the league's goals-per-game trend." },
   recap:      { title: "Recap · Ron's Goal Tool", desc: "Every {L} goal of the round, game by game — scorer, assist, the running score, and our price on him — with the team box and who shot." },

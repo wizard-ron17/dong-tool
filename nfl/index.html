@@ -13,6 +13,7 @@
 <script src="/board.js"></script>
 <script src="/ladder.js"></script>
 <script src="/slate.js"></script>
+<script src="/futures.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
 <meta name="description" content="NFL player props, every line priced — anytime touchdowns, yards, receptions, completions, interceptions and kickers — plus fantasy projections, parlays with same-game pricing, and a touchdown recap with replays. Inspired by Green Means Go.">
@@ -2776,7 +2777,9 @@
     {"nav": "fantasy", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"2\"/><path d=\"M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h7M8.5 17h4\"/></svg>", "name": "Fantasy", "desc": "Half-PPR points for every player, added up from our stat projections."},
     {"nav": "due", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 3.5h11M6.5 20.5h11M8 3.5v2.6L12 12 8 17.9v2.6M16 3.5v2.6L12 12l4 5.9v2.6\"/></svg>", "name": "Due", "desc": "Red-zone work piling up with no touchdown to show for it."},
     {"nav": "milestones", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 21V3M6 4h11l-2.2 3L17 10H6\"/></svg>", "name": "Milestones", "desc": "Who's closing on 50, 100 or 150 career touchdowns."},
-    {"nav": "birthdays", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating on the slate, and whether it matters."}
+    {"nav": "birthdays", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating on the slate, and whether it matters."},
+    {"group": "Season", "g": "g3"},
+    {"nav": "futures", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "Super Bowl, conferences, win totals and awards: every book side by side, with the market's fair.", "isNew": true}
   ] });
 </script>
     <div class="nav-tools-menu" id="nav-tools-menu"></div>
@@ -2879,6 +2882,7 @@
     </div>
     <div id="recap-content"><div class="empty">Loading…</div></div>
   </div>
+  <div id="panel-futures" class="panel"><div id="futures-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-schedule" class="panel">
     <div class="due-explainer" id="schedule-explainer-toggle" onclick="toggleExplainer('schedule')" aria-expanded="false">
       <div class="due-explainer-head">
@@ -3434,8 +3438,8 @@
   document.addEventListener('click', (e) => { if (!e.target.closest('#tb-search')) { const b = document.getElementById('tb-results'); if (b) b.hidden = true; } });
 
 
-  const NFL_NAVS = ['home', 'picks', 'stats', 'recap', 'schedule', 'pairs', 'birthdays', 'due', 'milestones', 'returners', 'receptions', 'completions', 'interceptions', 'yards', 'kickers', 'fantasy']; // tools added here as they ship
-  const PAGE_TITLES = { home: "Ron's Tud Tool", stats: "Stats · Ron's Tud Tool", recap: "Recap · Ron's Tud Tool", schedule: "Schedule · Ron's Tud Tool", pairs: "Pairs · Ron's Tud Tool", due: "Due · Ron's Tud Tool", milestones: "Milestones · Ron's Tud Tool", returners: "Returners · Ron's Tud Tool", kickers: "Kickers · Ron's Tud Tool", fantasy: "Fantasy · Ron's Tud Tool" };
+  const NFL_NAVS = ['home', 'picks', 'stats', 'recap', 'schedule', 'pairs', 'birthdays', 'due', 'milestones', 'returners', 'receptions', 'completions', 'interceptions', 'yards', 'kickers', 'fantasy', 'futures']; // tools added here as they ship
+  const PAGE_TITLES = { futures: "Futures · Ron's Tud Tool", home: "Ron's Tud Tool", stats: "Stats · Ron's Tud Tool", recap: "Recap · Ron's Tud Tool", schedule: "Schedule · Ron's Tud Tool", pairs: "Pairs · Ron's Tud Tool", due: "Due · Ron's Tud Tool", milestones: "Milestones · Ron's Tud Tool", returners: "Returners · Ron's Tud Tool", kickers: "Kickers · Ron's Tud Tool", fantasy: "Fantasy · Ron's Tud Tool" };
   let activeNav = 'home', applyingRoute = false;
   function switchNav(nav) {
     activeNav = nav;
@@ -5267,7 +5271,7 @@
     </div>`;
   }
 
-  function renderPanel(nav) { if (nav === 'home') renderHome(); else if (nav === 'picks') renderPicks(); else if (nav === 'recap') renderRecap(); else if (nav === 'stats') renderStats(); else if (nav === 'schedule') renderSchedule(); else if (nav === 'pairs') renderPairs(); else if (nav === 'birthdays') renderBirthdays(); else if (nav === 'due') renderDue(); else if (nav === 'receptions') renderReceptions(); else if (nav === 'completions') renderCompletions(); else if (nav === 'interceptions') renderInterceptions(); else if (nav === 'yards') renderYards(); else if (nav === 'kickers') renderKickers(); else if (nav === 'milestones') renderMilestones(); else if (nav === 'returners') renderReturners(); else if (nav === 'fantasy') renderFantasy(); }
+  function renderPanel(nav) { if (nav === 'home') renderHome(); else if (nav === 'futures') RonFutures.render(document.getElementById('futures-content'), { sport: 'nfl', logo: teamLogo }); else if (nav === 'picks') renderPicks(); else if (nav === 'recap') renderRecap(); else if (nav === 'stats') renderStats(); else if (nav === 'schedule') renderSchedule(); else if (nav === 'pairs') renderPairs(); else if (nav === 'birthdays') renderBirthdays(); else if (nav === 'due') renderDue(); else if (nav === 'receptions') renderReceptions(); else if (nav === 'completions') renderCompletions(); else if (nav === 'interceptions') renderInterceptions(); else if (nav === 'yards') renderYards(); else if (nav === 'kickers') renderKickers(); else if (nav === 'milestones') renderMilestones(); else if (nav === 'returners') renderReturners(); else if (nav === 'fantasy') renderFantasy(); }
   // ESPN team-logo CDN (transparent PNGs). nflverse abbrs are ESPN slugs
   // lowercased, save two: LA(Rams)->lar, WAS->wsh.
   const LOGO_SLUG = { LA: 'lar', WAS: 'wsh' };

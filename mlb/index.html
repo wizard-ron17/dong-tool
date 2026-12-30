@@ -10,7 +10,9 @@
 <script src="/chrome.js"></script>
 <script src="/modal.js"></script>
 <script src="/share.js"></script>
+<script src="/board.js"></script>
 <script src="/slate.js"></script>
+<script src="/futures.js"></script>
 <script src="/backtest.js"></script>
 <meta name="theme-color" content="#05080f">
 <meta name="description" content="Daily MLB home run picks, value bats, due hitters, and any batter-vs-pitcher matchup breakdown. Inspired by Green Means Go.">
@@ -2411,7 +2413,9 @@
     {"nav": "prospects", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M12 3.8l2.3 5 5.4.5-4.1 3.7 1.2 5.4L12 15.6l-4.8 2.8 1.2-5.4-4.1-3.7 5.4-.5z\"/></svg>", "name": "Prospects", "desc": "Call-ups, debuts, and the first big-league bomb."},
     {"nav": "returning", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 14 4 9.5 9 5M4 9.5h10a6 6 0 0 1 0 12h-3\"/></svg>", "name": "Returning", "desc": "Boppers on the IL and when they're back in a lineup."},
     {"nav": "daylate", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 4.5V9H8\"/><path d=\"M12 8v4.3l2.8 1.7\"/></svg>", "name": "Day Late", "desc": "Yesterday's picks that missed — and line up to go again."},
-    {"nav": "birthdays", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating, and whether birthday boys actually hit."}
+    {"nav": "birthdays", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating, and whether birthday boys actually hit."},
+    {"group": "Season", "g": "g3"},
+    {"nav": "futures", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "World Series odds from every book, side by side, with the market's fair.", "isNew": true}
   ] });
 </script>
     <div class="nav-tools-menu" id="nav-tools-menu"></div>
@@ -2595,6 +2599,7 @@
   </div>
 
   <!-- SCHEDULE -->
+  <div id="panel-futures" class="panel"><div id="futures-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-schedule" class="panel">
     <div class="due-explainer" id="schedule-explainer-toggle" onclick="toggleExplainer('schedule')" aria-expanded="false">
       <div class="due-explainer-head">
@@ -3674,7 +3679,7 @@ function showLoadError(msg) {
 RonChrome.onTheme(() => { if (Object.keys(dailyHRs).length) renderCurrentPanel(); });   // reswap theme-matched logos
 
 // ── Nav ────────────────────────────────────────────────────────────────
-const VALID_NAVS = ['home', 'pairs', 'stats', 'recap', 'schedule', 'due', 'picks', 'matchups', 'prospects', 'daylate', 'returning', 'birthdays', 'milestones', 'steals', 'pitchtypes', 'pitchervuln', 'pitcherks', 'pitcherwalks'];
+const VALID_NAVS = ['home', 'pairs', 'stats', 'recap', 'schedule', 'due', 'picks', 'matchups', 'prospects', 'daylate', 'returning', 'birthdays', 'milestones', 'steals', 'pitchtypes', 'pitchervuln', 'pitcherks', 'pitcherwalks', 'futures'];
 const PAIR_SIZE_TO_SLUG = { 2: 'pairs', 3: 'trios', 4: 'quads', 5: 'quints' };
 const PAIR_SLUG_TO_SIZE = { pairs: 2, trios: 3, quads: 4, quints: 5 };
 
@@ -3867,7 +3872,7 @@ document.addEventListener('click', (e) => { if (!e.target.closest('#tb-search'))
 
 // Browser-tab titles per page (the edge function sets the same for shared/deep
 // links + crawlers; this keeps the tab in sync during client-side navigation).
-const PAGE_TITLES = {
+const PAGE_TITLES = { futures: "Futures · Ron's Dong Tool",
   home: "Ron's Dong Tool", picks: "HR Picks · Ron's Dong Tool", due: "Most Due · Ron's Dong Tool",
   schedule: "Schedule · Ron's Dong Tool", matchups: "Matchup Lab · Ron's Dong Tool",
   stats: "Stats · Ron's Dong Tool", recap: "Recap · Ron's Dong Tool", pairs: "Top Pairings · Ron's Dong Tool",
@@ -3889,6 +3894,7 @@ function switchNav(nav) {
 }
 function renderCurrentPanel() {
   if (activeNav === 'home')    renderHome();
+  if (activeNav === 'futures') RonFutures.render(document.getElementById('futures-content'), { sport: 'mlb', logo: teamLogoUrl });
   if (activeNav === 'pairs')   _render(activePairSize);
   if (activeNav === 'stats')   renderStatsView();
   if (activeNav === 'recap') renderRecap();

@@ -13,6 +13,7 @@
 <script src="/board.js"></script>
 <script src="/ladder.js"></script>
 <script src="/slate.js"></script>
+<script src="/futures.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
 <meta name="description" content="NHL player props, every line priced — anytime goals, points, shots on goal, saves, hits and blocked shots — plus parlays, live win probability and a goal-by-goal recap with clips. Inspired by Green Means Go.">
@@ -1226,7 +1227,9 @@
     {"group": "Watch Lists", "g": "g4"},
     {"nav": "due", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 3.5h11M6.5 20.5h11M8 3.5v2.6L12 12 8 17.9v2.6M16 3.5v2.6L12 12l4 5.9v2.6\"/></svg>", "name": "Due", "desc": "Goal droughts on tonight's board &mdash; games, shots and ice time since his last one."},
     {"nav": "milestones", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 21V3M6 4h11l-2.2 3L17 10H6\"/></svg>", "name": "Milestones", "desc": "Who's closing on a round number &mdash; career goals, assists, points, games and wins."},
-    {"nav": "birthdays", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating this week, who plays on the day, and whether it matters."}
+    {"nav": "birthdays", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating this week, who plays on the day, and whether it matters."},
+    {"group": "Season", "g": "g4"},
+    {"nav": "futures", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "Stanley Cup, divisions, season points and trophies: every book side by side, with the market's fair.", "isNew": true}
   ] });
 </script>
 
@@ -1237,6 +1240,7 @@
   <div id="panel-stats" class="panel"><div id="stats-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-recap" class="panel"><div id="recap-content"><div class="empty">Loading…</div></div>
     <button class="rc-watchall" id="rc-watchall" onclick="watchAllGoals()" style="display:none" title="Play every goal of the night, in the board's order">▶ Watch all goals</button></div>
+  <div id="panel-futures" class="panel"><div id="futures-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-schedule" class="panel"><div id="schedule-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-picks" class="panel">
     <div class="due-explainer" id="picks-explainer-toggle" onclick="toggleExplainer('picks')" aria-expanded="false">
@@ -1694,8 +1698,8 @@
   RonChrome.onTheme(() => document.querySelectorAll('img[data-team]').forEach(img => { img.src = teamLogo(img.dataset.team); }));
 
   // ── Nav + routing ──────────────────────────────────────────────────────
-  const NHL_NAVS = ['home', 'stats', 'recap', 'schedule', 'picks', 'shots', 'saves', 'allowed', 'points', 'hits', 'blocks', 'pairs', 'due', 'milestones', 'birthdays'];   // tools added here as they ship
-  const PAGE_TITLES = { home: "Ron's Puck Tool", stats: "Stats · Ron's Puck Tool", recap: "Recap · Ron's Puck Tool", schedule: "Schedule · Ron's Puck Tool", shots: "Shots · Ron's Puck Tool", saves: "Saves · Ron's Puck Tool", points: "Points · Ron's Puck Tool", allowed: "Goals Allowed · Ron's Puck Tool", picks: "Picks · Ron's Puck Tool", pairs: "Pairs · Ron's Puck Tool", hits: "Hits · Ron's Puck Tool", blocks: "Blocked Shots · Ron's Puck Tool", due: "Due · Ron's Puck Tool", milestones: "Milestones · Ron's Puck Tool", birthdays: "Birthdays · Ron's Puck Tool" };
+  const NHL_NAVS = ['home', 'stats', 'recap', 'schedule', 'picks', 'shots', 'saves', 'allowed', 'points', 'hits', 'blocks', 'pairs', 'due', 'milestones', 'birthdays', 'futures'];   // tools added here as they ship
+  const PAGE_TITLES = { futures: "Futures · Ron's Puck Tool", home: "Ron's Puck Tool", stats: "Stats · Ron's Puck Tool", recap: "Recap · Ron's Puck Tool", schedule: "Schedule · Ron's Puck Tool", shots: "Shots · Ron's Puck Tool", saves: "Saves · Ron's Puck Tool", points: "Points · Ron's Puck Tool", allowed: "Goals Allowed · Ron's Puck Tool", picks: "Picks · Ron's Puck Tool", pairs: "Pairs · Ron's Puck Tool", hits: "Hits · Ron's Puck Tool", blocks: "Blocked Shots · Ron's Puck Tool", due: "Due · Ron's Puck Tool", milestones: "Milestones · Ron's Puck Tool", birthdays: "Birthdays · Ron's Puck Tool" };
   let activeNav = 'home', applyingRoute = false;
   function switchNav(nav) {
     activeNav = nav;
@@ -1727,6 +1731,7 @@
 
   function renderPanel(nav) {
     if (nav === 'home') renderHome();
+    else if (nav === 'futures') RonFutures.render(document.getElementById('futures-content'), { sport: 'nhl', logo: teamLogo });
     else if (nav === 'stats') renderStats();
     else if (nav === 'recap') renderRecap();
     else if (nav === 'schedule') renderSchedule();

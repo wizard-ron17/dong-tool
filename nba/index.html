@@ -13,6 +13,7 @@
 <script src="/board.js"></script>
 <script src="/ladder.js"></script>
 <script src="/slate.js"></script>
+<script src="/futures.js"></script>
 <script src="/backtest.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
@@ -1070,7 +1071,9 @@
     {"nav": "due", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 3.5h11M6.5 20.5h11M8 3.5v2.6L12 12 8 17.9v2.6M16 3.5v2.6L12 12l4 5.9v2.6\"/></svg>", "name": "Due", "desc": "Droughts on tonight's board &mdash; threes, double-doubles, triple-doubles and first baskets."},
     {"nav": "milestones", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 21V3M6 4h11l-2.2 3L17 10H6\"/></svg>", "name": "Milestones", "desc": "Who's closing on a round number &mdash; career points, rebounds, assists, threes and more."},
     {"nav": "birthdays", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating this week, who plays on the day, and whether it matters."},
-    {"nav": null, "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21c4 0 7-2.7 7-6.6 0-3.1-2.1-5.2-3.4-6.6-.4 1.9-1.4 3-2.6 3.6.2-3.4-1.6-6.2-4.5-7.9.3 3.3-2.5 5.4-3.6 7.5A6.6 6.6 0 0 0 5 14.4C5 18.3 8 21 12 21z\"/></svg>", "name": "Heating Up<span class=\"nm-soon\">Soon</span>", "desc": "Role changes and hot hands &mdash; rising minutes, shots and starts.", "soon": true}
+    {"nav": null, "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21c4 0 7-2.7 7-6.6 0-3.1-2.1-5.2-3.4-6.6-.4 1.9-1.4 3-2.6 3.6.2-3.4-1.6-6.2-4.5-7.9.3 3.3-2.5 5.4-3.6 7.5A6.6 6.6 0 0 0 5 14.4C5 18.3 8 21 12 21z\"/></svg>", "name": "Heating Up<span class=\"nm-soon\">Soon</span>", "desc": "Role changes and hot hands &mdash; rising minutes, shots and starts.", "soon": true},
+    {"group": "Season", "g": "g4"},
+    {"nav": "futures", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "Champion, conferences, win totals and awards: every book side by side, with the market's fair.", "isNew": true}
   ] });
 </script>
 
@@ -1085,6 +1088,7 @@
   <div id="panel-due" class="panel"><div id="due-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-milestones" class="panel"><div id="milestones-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-birthdays" class="panel"><div id="birthdays-content"><div class="empty">Loading…</div></div></div>
+  <div id="panel-futures" class="panel"><div id="futures-content"><div class="empty">Loading…</div></div></div>
   <div id="panel-schedule" class="panel"><div id="schedule-content"><div class="empty">Loading…</div></div></div>
 
   <footer class="site-foot"></footer>
@@ -1113,8 +1117,8 @@
 
 
   // ── Nav + routing ──────────────────────────────────────────────────────
-  const NBA_NAVS = ['home', 'stats', 'recap', 'threes', 'first', 'points', 'stocks', 'doubles', 'due', 'milestones', 'birthdays', 'schedule'];   // tools added here as they ship
-  const PAGE_TITLES = { home: "Ron's Hoop Tool", stats: "Stats · Ron's Hoop Tool", recap: "Recap · Ron's Hoop Tool", threes: "Threes · Ron's Hoop Tool", first: "First Basket · Ron's Hoop Tool", points: "Points · Ron's Hoop Tool", stocks: "Steals & Blocks · Ron's Hoop Tool", doubles: "Double & Triple-Doubles · Ron's Hoop Tool", due: "Due · Ron's Hoop Tool", milestones: "Milestones · Ron's Hoop Tool", birthdays: "Birthdays · Ron's Hoop Tool", schedule: "Schedule · Ron's Hoop Tool" };
+  const NBA_NAVS = ['home', 'stats', 'recap', 'threes', 'first', 'points', 'stocks', 'doubles', 'due', 'milestones', 'birthdays', 'schedule', 'futures'];   // tools added here as they ship
+  const PAGE_TITLES = { futures: "Futures · Ron's Hoop Tool", home: "Ron's Hoop Tool", stats: "Stats · Ron's Hoop Tool", recap: "Recap · Ron's Hoop Tool", threes: "Threes · Ron's Hoop Tool", first: "First Basket · Ron's Hoop Tool", points: "Points · Ron's Hoop Tool", stocks: "Steals & Blocks · Ron's Hoop Tool", doubles: "Double & Triple-Doubles · Ron's Hoop Tool", due: "Due · Ron's Hoop Tool", milestones: "Milestones · Ron's Hoop Tool", birthdays: "Birthdays · Ron's Hoop Tool", schedule: "Schedule · Ron's Hoop Tool" };
   let activeNav = 'home', applyingRoute = false;
   let SEEN_NAV = null;
   function switchNav(nav) {
@@ -1142,6 +1146,7 @@
 
   function renderPanel(nav) {
     if (nav === 'home') renderHome();
+    else if (nav === 'futures') RonFutures.render(document.getElementById('futures-content'), { sport: 'nba', logo: teamLogo });
     else if (nav === 'stats') renderStats();
     else if (nav === 'recap') renderRecap();
     else if (nav === 'schedule') renderSchedule();
