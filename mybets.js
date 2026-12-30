@@ -47,7 +47,7 @@
 
   // ── Grading ──
   // a market's stat and line: 'any' counts goals (NHL) or touchdowns (NFL)
-  const BIN = { any: ['any', 0.5], first: ['first', 0.5], last: ['last', 0.5], g2: ['any', 1.5], g3: ['any', 2.5], td2: ['any', 1.5], pass2: ['pass2', 1.5], dd: ['dd', 0.5], td: ['td', 0.5], ast: ['ast', 0.5], card: ['card', 0.5] };     // ast: soccer's Assist (NHL's carry their line)
+  const BIN = { any: ['any', 0.5], first: ['first', 0.5], last: ['last', 0.5], g2: ['any', 1.5], g3: ['any', 2.5], td2: ['any', 1.5], pass2: ['pass2', 1.5], dd: ['dd', 0.5], td: ['td', 0.5], ast: ['ast', 0.5], card: ['card', 0.5], ml: ['ml', 0.5] };     // ast: soccer's Assist (NHL's carry their line)
   const statOf = (m) => { const [f, L] = String(m).split('@'); return L != null ? [f, +L] : BIN[f] || null; };
   const canGrade = (b) => b.legs.length > 0 && b.legs.every((l) => l.sp && l.g && l.p && l.m && statOf(l.m));
   // Soccer: some books void a man who comes off the bench (the odds board's soccer.mjs VOID_SUB holds the sources; keep the two the same)
@@ -56,6 +56,7 @@
   function gradeLeg(l, d, book) {
     if (!d?.final || !d.r) return null;
     const [f, L] = statOf(l.m), r = d.r[l.p]; if (!r) return null;
+    if (f === 'ml' && r.ml === 0.5 && /kalshi|polymarket/i.test(book || '')) return null;      // a tie pays half there, not a refund: left for you to mark
     if (l.sp === 'soccer' && r.sub && subVoid(book, f)) return { res: 'void', act: r[f] ?? null };
     if (d.et && l.sp === 'soccer' && (f === 'sh' || f === 'sot')) return null;            // extra time: his shots in the 90 aren't split out
     // soccer: no 'first' on a man who played = he came on after the first goal, a refund; null = nobody knows who scored it
@@ -238,7 +239,7 @@
     return `<button class="mb-row" onclick="RonBets.edit('${b.id}')">
       <span class="mb-main"><b>${b.legs.length > 1 ? `${b.legs.length}-leg parlay` : esc(b.n)}</b>
         ${b.legs.length > 1 ? `<span class="mb-legs">${b.legs.map((l) => `<span>${esc(l.n)} ${esc(l.s)}${l.res ? ` <i class="mb-r ${l.res}">${l.res === 'win' ? 'won' : l.res === 'loss' ? 'lost' : 'void'}</i>` : ''}</span>`).join('')}</span>` : ''}
-        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), /^(Arb|Middle) with /.test(b.note) ? esc(b.note) : '', one?.act != null ? `finished with ${one.act}` : ''].filter(Boolean).join(' · ')}</small></span>
+        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), /^(Arb|Middle) with /.test(b.note) ? esc(b.note) : '', one?.act == null ? '' : !/^line/.test(one.p) ? `finished with ${one.act}` : /^ml/.test(one.m) ? '' : /^sp/.test(one.m) ? (one.act ? `won by ${Math.abs(one.act)}: ${one.gm.split(' @ ')[one.act > 0 ? 1 : 0]}` : 'tied') : `${one.act} points`].filter(Boolean).join(' · ')}</small></span>
       <span class="mb-px"><b>${am(b.odds)}</b><small>${esc(b.book)}</small><small>${usd(b.stake)}${b.free ? ' free' : ''}</small></span>
       <span class="mb-out"><b class="${settled ? (P > 0 ? 'pos' : P < 0 ? 'neg' : '') : ''}">${settled ? (b.status === 'push' ? 'Push' : usd(P, true)) : b.status === 'check' ? 'Check payout' : late ? (canGrade(b) ? 'Started' : 'Mark result') : `to win ${usd(b.stake * (dec(b.odds) - 1))}`}</b>
         <small>${c != null ? `${w != null ? `wCLV ${pc(w)} · ` : ''}CLV ${pc(c)}` : !settled && ev != null ? `EV ${pc(ev)}` : settled ? RES[b.status] : ''}</small></span></button>`;

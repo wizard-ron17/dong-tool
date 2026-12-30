@@ -2944,7 +2944,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   const arbSd = (r, i) => r.mid ? { ...r, ...r.sd[i], yn: r.sd[i].L == null } : r;                            // one side as its own bet
   // Game lines (12/30, the odds branch's local/lines.mjs): r.ln, a row with no player. ml: Yes = the home team wins; sp: L is what the home
   // team must win by more than, so home -3.5 and away +3.5 are L 3.5; to / tt: points. Every label for a side comes from sdL
-  const LNM = { ml: 'Moneyline', sp: 'Spread', to: 'Total points', tt: 'Team points' }, sgnL = (x) => x > 0 ? `+${x}` : x < 0 ? `−${-x}` : 'PK';
+  const LNM = { ml: 'Moneyline', sp: 'Spread', to: 'Total points', tt: 'Team points' }, LNS = { ml: ' moneyline', sp: '', to: ' points', tt: ' points' }, sgnL = (x) => x > 0 ? `+${x}` : x < 0 ? `−${-x}` : 'PK';
   const sdL = (r, yes, L, long) => r.ln && r.fam === 'ml' ? (yes ? r.g.ha : r.g.aa) : r.ln && r.fam === 'sp' ? (yes ? `${r.g.ha} ${sgnL(-L)}` : `${r.g.aa} ${sgnL(L)}`) : L == null ? (yes ? 'Yes' : 'No') : `${yes ? (long ? 'Over' : 'O') : long ? 'Under' : 'U'} ${L}`;
   const abChip = (a, x) => `<span class="rp-side ${a.ln && (a.fam === 'ml' || a.fam === 'sp') ? '' : x.s ? 'o' : 'u'}">${esc(sdL(a, x.s, a.mid ? a.ls[x.s ? 0 : 1] : a.yn ? null : a.L))}</span>`;
   const abWhat = (a) => `${esc(arbStat(a))} · ${LBL.sp[a.sp]}${a.ln && a.fam !== 'tt' ? '' : ` · ${esc(gameLbl(a))}`}`;
@@ -3167,7 +3167,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       <div class="ab-tline">${pro ? '<label>Round the hedge to</label>' : `<label for="ab-t">Total</label><span class="ab-in">$<input id="ab-t" type="text" inputmode="decimal" value="${+(ac.s[0] + ac.s[1]).toFixed(2)}" oninput="arbEdit('t',0,this.value)"></span>`}
         ${rnd}</div>
       <div id="ab-out">${arbOutHtml()}</div>
-      ${ac.hand ? '<div class="ab-note">If the other side is at an exchange, type its price after the fee.</div>' : `<div class="rp-acts">${r.ln ? '' : `<button class="go" id="ab-track" onclick="arbTrack()"${done ? ' data-again="1"' : ''}>${done ? 'Tracked ✓ · track again' : 'Track both bets'}</button>`}<button${r.ln ? ' class="go"' : ''} onclick="arbBoth()" title="Open each bet at its book">Open both ↗</button></div>
+      ${ac.hand ? '<div class="ab-note">If the other side is at an exchange, type its price after the fee.</div>' : `<div class="rp-acts"><button class="go" id="ab-track" onclick="arbTrack()"${done ? ' data-again="1"' : ''}>${done ? 'Tracked ✓ · track again' : 'Track both bets'}</button><button onclick="arbBoth()" title="Open each bet at its book">Open both ↗</button></div>
       <div class="rp-msg" id="ab-msg" role="status"></div>
       ${pro ? '<div class="ab-note">Check the hedge price is still there, place the promo bet, then the hedge right away.</div>' : ''}${r.mid ? `<div class="ab-note">${arbMidTip(r)}</div>` : ''}${nt.map(t => `<div class="ab-note">${t}</div>`).join('')}
       <div id="ab-mkt">${arbMarket()}</div>${r.ln ? '' : `<div class="rp-hist-row">${hist(0)} ${hist(1)}</div>`}`}`;
@@ -3210,11 +3210,11 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const nm = (i) => ac.b[i] === 'polymarket_us' ? 'Polymarket' : FULL[bookName(ac.b[i])] || bookName(ac.b[i]), fs = arbFairs().map(x => x?.n >= 2 ? x.p : null);
     const btn = document.getElementById('ab-track'); btn.disabled = true;
     try {
-      if (!LOCAL) { if (!window.RonBets?.trackArb([0, 1].map(i => { const q = { ...arbSd(r, i), side: i ? 'no' : 'yes' }; return { r: q, o: oOf(i), d: dOf(i), stake: ac.s[i], book: nm(i), s: betText(q), f: fs[i], free: free(i), note: note(i) }; }))) throw new Error('Your browser wouldn\'t save them (private browsing, or storage is full).'); }
+      if (!LOCAL) { if (!window.RonBets?.trackArb([0, 1].map(i => { const q = { ...arbSd(r, i), side: i ? 'no' : 'yes', ...(r.ln ? { n: r.fam === 'to' || r.fam === 'tt' ? r.n : '' } : {}) }; return { r: q, o: oOf(i), d: dOf(i), stake: ac.s[i], book: nm(i), s: r.ln ? `${sdL(q, !i, q.L, 1)}${LNS[q.fam]}` : betText(q), f: fs[i], free: free(i), note: note(i) }; }))) throw new Error('Your browser wouldn\'t save them (private browsing, or storage is full).'); }
       else {
-        const am = (p) => p == null ? null : parseInt(Odds.us(p), 10), bets = [0, 1].map(i => [i, arbSd(r, i)]).map(([i, q]) => ({ league: LBL.sp[r.sp], event: `${titleCase(r.g.away)} @ ${titleCase(r.g.home)}`, market: LBL[r.sp][q.fam], betname: `${r.n} ${q.yn ? (i ? 'No' : '') : (i ? 'u' : 'o') + q.L}`.trim(),
+        const am = (p) => p == null ? null : parseInt(Odds.us(p), 10), bets = [0, 1].map(i => [i, arbSd(r, i)]).map(([i, q]) => ({ league: LBL.sp[r.sp], event: `${titleCase(r.g.away)} @ ${titleCase(r.g.home)}`, market: r.ln ? LNM[q.fam] : LBL[r.sp][q.fam], betname: r.ln ? `${r.fam === 'to' || r.fam === 'tt' ? `${r.n} ` : ''}${sdL(q, !i, q.L, 1)}${LNS[q.fam]}` : `${r.n} ${q.yn ? (i ? 'No' : '') : (i ? 'u' : 'o') + q.L}`.trim(),
           book: nm(i), odds: oOf(i), stake: ac.s[i], kind: free(i) ? 'free' : bst(i) ? 'boost' : 'cash', ...(bst(i) ? { baseOdds: arbO(i), boostPct: T.p } : {}), gametime: r.g.start, note: note(i), ...(fs[i] == null ? {} : { fair: am(fs[i]), fairMkt: am(fs[i]) }),
-          ref: { sport: SPREF[r.sp], mkt: q.vk, player: r.n, point: q.vl ?? null, side: q.vl == null ? (i ? 'No' : 'Yes') : (i ? 'Under' : 'Over') } }));
+          ref: r.ln ? { sport: 'line', lg: r.sp, g: r.g.id, p: r.pid, m: q.mkt, side: i ? 'no' : 'yes' } : { sport: SPREF[r.sp], mkt: q.vk, player: r.n, point: q.vl ?? null, side: q.vl == null ? (i ? 'No' : 'Yes') : (i ? 'Under' : 'Over') } }));
         const j = await (await fetch('/api/plays/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bets }) })).json();
         if (!j.ids?.length) throw new Error(j.error || 'not tracked');
       }
@@ -3285,7 +3285,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     if (F.view === 'table') {
       const G = [['', 1], ['Both bets', 3, 'price'], [lo ? 'It costs' : 'You make', 2, 'sit'], ['Timing', lo ? 2 : 3, 'game']];
       const th = (k, l, tip, cls = 'num') => `<th class="${cls}${F.asort === k ? ' on' : ''}" onclick="arbSort('${k}')" title="${esc(tip)}">${l}${F.asort === k ? (F.asd < 0 ? ' ▴' : ' ▾') : ''}</th>`;
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player', 'Player', '')}<th>Side</th><th>Best price</th><th class="num">Stake</th>${th('m', lo ? 'Hold' : 'Profit', `What you ${lo ? 'lose' : 'make'} per dollar bet, after fees, whichever side wins`)}${th('win', 'In dollars', 'At your total, or as much of it as an exchange has room for')}
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th><th class="num">Stake</th>${th('m', lo ? 'Hold' : 'Profit', `What you ${lo ? 'lose' : 'make'} per dollar bet, after fees, whichever side wins`)}${th('win', 'In dollars', 'At your total, or as much of it as an exchange has room for')}
           ${lo ? '' : th('new', 'Open', 'How long both prices have been up together', '')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => { const S = arbStakes(a); return `<tr${a.mid ? ' class="ab-mid"' : ''} onclick="openArb(arbShown[${i}])">
           <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)}</div>${midS(a)}</td>
           <td>${two(a, x => side(a, x))}</td><td>${two(a, x => bookHtml(x.b, x.o))}</td><td class="num">${two(a, (x, k) => `<b>${usd(S.s[k])}</b>`)}</td>
@@ -3370,7 +3370,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     let body;
     if (F.view === 'table') {
       const G = [['', 1], ['Both bets', 3, 'price'], ['You keep', 2, 'sit'], ['Timing', 2, 'game']], th = (k, l, tip, cls = 'num') => `<th class="${cls}${proS[0] === k ? ' on' : ''}" onclick="proSort('${k}')" title="${esc(tip)}">${l}${proS[0] === k ? (proS[1] < 0 ? ' ▴' : ' ▾') : ''}</th>`;
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player', 'Player', '')}<th>Side</th><th>Best price</th>${th('hedge', 'Stake', 'Sort by the smallest hedge')}${th('keep', 'In dollars', 'Whichever side wins, after fees')}${th('pct', T.k === 'free' ? 'Of the free bet' : T.k === 'bg' || T.k === 'wg' ? 'Of the bonus' : 'Of your bet', 'The share of it you keep, whichever side wins')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => `<tr onclick="openArb(arbShown[${i}])">
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th>${th('hedge', 'Stake', 'Sort by the smallest hedge')}${th('keep', 'In dollars', 'Whichever side wins, after fees')}${th('pct', T.k === 'free' ? 'Of the free bet' : T.k === 'bg' || T.k === 'wg' ? 'Of the bonus' : 'Of your bet', 'The share of it you keep, whichever side wins')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => `<tr onclick="openArb(arbShown[${i}])">
         <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)}</div></td>
         <td>${two([side(a, P(a)), side(a, Q(a))])}</td><td>${two([role[0] + px(a, P(a)), role[1] + px(a, Q(a))])}</td><td class="num">${two([`<b>${usd(S0)}</b>`, `<b>${usd(stake(a))}</b>`])}</td>
         <td class="num"><b class="ab-pc">${keepS(a)}</b></td><td class="num"><b class="ab-pc pr-pc">${pc(a)}</b></td><td class="dim">${ck(a)}</td><td class="dim">${when(a)}</td></tr>`).join('')}</tbody></table></div>`;
