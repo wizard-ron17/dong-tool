@@ -2392,7 +2392,7 @@
   function lcMetrics(r) {
     const f = r.f || {}, C = lcCfg();
     if (lc.kind === '3pm') return [
-      ['clock', r.min.toFixed(1), r.pl != null ? `Minutes if he plays, about ${Math.round(r.pl * 100)}% to play` : 'Projected minutes'],
+      ['clock', r.min.toFixed(1), r.pl != null && !r.q ? `Minutes if he plays, about ${Math.round(r.pl * 100)}% to play` : 'Projected minutes'],
       ['target', f.tpa ?? '—', '3PA / game'],
       ['trend', (f.rate ?? 0).toFixed(2), 'Made threes / 36'],
       ['team', f.l10 ?? '—', 'Made threes / game, last 10'],
@@ -2401,7 +2401,7 @@
     ];
     const u = C.unit.replace('points + rebounds + assists', 'PRA').replace('steals + blocks', 'stocks');
     return [
-      ['clock', r.min.toFixed(1), r.pl != null ? `Minutes if he plays, about ${Math.round(r.pl * 100)}% to play` : 'Projected minutes'],
+      ['clock', r.min.toFixed(1), r.pl != null && !r.q ? `Minutes if he plays, about ${Math.round(r.pl * 100)}% to play` : 'Projected minutes'],
       ['target', f.avg ?? '—', `${u[0].toUpperCase() + u.slice(1)} / game, ${f.avgWhen || ''}`],
       ['trend', f.l10 ?? '—', 'Last 10 games'],
       ['team', f.st10 != null ? Math.round(f.st10 * 100) + '%' : '—', 'Started, last 10'],

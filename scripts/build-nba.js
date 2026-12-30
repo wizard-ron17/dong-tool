@@ -320,7 +320,7 @@ async function main() {
     for (const x of Object.values(G)) { const o = G[x.gid + '|' + (1 - x.h)]; if (o) (T[o.opp] ||= []).push(x.a); }
     return (ab) => T[ab] || [];
   })();
-  const teamMinWas = [], teamMin = [];                           // each priced team's minutes, weighted by the chance to play, for the log
+  const lineupLog = [], teamMinWas = [], teamMin = [];                           // each priced team's minutes, weighted by the chance to play, for the log
   const shares = [];                            // each priced team's share term, for the log
   const statLevel = (() => {
     const out = Object.fromEntries(LEVEL_STATS.map(st => [st, { f: 1, n: 0, fBench: 1, nBench: 0 }]));
@@ -453,6 +453,7 @@ async function main() {
       const share = teamShare(priced, implied); if (priced.length) shares.push(share);
       const lineup = Object.fromEntries(['ast', 'reb'].map(st => [st, teamLineup(st, priced.map(p => { const r = statRate(st, p.s, p.prevTot, p.pos, priorPrev[p.a.id]?.prev2); return { mproj: p.mproj, rate: r, form: statForm(st, p.s, r) }; }))]));
       const usual = teamUsual(teamAst(me));
+      if (priced.length) lineupLog.push({ me, n: teamAst(me).length, usual, ast: lineup.ast, reb: lineup.reb });
       for (const { a, s, prevTot, pos, inp, five, M, pm, plays } of priced) {
         // every counting-stat ladder and the double / triple-double, off the same minutes (research/nba_stats.py)
         const base = { gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: me, opp, home, pos, min: +M.min.toFixed(1), sd: +M.sd.toFixed(2), q: injuries[a.id]?.status || null, ...(pm ? { pm: +pm.toFixed(2) } : {}), ...(plays != null && plays < 0.8 ? { pl: +plays.toFixed(2) } : {}),
@@ -627,6 +628,7 @@ async function main() {
   console.log(`Who sits (pairs): ${pairsMoved} players moved 0.5+ min${pairsH ? '' : ' (off: no history)'}`);
   console.log(`Recent minutes: ${recentMoved} players moved 1+ min`);
   if (teamMin.length) console.log(`Team minutes (by chance to play): average ${(teamMinWas.reduce((a, x) => a + x, 0) / teamMinWas.length).toFixed(0)} -> ${(teamMin.reduce((a, x) => a + x, 0) / teamMin.length).toFixed(0)}, range ${Math.min(...teamMin).toFixed(0)} to ${Math.max(...teamMin).toFixed(0)}`);
+  if (lineupLog.length) console.log('Lineup (team: games, its own assists, lineup assists, lineup rebounds): ' + lineupLog.map(x => `${x.me} ${x.n} ${x.usual.toFixed(2)} ${x.ast.toFixed(2)} ${x.reb.toFixed(2)}`).join(' · '));
   if (shares.length) console.log(`Team share: ${shares.length} teams, average ${(shares.reduce((a, x) => a + x, 0) / shares.length).toFixed(3)}, range ${Math.min(...shares).toFixed(2)} to ${Math.max(...shares).toFixed(2)}`);
   console.log(`Wrote nba/data.json — ${Object.keys(teams).length} teams, ${schedule.length} scheduled, ${recap.length} recapped, ${leaders.length} leaders (${fromPriors ? 'last season' : 'this season'}), ${Object.keys(injuries).length} injured`);
 }

@@ -320,9 +320,10 @@ def nba_points():
 
 
 def nba_ddtd():
-    R = pd.read_parquet(os.path.join(HERE, "nba_ddtd_oos.parquet")); ns = R.season.nunique()
-    score("NBA", "Double-double", "yes", R.c_dd, R.dd > 0, ns, tool="Doubles")
-    score("NBA", "Triple-double", "yes", R.c_td, R.td > 0, ns, tool="Doubles")
+    # the shipped price (stats engine + his last-40 blend), written by nba_stats.py oos. Until 12/30 this read nba_ddtd.py's older model
+    D = pd.read_parquet(os.path.join(HERE, "nba_stats_dd_oos.parquet"))
+    for c, lab in (("dd", "Double-double"), ("td", "Triple-double")):
+        R = D[D.stat == c]; score("NBA", lab, "yes", R.p, R.y, R.season.nunique(), tool="Doubles")
 
 
 def nba_first():
