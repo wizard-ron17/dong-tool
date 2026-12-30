@@ -181,6 +181,15 @@
     const fee = Math.abs(x.d - dec(x.o)) > 1e-6;
     form({ ...blank(), n: `${r.n} ${s}`, book: bookName, odds: fee ? decAm(x.d) : x.o, start: r.g.start, legs: [leg], o: r.p, f: r.cons, b: r.blend, w: r.w }, { hint: fee ? `${esc(bookName)} shows ${am(x.o)}; this is what it pays after its fee.` : '' });
   }
+  // both sides of an arb in one tap (Ron's Plays → Arbs): [{ r: row with side, o: the price typed, d: decimal after fees, stake, book, s: "Over 2.5 Points", f: fair or null, note }]
+  function trackArb(list) {
+    const made = list.map((x) => clean({ ...blank(), n: `${x.r.n} ${x.s}`, book: x.book, odds: Math.abs(x.d - dec(x.o)) > 1e-6 ? decAm(x.d) : x.o, stake: x.stake, start: x.r.g.start, f: x.f, note: x.note,
+      legs: [{ sp: x.r.sp, n: x.r.n, s: x.s, gm: `${x.r.g.aa || x.r.g.away} @ ${x.r.g.ha || x.r.g.home}`, st: x.r.g.start, g: x.r.g.id, p: x.r.pid, m: x.r.mkt, side: x.r.side, f: x.f }] }));
+    if (made.some((b) => !b) || !write([...made, ...read()])) return false;                 // both or neither
+    try { navigator.storage?.persist?.(); } catch (e) {}
+    toast('Both bets tracked. They\'re in Ron\'s Plays → Tracker.');
+    return true;
+  }
   function trackSlip() {
     const legs = (window.PARLAY?.legs || []).map((l) => window.parStamp?.(l) || l); if (!legs.length) return;
     const { p, corr } = parPrice(), pick = window.RonLive?.slipPick?.(), F = window.RonLive?.slipFairs?.(legs, p);
@@ -229,7 +238,7 @@
     return `<button class="mb-row" onclick="RonBets.edit('${b.id}')">
       <span class="mb-main"><b>${b.legs.length > 1 ? `${b.legs.length}-leg parlay` : esc(b.n)}</b>
         ${b.legs.length > 1 ? `<span class="mb-legs">${b.legs.map((l) => `<span>${esc(l.n)} ${esc(l.s)}${l.res ? ` <i class="mb-r ${l.res}">${l.res === 'win' ? 'won' : l.res === 'loss' ? 'lost' : 'void'}</i>` : ''}</span>`).join('')}</span>` : ''}
-        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), one?.act != null ? `finished with ${one.act}` : ''].filter(Boolean).join(' · ')}</small></span>
+        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), /^Arb/.test(b.note) ? esc(b.note) : '', one?.act != null ? `finished with ${one.act}` : ''].filter(Boolean).join(' · ')}</small></span>
       <span class="mb-px"><b>${am(b.odds)}</b><small>${esc(b.book)}</small><small>${usd(b.stake)}${b.free ? ' free' : ''}</small></span>
       <span class="mb-out"><b class="${settled ? (P > 0 ? 'pos' : P < 0 ? 'neg' : '') : ''}">${settled ? (b.status === 'push' ? 'Push' : usd(P, true)) : b.status === 'check' ? 'Check payout' : late ? (canGrade(b) ? 'Started' : 'Mark result') : `to win ${usd(b.stake * (dec(b.odds) - 1))}`}</b>
         <small>${c != null ? `${w != null ? `wCLV ${pc(w)} · ` : ''}CLV ${pc(c)}` : !settled && ev != null ? `EV ${pc(ev)}` : settled ? RES[b.status] : ''}</small></span></button>`;
@@ -310,7 +319,7 @@
 </style>`);
   }
 
-  window.RonBets = { trackPick, trackSlip, save: saveForm, del, add: () => form(blank()), edit: (id) => { const b = read().find((x) => x.id === id); if (b) form(b, { isNew: false }); }, tab: (k) => { tab = k; show = 100; draw(); }, more: () => { show += 100; draw(); },
+  window.RonBets = { trackPick, trackArb, trackSlip, save: saveForm, del, add: () => form(blank()), edit: (id) => { const b = read().find((x) => x.id === id); if (b) form(b, { isNew: false }); }, tab: (k) => { tab = k; show = 100; draw(); }, more: () => { show += 100; draw(); },
     panel, held, grade, exportCsv, backup, restore, onChange: (f) => subs.push(f), get count() { return read().filter((b) => b.status === 'open').length; } };
   window.dispatchEvent(new Event('ronbets'));                                            // Plays waits for this
   if (window.PARLAY?.legs?.length) window.parRender?.();                                 // the slip drew before this file loaded

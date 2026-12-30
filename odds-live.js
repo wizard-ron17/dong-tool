@@ -1154,7 +1154,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/ic
   }
 
   window.RonLive = { tab: setTab, history: (spec) => (local || !(spec.by || spec.at)) && loadHist().then(() => window.RonHistory?.open(spec)), historyBet: (bet) => local && loadHist().then(() => window.RonHistory?.openBet(bet)), start, th, cells, card, ev, keep, keepLeg, evM, evB, mktP, blendP, bestP, lineUp, mainLine, rung, ladder, head, evToggle, setEvOnly, setEvMode, paint, open, badLogo: (d) => badLogo.add(d),
-    legCells, legRef, betLink, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList, booksBtn, setBooks, showOff: () => { showOff = !showOff; fillModal(); },
+    legCells, legRef, betLink, cost, feeTag, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList, booksBtn, setBooks, showOff: () => { showOff = !showOff; fillModal(); },
     /** The visitor's books as a list, or null for every book; and the ones any loaded board names. */
     bookPref: () => mine && [...mine], seenBooks: () => Object.assign({}, ...Object.values(S).map(x => x.B.books)), setEv: (v) => { setEvMode(v); booksChanged(); }, get evMode() { return evMode; },
     get on() { return !!B; }, get evOnly() { return !!B && evOnly; } };
