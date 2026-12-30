@@ -3995,7 +3995,7 @@
 
   const PM_LABELS = {
     __prior:          ['No history',    r => `depth chart #${r.f?.depthRank ?? '—'}`,               'He has no NFL games in the last two seasons, so his touches, TD share and red-zone work fall back to his position\'s average, which is a starter\'s. Backups priced that way scored about a third as often as priced, so the price is pulled down.'],
-    __espn:           ['Outside read',   r => 'ESPN\'s projection',                                'ESPN\'s projection for the week, mixed into our price. It carries news a box score can\'t: who is hurt, who is really starting, who is splitting work. Tested on 2024-26 results, the mix beat our number alone in every season.'],
+    __espn:           ['Outside read',   r => 'ESPN\'s projection',                                'ESPN\'s projection for the week, mixed into our price. It carries news a box score can\'t: who is hurt, who is really starting, who is splitting work. Tested on 2024-26 results, the mix beat our number alone.'],
     __share:          ['Share tonight',  r => 'who is available',                                   'His share of the carries and targets among the players available for this game, and his snaps last game. A teammate going out or coming back moves it.'],
     __starter:        ['Starter',       r => 'depth chart #1',                                     'He starts at his position on the published depth chart. Starters have scored more than their usage implies every season tested, so the price gets a small lift (QB, RB, TE, WR each measured on their own).'],
     snap_last3:       ['Recent snaps',  r => Math.round((r.f?.snap3 ?? 0) * 100) + '% of plays', 'Share of his offense\'s snaps over the last three games. About 87% of the model\'s signal lives here.'],
@@ -5003,8 +5003,8 @@
       for (const [mk, lab] of [['pass', 'Pass yds'], ['rush', 'Rush yds'], ['rec', 'Rec yds'], ['rr', 'Rush + rec']])
         for (const r of inG(nflData.yards?.[mk])) {
           const e = row(r.pid, r.name, r.team, r.pos), L = Math.floor(r.med) + 0.5;
-          const yp = ydPOver(r.m, L, r.mu);
-          st(e, mk === 'rec' ? 'recy' : mk, lab, r.med, L, yp, null, `openYds('${r.pid}','${r.m}')`, lg(r, 'y' + mk, 'y' + mk, L, yp, `Over ${L} ${PLW_YD[mk].toLowerCase()}`));
+          const yp = ydPOver(r.m, L, r.mu, r.tq);
+          st(e, mk === 'rec' ? 'recy' : mk, lab, r.med, L, yp, null, `openYds('${r.pid}','${r.m}')`, lg(r, 'y' + r.m, 'y' + r.m, L, yp, `Over ${L} ${PLW_YD[mk].toLowerCase()}`));
         }
       for (const r of inG(kkAll())) {
         const e = row(r.pid, r.name, r.team, 'K'); e.open = `openKick('${r.pid}')`;
@@ -9094,9 +9094,7 @@ let pairStacks = false;
     ctx: () => { try { return nflData?.parlay; } catch (e) { return null; } },
     pos: posOf,
     // stamp the position so the TD splits (WR/TE, RB, QB) hold on the other sports' pages too
-    // and a QB's projected rushing yards: a running QB's legs tie to the passing game, a pocket QB's don't
-    decorate: (leg) => leg.m === 'td1' && !leg.pos ? { ...leg, pos: posOf(leg.i) || undefined }
-      : leg.m === 'yqbrush' && leg.mu == null ? { ...leg, mu: nflData?.yards?.rush?.find(r => r.pid === leg.i)?.mu } : leg,
+    decorate: (leg) => leg.m === 'td1' && !leg.pos ? { ...leg, pos: posOf(leg.i) || undefined } : leg,
     start: (t) => RonParlay.nextStart((nflData?.schedule || []).filter(g => g.gametime && g.homeScore == null).map(g => ({ start: `${g.gameday}T${g.gametime}:00${[11, 12, 1, 2].includes(+g.gameday.slice(5, 7)) ? '-05:00' : '-04:00'}`, away: g.away, home: g.home })), t),
   });
 </script>

@@ -27,7 +27,7 @@ def model(D):
     o = {'floor': FL, 'groups': {}, 'thin': {}}
     for bd, g, pos in GROUPS: c, n = coefs(D, bd, pos); o['groups'][f'{bd}|{g}'] = c; print(f'{bd}|{g}', n, c)
     for bd in ('rec', 'recn', 'rr'): c, n = coefs(D, bd, ['RB', 'WR', 'TE'], 1); o['thin'][bd] = c; print('thin', bd, n, c)
-    o['thin']['rush'] = o['thin']['rr']      # 82 rows of its own: priced on rush + receiving's line
+    # no newcomer rushing: 62 rows, no gain shown (~/ron-engine/study/rush2/tail2.py)
     return o
 
 

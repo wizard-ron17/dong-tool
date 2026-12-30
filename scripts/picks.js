@@ -1598,7 +1598,8 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
           const tq = thinQuantiles(cellKey, info.position, ro.snap);
           if (!tq || qMedian(tq) < 3) return;       // a baseline of ~0 yards is not a line anyone hangs
           // with a projection he is priced like anyone else on the mixed mean; the newcomers' spread is for a man nobody has a read on
-          const pr = proj?.get(pid), mu = mixMu(m, info.position, qMean(tq), pr, true);
+          const pr = m === 'rush' ? null : proj?.get(pid), mu = mixMu(m, info.position, qMean(tq), pr, true);      // too few new backs to prove it on rushing
+          if (pr && mu < 3) return;
           list.push(pr ? { ...base, m, mu: r1(mu), med: r1(ydsQ(m, mu)), f: { ...ff, mx: +(mu / qMean(tq)).toFixed(3) } }
                        : { ...base, m, mu: r1(qMean(tq)), med: r1(qMedian(tq)), tq, f: ff });
         };
@@ -1629,14 +1630,14 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         const own = cf ? mu0 * cRoom.scale('rec', mu0, cf) : mu0, [mu, mx] = mxd('rec', own);
         Object.assign(recF, mx);
         recAdd = own - mu0; if (cf) recF.roomSh = +cf.share.toFixed(3);
-        yards.rec.push({ ...base, m: 'rec', mu: r1(mu), med: r1(ydsQ('rec', mu)), f: recF });
+        if (mu >= 3) yards.rec.push({ ...base, m: 'rec', mu: r1(mu), med: r1(ydsQ('rec', mu)), f: recF });
       } else {
         // a low two-season average but targets lately (a backup back his team
         // throws to): scaled down, with the group's own wider spread
         const lo = recLow(f, roleMu('rec', pid));
         if (lo && qMedian(lo.tq) >= 3) {
           const [mu, mx] = mxd('rec', lo.mu), k = mu / lo.mu, tq = lo.tq.map(v => +(v * k).toFixed(1));
-          yards.rec.push({ ...base, m: 'rec', mu: r1(mu), med: r1(qMedian(tq)), tq, f: { ...recF, ...mx, recent: true, tgtL3: r1(f.tgt_l3) } });
+          if (mu >= 3) yards.rec.push({ ...base, m: 'rec', mu: r1(mu), med: r1(qMedian(tq)), tq, f: { ...recF, ...mx, recent: true, tgtL3: r1(f.tgt_l3) } });
         }
       }
       if (f.tgt_prior + f.car_prior >= 5) {
@@ -1674,6 +1675,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
       const tq = ro && thinQuantiles('rec', info.position, ro.snap);
       if (tq && qMean(tq) >= 0.8) {
         const pr = proj?.get(pid), mu = mixMu('recn', info.position, qMean(tq), pr, true);      // see the Yards block's thin rows
+        if (mu < 0.35) continue;
         receptions.push({
           pid, name: info.name, team: info.team, opp: ctx.opp, pos: info.position, gameId: ctx.gameId, home: ctx.home,
           mu: +mu.toFixed(4),
@@ -1692,6 +1694,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
     const own = cf && mu0 > 0 ? mu0 * cRoomN.scale('recn', mu0, cf) : mu0;
     if (own < 0.35) continue;                   // nothing to quote
     const pr = proj?.get(pid), mu = mixMu('recn', info.position, own, pr);
+    if (mu < 0.35) continue;
     receptions.push({
       pid, name: info.name, team: info.team, opp: ctx.opp, pos: info.position,
       gameId: ctx.gameId, home: ctx.home,

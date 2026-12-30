@@ -1,7 +1,7 @@
 /**
  * ESPN's weekly projections, mixed into ours (12/29, research/espn_mix.py). They hold role news no box score does: who is hurt, who is really starting,
  * who is splitting work. A player ESPN doesn't list, or a feed that fails, keeps our own number.
- * Their numbers stay in memory: only the mixed price is written out, never ESPN's projection.
+ * The data file gets the mixed price and how far the mix moved it, not ESPN's own figure.
  */
 import fs from 'node:fs';
 
