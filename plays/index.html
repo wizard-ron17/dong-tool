@@ -1220,9 +1220,19 @@
   .ab-res small { display: block; color: var(--muted); font-size: 0.72rem; } .ab-res b { font: 700 1.1rem var(--font-m); color: var(--green); }
   .ab-res.bad { border-color: color-mix(in srgb, var(--red) 45%, transparent); background: color-mix(in srgb, var(--red) 8%, var(--surface1)); } .ab-res.bad b { color: var(--red); }
   .ab-res.mid { gap: 0.5rem 0; } .ab-both { grid-column: 1 / -1; padding-bottom: 0.45rem; border-bottom: 1px solid color-mix(in srgb, var(--green) 30%, transparent); } .ab-both b { font-size: 1.35rem; }
-  .ab-midl { color: var(--text); font-weight: 600; }
+  /* a middle: its own colour (a kind of bet, so never the good/bad ramp), on the row, the tag and the both-win strip */
+  #arbs-content, #rp-arb { --mid: #6a5af0; --mid-t: #b3a9ff; --mid-a: 21%; --mid-h: 28%; --mid-s: 42%; }
+  :root[data-theme="light"] :is(#arbs-content, #rp-arb) { --mid: #5b4be0; --mid-t: #4336b0; --mid-a: 8%; --mid-h: 14%; --mid-s: 17%; }
+  .ab-mid .rp-chip.b-indigo, #rp-arb .rp-bet .rp-chip.b-indigo { background: var(--mid); border-color: var(--mid); color: #fff; font-weight: 700; }
+  .ab-card.ab-mid { border-color: color-mix(in srgb, var(--mid) 55%, transparent); background: color-mix(in srgb, var(--mid) var(--mid-a), var(--surface0)); box-shadow: inset 4px 0 0 var(--mid); }
+  table.ab-tbl.u-tbl tbody tr.ab-mid td { background: color-mix(in srgb, var(--mid) var(--mid-a), var(--surface0)); }
+  table.ab-tbl.u-tbl tbody tr.ab-mid:hover td { background: color-mix(in srgb, var(--mid) var(--mid-h), var(--surface0)); }
+  table.ab-tbl.u-tbl tbody tr.ab-mid td:first-child { box-shadow: inset 4px 0 0 var(--mid); }
+  .ab-midl { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.5rem; margin-top: 0.35rem; padding: 0.22rem 0.6rem; border-radius: 7px; background: color-mix(in srgb, var(--mid) var(--mid-s), var(--surface0)); color: var(--text-strong); font-size: 0.8rem; font-weight: 600; }
+  .ab-midl b.ab-midw.ab-midw { color: var(--mid-t); font: 700 1rem var(--font-m); } .ab-midl small { color: var(--muted); font-weight: 500; }
+  .ab-both { margin: -0.55rem -0.7rem 0; padding: 0.55rem 0.7rem; border-radius: 9px 9px 0 0; background: color-mix(in srgb, var(--mid) var(--mid-s), var(--surface0)); } .ab-res .ab-both b { color: var(--mid-t); }
   .ab-warn { margin-top: 0.45rem; font-size: 0.78rem; color: var(--text); padding: 0.4rem 0.6rem; border-radius: 8px; background: color-mix(in srgb, var(--red) 9%, var(--surface1)); }
-  .ab-note { color: var(--muted); font-size: 0.76rem; line-height: 1.4; margin-top: 0.4rem; }
+  .ab-note { margin-bottom: 0.5rem; color: var(--muted); font-size: 0.76rem; line-height: 1.4; margin-top: 0.4rem; }
   #ab-mkt { margin-top: 0.9rem; }
   .rp-books-t table.ab-mk tbody tr, .rp-books-t table.ab-mk tbody tr:hover { cursor: default; background: none; }
   .ab-mk .ab-ck { display: block; font-size: 0.66rem; margin-top: 0.05rem; }
@@ -3047,19 +3057,19 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       + (arbNotes(a, a.y, a.n0, true).length ? ' ' + badge('rules', 'Rules', arbNotes(a, a.y, a.n0, true).join(' ')) : '') + (arbDone(arbKey(a)) ? ' ' + badge('held', 'Tracked', 'You tracked this one') : '');
     const seen = (a) => { const t = Math.min(...[a.y, a.n0].map(x => A.read[x.b] || A.at)); return agoS(t); };
     const make = (S) => S.hi <= 0 ? 'under 1¢' : S.hi - S.lo > 0.05 * S.hi && S.hi - S.lo >= 0.1 ? `${usdF(S.lo)} to ${usdF(S.hi)}` : usdF(S.lo);
-    const midS = (a) => { if (!a.mid) return ''; const S = arbStakes(a), w = S.s[0] * a.y.d + S.s[1] * a.n0.d - S.s[0] - S.s[1]; return `<div class="ab-gm ab-midl">Both win on ${arbSp(a)}: ${usdF(w)}${a.hit == null ? '' : ` · about ${arbHit(a)}`}</div>`; };
+    const midS = (a) => { if (!a.mid) return ''; const S = arbStakes(a), w = S.s[0] * a.y.d + S.s[1] * a.n0.d - S.s[0] - S.s[1]; return `<div class="ab-midl"><span>Both win on <b>${arbSp(a)}</b></span><b class="ab-midw">${usdF(w)}</b>${a.hit == null ? '' : `<small>about ${arbHit(a)}</small>`}</div>`; };
     const two = (a, f) => `<div class="ab-2"><span>${f(a.y, 0)}</span><span>${f(a.n0, 1)}</span></div>`;
     let body;
     if (F.view === 'table') {
       const G = [['', 1], ['Both bets', 3, 'price'], ['You make', 2, 'sit'], ['Timing', 3, 'game']];
       const th = (k, l, tip, cls = 'num') => `<th class="${cls}${F.asort === k ? ' on' : ''}" onclick="arbSort('${k}')" title="${esc(tip)}">${l}${F.asort === k ? (F.asd < 0 ? ' ▴' : ' ▾') : ''}</th>`;
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player', 'Player', '')}<th>Side</th><th>Best price</th><th class="num">Stake</th>${th('m', 'Profit', 'What you make per dollar bet, after fees, whichever side wins')}${th('win', 'In dollars', 'At your total, or as much of it as an exchange has room for')}
-          ${th('new', 'Open', 'How long both prices have been up together', '')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => { const S = arbStakes(a); return `<tr onclick="openArb(arbShown[${i}])">
+          ${th('new', 'Open', 'How long both prices have been up together', '')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => { const S = arbStakes(a); return `<tr${a.mid ? ' class="ab-mid"' : ''} onclick="openArb(arbShown[${i}])">
           <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${esc(arbStat(a))} · ${LBL.sp[a.sp]} · ${esc(gameLbl(a))}</div>${midS(a)}</td>
           <td>${two(a, x => side(a, x))}</td><td>${two(a, x => bookHtml(x.b, x.o))}</td><td class="num">${two(a, (x, k) => `<b>${usd(S.s[k])}</b>`)}</td>
           <td class="num"><b class="ab-pc">+${(a.m * 100).toFixed(1)}%</b></td><td class="num">${make(S)}${S.capped ? `<small class="dim ab-room" title="An exchange has only this much up at the price">room for ${usd(Math.floor(a.room))}</small>` : ''}</td>
           <td>${a.up ? agoS(a.up) : ''}</td><td class="dim">${seen(a) === 'just now' ? 'just now' : seen(a) + ' ago'}</td><td class="dim">${when(a)}</td></tr>`; }).join('')}</tbody></table></div>`;
-    } else body = `<div class="pb-list">${rows.map((a, i) => { const S = arbStakes(a); return `<div class="pb-card ab-card" onclick="openArb(arbShown[${i}])">
+    } else body = `<div class="pb-list">${rows.map((a, i) => { const S = arbStakes(a); return `<div class="pb-card ab-card${a.mid ? ' ab-mid' : ''}" onclick="openArb(arbShown[${i}])">
         <div class="ab-who"><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${esc(arbStat(a))} · ${LBL.sp[a.sp]} · ${esc(gameLbl(a))} · ${when(a)}</div><div class="ab-gm">${a.up ? `open ${agoS(a.up)} · ` : ''}checked ${seen(a) === 'just now' ? 'just now' : seen(a) + ' ago'}</div>${midS(a)}</div>
         <div class="ab-legs">${[a.y, a.n0].map((x, k) => `<div>${side(a, x)}${bookHtml(x.b, x.o)}<b class="ab-st">${usd(S.s[k])}</b></div>`).join('')}</div>
         <div class="ab-win"><b>+${(a.m * 100).toFixed(1)}%</b><span>${make(S)}</span>${S.capped ? `<span>room for ${usd(Math.floor(a.room))}</span>` : ''}</div></div>`; }).join('')}</div>`;
