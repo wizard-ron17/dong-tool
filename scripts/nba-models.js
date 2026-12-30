@@ -237,6 +237,12 @@ export function statRate(st, s, prev, pos, prev2) {
   return (sumParts(s, st) + S.prev_weight * sumParts(prev, st) + k2 * sumParts(prev2, st) + S.shrink_min * fr)
     / ((s?.min || 0) + S.prev_weight * (prev?.min || 0) + k2 * (prev2?.min || 0) + S.shrink_min);
 }
+/** How many games a team has played since a date: its games are the nights 5+ of tonight's roster played (nba/gamelog.json p rows, date at [1], minutes at [5]). */
+export function teamGap(ids, logP, before) {
+  const n = {}; for (const id of ids) for (const g of logP[id] || []) if (g[1] < before && g[5] > 0) n[g[1]] = (n[g[1]] || 0) + 1;
+  const days = Object.keys(n).filter(d => n[d] >= 5);
+  return (last) => days.filter(d => d > last).length;
+}
 /** Recent form: his last-10 rate against the longer one, on the log scale (shrunk form_k minutes). */
 export function statForm(st, s, rate) {
   const L = (s?.reg10 || []).slice(-10), k = MODEL.stats.form_k;          // regular season only, as research

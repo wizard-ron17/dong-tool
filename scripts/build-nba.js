@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import { get, pool, SITE, SITE2, CORE, etDate, shiftDate, compact } from './nba-api.js';
 import { reduceSummary, freshState, applyGame, BOX, STATE_VERSION } from './nba-state.js';
 import { MODEL, fam, minutesInputs, projectMinutes, pairHistory, pairF, threesRate, oppThreesRatio, threesMu, threesLadder, pWinTip, pTeamFirst, fbWeight, ftWeight,
-  statRate, statForm, statOpp, statMu, statLadder, statNearEven, doublesPrice } from './nba-models.js';
+  teamGap, statRate, statForm, statOpp, statMu, statLadder, statNearEven, doublesPrice } from './nba-models.js';
 import { buildFun } from './nba-fun.js';
 import { recapDetail, saveRecap, recapHas, savePrices, leagueRow, saveLeagueDays } from './nba-recap.js';
 import { updateVideos } from './nba-video.js';
@@ -353,6 +353,7 @@ async function main() {
     } catch (e) { console.warn(`pairs: ${e.message}`); return null; }
   })();
   let pairsMoved = 0;
+  const GHOST_GAMES = 10, ghosts = [], logP = readJSON(new URL('../nba/gamelog.json', import.meta.url), null)?.p || {};
   for (const g of slate) {
     if (g.state !== 'pre') {
       rows.push(...frozen.filter(r => r.gid === g.id));
@@ -400,6 +401,7 @@ async function main() {
       const L = g.lines, sp = L?.spread != null ? (home ? L.spread : -L.spread) : null;
       const implied = L ? (home ? L.impHome : L.impAway) : null;
       const teamLast = T?.last || null, b2b = teamLast === shiftDate(g.date, -1);
+      const gap = teamGap(roster.map(a => String(a.id)), logP, g.date);
       const ctxList = ((teamCtx[g.id] ||= {})[me] = []);
       for (const a of roster) {
         if (isOut(a)) continue;
@@ -425,6 +427,10 @@ async function main() {
           } }
         ctxList.push({ a, s, prev: prevTot, pos, min: M.min, start10: inp.start10 ?? 0, margin: sp != null ? -sp : 0 });
         if (M.min < 8) continue;                                  // not a rotation player tonight
+        // ghosts (12/29): ESPN's report leaves some long absences off, so a man unseen for weeks kept his old minutes and a full
+        // set of prices. Missed the team's last 10+, not on the report, not in the posted five: 20% of them played (11/12-12/27),
+        // for 10 minutes against 16 projected, and their Overs hit 27% priced 45%. Back in the five: 6 of 6 played, so he stays.
+        if (five && !five.ids.has(String(a.id)) && !injuries[a.id] && gap(s.last10[s.last10.length - 1].d) >= GHOST_GAMES) { ghosts.push(`${a.displayName} (${me})`); continue; }
         // every counting-stat ladder and the double / triple-double, off the same minutes (research/nba_stats.py)
         const base = { gid: g.id, start: g.start, pid: a.id, name: a.displayName, team: me, opp, home, pos, min: +M.min.toFixed(1), sd: +M.sd.toFixed(2), q: injuries[a.id]?.status || null, ...(pm ? { pm: +pm.toFixed(2) } : {}),
           ...(five ? { st: five.ids.has(String(a.id)) ? 1 : 0, lu: five.status } : {}) };
@@ -594,6 +600,7 @@ async function main() {
     leadersFrom: fromPriors ? state.priorsSeason : label, teams, schedule, recap, injuries, leaders, threes, first, stats, fun };
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));
+  console.log(`Ghosts left off the boards: ${ghosts.length}${ghosts.length ? ' · ' + ghosts.join(', ') : ''}`);
   console.log(`Who sits (pairs): ${pairsMoved} players moved 0.5+ min${pairsH ? '' : ' (off: no history)'}`);
   console.log(`Recent minutes: ${recentMoved} players moved 1+ min`);
   console.log(`Wrote nba/data.json — ${Object.keys(teams).length} teams, ${schedule.length} scheduled, ${recap.length} recapped, ${leaders.length} leaders (${fromPriors ? 'last season' : 'this season'}), ${Object.keys(injuries).length} injured`);
