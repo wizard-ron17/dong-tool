@@ -181,9 +181,9 @@
     const fee = Math.abs(x.d - dec(x.o)) > 1e-6;
     form({ ...blank(), n: `${r.n} ${s}`, book: bookName, odds: fee ? decAm(x.d) : x.o, start: r.g.start, legs: [leg], o: r.p, f: r.cons, b: r.blend, w: r.w }, { hint: fee ? `${esc(bookName)} shows ${am(x.o)}; this is what it pays after its fee.` : '' });
   }
-  // both sides of an arb in one tap (Ron's Plays → Arbs): [{ r: row with side, o: the price typed, d: decimal after fees, stake, book, s: "Over 2.5 Points", f: fair or null, note }]
+  // both sides of an arb in one tap (Ron's Plays → Arbs): [{ r: row with side, o: the price typed, d: decimal after fees, stake, book, s: "Over 2.5 Points", f: fair or null, free: a bonus bet, note }]
   function trackArb(list) {
-    const made = list.map((x) => clean({ ...blank(), n: `${x.r.n} ${x.s}`, book: x.book, odds: Math.abs(x.d - dec(x.o)) > 1e-6 ? decAm(x.d) : x.o, stake: x.stake, start: x.r.g.start, f: x.f, note: x.note,
+    const made = list.map((x) => clean({ ...blank(), n: `${x.r.n} ${x.s}`, book: x.book, odds: Math.abs(x.d - dec(x.o)) > 1e-6 ? decAm(x.d) : x.o, stake: x.stake, free: x.free ? 1 : 0, start: x.r.g.start, f: x.f, note: x.note,
       legs: [{ sp: x.r.sp, n: x.r.n, s: x.s, gm: `${x.r.g.aa || x.r.g.away} @ ${x.r.g.ha || x.r.g.home}`, st: x.r.g.start, g: x.r.g.id, p: x.r.pid, m: x.r.mkt, side: x.r.side, f: x.f }] }));
     if (made.some((b) => !b) || !write([...made, ...read()])) return false;                 // both or neither
     try { navigator.storage?.persist?.(); } catch (e) {}
