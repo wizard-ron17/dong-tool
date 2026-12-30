@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import { REL, fetchText, fetchOptional, parseCsv, num } from './nflverse.js';
 import { loadWind } from './wind.js';
 import { rushRoom } from './rush-room.js';
+import { loadProjections, mixMu, mixTd } from './espn-proj.js';
 import { recRoom, tdRoomLift } from './rec-room.js';
 import { skillYardsFeatures, qbYardsFeatures, startKeys, scoreMu as ydsMu, quantile as ydsQ, qbRushSums, qbRushScale,
          YARDS_MODEL, thinQuantiles, thinTier, thinOver, qMean, qMedian, THIN_MIN_SNAP, recLow } from './yards.js';
@@ -1073,7 +1074,7 @@ export function dropLeftHurt(snapLog, season, week) {
  * @param schedule  the parsed upcoming-season schedule (needs week/total/spread)
  * @param target    {season, week} to score; defaults to the next unplayed week
  */
-export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1, rushX = 1, recX = 1, hurtX = 1, tdX = 1 }) {
+export async function buildPicks({ schedule, historySeason, upcomingSeason, target, scheduleAll = [], roleUp = 0.5, roomX = 1, rushX = 1, recX = 1, hurtX = 1, tdX = 1, proj = null }) {
   const snapSeasons = [];
   for (let y = SNAP_FROM; y <= upcomingSeason; y++) snapSeasons.push(y);
   const rzSeasons = [];
@@ -1104,6 +1105,11 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
   const depthAsOf = target ? (() => { const d0 = games.map(g => g.gameday).filter(Boolean).sort()[0];
     return d0 ? new Date(Date.parse(d0) - 864e5).toISOString().slice(0, 10) : undefined; })() : undefined;
   const depth = await loadDepthChart(upcomingSeason, depthAsOf);
+  // ESPN's projections for the week, mixed into ours at the end of each board (espn-proj.js). A replay of a past week passes its own.
+  const byName = new Map(); for (const [pid, i] of roster) { const k = i.name?.toLowerCase(); if (k) byName.set(k, byName.has(k) ? null : pid); }
+  if (!proj && !target) proj = await loadProjections({ season, week, toPid: (id, name) => espn.get(id) ?? byName.get(name?.toLowerCase()) ?? null });
+  if (!proj) console.log(target ? '  ESPN projections: none passed, our own numbers only' : '::warning::ESPN projections unavailable: NFL priced on our own numbers only');
+  const mixed = { on: !!proj, n: 0, of: 0 }, prOf = (pid) => { mixed.of++; const x = proj?.get(pid); if (x) mixed.n++; return x; };
   const { byWeek, outIds, questionable = new Set() } = await loadInjuries(season, week);
   {
     const gameDay = new Map();
@@ -1591,7 +1597,10 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         const add = (list, m, cellKey) => {
           const tq = thinQuantiles(cellKey, info.position, ro.snap);
           if (!tq || qMedian(tq) < 3) return;       // a baseline of ~0 yards is not a line anyone hangs
-          list.push({ ...base, m, mu: r1(qMean(tq)), med: r1(qMedian(tq)), tq, f: ff });
+          // with a projection he is priced like anyone else on the mixed mean; the newcomers' spread is for a man nobody has a read on
+          const pr = proj?.get(pid), mu = mixMu(m, info.position, qMean(tq), pr, true);
+          list.push(pr ? { ...base, m, mu: r1(mu), med: r1(ydsQ(m, mu)), f: { ...ff, mx: +(mu / qMean(tq)).toFixed(3) } }
+                       : { ...base, m, mu: r1(qMean(tq)), med: r1(qMedian(tq)), tq, f: ff });
         };
         add(yards.rec, 'rec', 'ryds');
         if (info.position === 'RB') add(yards.rush, 'rush', 'rush');
@@ -1601,33 +1610,39 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
       let rushAdd = 0, recAdd = 0;                  // what the rushing and receiving steps moved, carried into rush + receiving
       const rs = roleS(pid);
       for (const k of ['snap_l3', 'share_l3', 'car_l3', 'ryds_l3', 'rush_l3', 'rr_l3']) f[k] *= rs;
-      const base = row0(pid, info.name, info.team, info.position, ctx);
+      const base = row0(pid, info.name, info.team, info.position, ctx), pr = prOf(pid);
+      const mxd = (m, mu0) => { const mu = mixMu(m, info.position, mu0, pr); return [mu, pr ? { mx: +(mu / mu0).toFixed(3) } : {}]; };
       const common = { snapL3: +f.snap_l3.toFixed(3), implied: r1(ctx.implied), fav: r1(ctx.fav), games: f._games,
                        roleX: +(role.get(pid)?.x ?? 1).toFixed(2), depth: role.get(pid)?.rank ?? null, q: questionable.has(pid) };
       if (info.position === 'RB' && f.car_prior >= 4) {
         const mu0 = ydsMu('rush', f) * starterX('rush', pid, 'RB') * roleMu('rush', pid) * roomMu('rush', pid);
-        const rf = rRoom?.features(pid, info.team, ctx.opp), mu = rf ? mu0 * rRoom.scale(mu0, rf) : mu0;
-        rushAdd = mu - mu0;
+        const rf = rRoom?.features(pid, info.team, ctx.opp), own = rf ? mu0 * rRoom.scale(mu0, rf) : mu0;
+        rushAdd = own - mu0;
+        const [mu, mx] = mxd('rush', own);
         yards.rush.push({ ...base, m: 'rush', mu: r1(mu), med: r1(ydsQ('rush', mu)),
-          f: { ...common, avg: r1(f.rush_prior), car: r1(f.car_prior), l3: r1(f.rush_l3), carL3: r1(f.car_l3), ypc: +f.ypc.toFixed(2),
+          f: { ...common, ...mx, avg: r1(f.rush_prior), car: r1(f.car_prior), l3: r1(f.rush_l3), carL3: r1(f.car_l3), ypc: +f.ypc.toFixed(2),
                ...(rf ? { roomSh: +rf.share.toFixed(3), defRush: rf.defYds == null ? null : r1(rf.defYds) } : {}) } });
       }
       const recF = { ...common, avg: r1(f.ryds_prior), tgt: r1(f.tgt_prior), l3: r1(f.ryds_l3), shareL3: +f.share_l3.toFixed(3), ypt: +f.ypt.toFixed(2) };
       if (f.tgt_prior >= 2) {
         const mu0 = ydsMu('rec', f) * roleMu('rec', pid), cf = cRoom?.features(pid, info.team);
-        const mu = cf ? mu0 * cRoom.scale('rec', mu0, cf) : mu0;
-        recAdd = mu - mu0; if (cf) recF.roomSh = +cf.share.toFixed(3);
+        const own = cf ? mu0 * cRoom.scale('rec', mu0, cf) : mu0, [mu, mx] = mxd('rec', own);
+        Object.assign(recF, mx);
+        recAdd = own - mu0; if (cf) recF.roomSh = +cf.share.toFixed(3);
         yards.rec.push({ ...base, m: 'rec', mu: r1(mu), med: r1(ydsQ('rec', mu)), f: recF });
       } else {
         // a low two-season average but targets lately (a backup back his team
         // throws to): scaled down, with the group's own wider spread
         const lo = recLow(f, roleMu('rec', pid));
-        if (lo && qMedian(lo.tq) >= 3) yards.rec.push({ ...base, m: 'rec', mu: r1(lo.mu), med: r1(qMedian(lo.tq)), tq: lo.tq, f: { ...recF, recent: true, tgtL3: r1(f.tgt_l3) } });
+        if (lo && qMedian(lo.tq) >= 3) {
+          const [mu, mx] = mxd('rec', lo.mu), k = mu / lo.mu, tq = lo.tq.map(v => +(v * k).toFixed(1));
+          yards.rec.push({ ...base, m: 'rec', mu: r1(mu), med: r1(qMedian(tq)), tq, f: { ...recF, ...mx, recent: true, tgtL3: r1(f.tgt_l3) } });
+        }
       }
       if (f.tgt_prior + f.car_prior >= 5) {
-        const mu = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid) * (info.position === 'RB' ? roomMu('rr', pid) : 1) + rushAdd + recAdd;
+        const own = ydsMu('rr', f) * starterX('rr', pid, info.position) * roleMu('rr', pid) * (info.position === 'RB' ? roomMu('rr', pid) : 1) + rushAdd + recAdd, [mu, mx] = mxd('rr', own);
         yards.rr.push({ ...base, m: 'rr', mu: r1(mu), med: r1(ydsQ('rr', mu)),
-          f: { ...common, avg: r1(f.rr_prior), l3: r1(f.rr_l3), tgt: r1(f.tgt_prior), car: r1(f.car_prior), rec: r1(f.ryds_prior), rushAvg: r1(f.rush_prior) } });
+          f: { ...common, ...mx, avg: r1(f.rr_prior), l3: r1(f.rr_l3), tgt: r1(f.tgt_prior), car: r1(f.car_prior), rec: r1(f.ryds_prior), rushAvg: r1(f.rush_prior) } });
       }
     }
     for (const k of Object.keys(yards)) yards[k].sort((a, b) => b.med - a.med);
@@ -1658,12 +1673,13 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
       const ro = role.get(pid);
       const tq = ro && thinQuantiles('rec', info.position, ro.snap);
       if (tq && qMean(tq) >= 0.8) {
+        const pr = proj?.get(pid), mu = mixMu('recn', info.position, qMean(tq), pr, true);      // see the Yards block's thin rows
         receptions.push({
           pid, name: info.name, team: info.team, opp: ctx.opp, pos: info.position, gameId: ctx.gameId, home: ctx.home,
-          mu: +qMean(tq).toFixed(4),
-          p: Object.fromEntries(REC_LINES.map(L => [L, +thinOver(tq, L).toFixed(6)])),
-          tq,
-          f: { thinRole: true, snapL3: +ro.snap.toFixed(4), snapEst: +ro.snap.toFixed(3), tier: thinTier(ro.snap), depth: ro.rank,
+          mu: +mu.toFixed(4),
+          p: Object.fromEntries(REC_LINES.map(L => [L, +(pr ? pOver(L, mu) : thinOver(tq, L)).toFixed(6)])),
+          ...(pr ? {} : { tq }),
+          f: { thinRole: true, ...(pr ? { mx: +(mu / qMean(tq)).toFixed(3) } : {}), snapL3: +ro.snap.toFixed(4), snapEst: +ro.snap.toFixed(3), tier: thinTier(ro.snap), depth: ro.rank,
                implied: +ctx.implied.toFixed(2), games: row?._games ?? 0, q: questionable.has(pid) },
         });
       }
@@ -1673,8 +1689,9 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
     row.snap_l3 *= rs; row.share_l3 *= rs; row.rec_l3 *= rs;
     const track = recTrack(pid, info.position, season, week);
     const mu0 = scoreMu(row, track) * starterX('recn', pid, info.position) * Math.pow(rc?.x ?? 1, DEPTH_MODEL.role_mu?.recn ?? 0), cf = cRoomN?.features(pid, info.team);
-    const mu = cf && mu0 > 0 ? mu0 * cRoomN.scale('recn', mu0, cf) : mu0;
-    if (mu < 0.35) continue;                    // nothing to quote
+    const own = cf && mu0 > 0 ? mu0 * cRoomN.scale('recn', mu0, cf) : mu0;
+    if (own < 0.35) continue;                   // nothing to quote
+    const pr = proj?.get(pid), mu = mixMu('recn', info.position, own, pr);
     receptions.push({
       pid, name: info.name, team: info.team, opp: ctx.opp, pos: info.position,
       gameId: ctx.gameId, home: ctx.home,
@@ -1686,6 +1703,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         shareL3: +row.share_l3.toFixed(4),
         ...(cf ? { roomSh: +cf.share.toFixed(3) } : {}),
         snapL3: +row.snap_l3.toFixed(4),
+        ...(pr ? { mx: +(mu / own).toFixed(3) } : {}),
         catch: +row.catch_prior.toFixed(3),
         teamPass: +row.team_pass_prior.toFixed(2),
         implied: +row.implied_total.toFixed(2),
@@ -1738,7 +1756,9 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
     const p1 = lift || thin ? 1 / (1 + Math.exp(-(Math.log(pCal / (1 - pCal)) + lift + thin))) : pCal;
     // His share of the carries and targets among the players available tonight, and last game's snaps (research/td_room.py).
     const share = tdX && pos !== 'QB' ? tdRoomLift({ p: p1, pos, rush: rRoom?.features(pid, info.team, ctx.opp), rec: cRoom?.features(pid, info.team) }) : 0;
-    const pBase = share ? 1 / (1 + Math.exp(-(Math.log(p1 / (1 - p1)) + share))) : p1;
+    const pOwn = share ? 1 / (1 + Math.exp(-(Math.log(p1 / (1 - p1)) + share))) : p1;
+    // The mix is fitted on the shaded price (ESPN's number already knows he's Questionable), so it goes in there and the shade comes back out.
+    const qx = q ? QUESTIONABLE_MULT : 1, pBase = Math.min(.98, mixTd(pos, pOwn * qx, proj?.get(pid)) / qx), lo = (x) => Math.log(x / (1 - x)), espnD = lo(pBase) - lo(pOwn);
     picks.push({
       pid, name: info.name, team: info.team, opp: ctx.opp, pos,
       gameId: ctx.gameId, home: ctx.home,
@@ -1763,6 +1783,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
         ...(depthRank ? { depthRank } : {}),
         ...(lift ? { starter: +lift.toFixed(3) } : {}),   // the starter lift, log-odds (the card shows it as its own step)
         ...(thin ? { prior: +thin.toFixed(3) } : {}),     // the no-history backup pull, log-odds (its own step too)
+        ...(Math.abs(espnD) > 1e-6 ? { espn: +espnD.toFixed(4) } : {}),   // the outside projection, log-odds (its own step too)
         ...(share ? { share: +share.toFixed(4) } : {}),   // his share of tonight's work, log-odds (its own step too)
         snapPrior: +row.snap_share_prior.toFixed(6),
         tdShare: +row.td_share_prior.toFixed(6),
@@ -1832,6 +1853,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
               + ` (must equal ${want.toFixed(3)})`);
   }
 
+  console.log(`  ESPN projections mixed in for ${mixed.n} of ${mixed.of} players with yards rows`);
   picks.sort((a, b) => b.p - a.p);
   console.log(`  scored ${picks.length} players; top ${picks[0]?.name} ${picks[0]?.p} (raw ${picks[0]?.pRaw})`);
   // ── birthdays ─────────────────────────────────────────────────────────
@@ -1872,6 +1894,7 @@ export async function buildPicks({ schedule, historySeason, upcomingSeason, targ
 
   return {
     season, week, generatedAt: new Date().toISOString(),
+    outside: mixed,
     qbStatus,
     shots,
     receptions, receptionModel: { alpha: RECEPTION_MODEL.alpha, varPow: RECEPTION_MODEL.var_pow ?? null, lines: REC_LINES,
