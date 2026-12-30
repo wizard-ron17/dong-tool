@@ -98,8 +98,8 @@
     const im = await pics(rows, rows.flatMap(r => [r.price?.[0], ...(r.legs || []).map(l => l.book)]).filter(Boolean), withImages);
     T(spec.title, PAD, 54, F(700, 33, true), C.text); T(spec.sub, PAD, 82, F(600, 16), C.muted, 'left', W - PAD * 2);
     T(BRAND, W - PAD, 54, F(700, 23, true), acc, 'right');
-    const cP = 466, cF = spec.two ? 775 : 716, cE = W - PAD - 16, hd = F(700, 12, true), [h1, h2, h3] = spec.cols || [];
-    T((h1 || '').toUpperCase(), spec.two ? 420 : cP, HEAD - 10, hd, C.dim); T((h2 || '').toUpperCase(), cF, HEAD - 10, hd, C.dim, 'right'); T((h3 || '').toUpperCase(), cE, HEAD - 10, hd, C.dim, 'right');
+    const cP = 466, cF = spec.promo ? 752 : spec.two ? 775 : 716, c2 = spec.promo ? 396 : 420, cE = W - PAD - 16, hd = F(700, 12, true), [h1, h2, h3] = spec.cols || [];
+    T((h1 || '').toUpperCase(), spec.two ? c2 : cP, HEAD - 10, hd, C.dim); T((h2 || '').toUpperCase(), cF, HEAD - 10, hd, C.dim, 'right'); T((h3 || '').toUpperCase(), cE, HEAD - 10, hd, C.dim, 'right');
     let y = HEAD;
     for (const r of rows) {
       const h = hOf(r), mid = y + h / 2; x.fillStyle = C.card; x.beginPath(); x.roundRect(PAD, y, W - PAD * 2, h, 11); x.fill();
@@ -107,17 +107,17 @@
         r.lines.forEach(([n, side, bet, price], i) => { const ly = y + 28 + i * 27; let lx = PAD + 16; T(price, cP - 26, ly, F(700, 15, true), C.muted, 'right'); lx += T(n, lx, ly, F(700, 16), C.text, 'left', 190) + 9; if (side) lx += K.chip(side[0], side[1], lx, ly); T(bet, lx, ly, F(500, 14), C.muted, 'left', cP - 90 - lx); });
         T(r.line, PAD + 16, y + h - 13, F(500, 12.5), C.dim, 'left', cP - PAD - 40);
       } else {
-        const nx = PAD + 78, max = (r.legs ? 408 : cP - 14) - nx; K.face(im.get(r.img), r.name, PAD + 14, y + 14, 52);
+        const nx = PAD + 78, max = (r.legs ? c2 - 12 : cP - 14) - nx; K.face(im.get(r.img), r.name, PAD + 14, y + 14, 52);
         const nw = T(r.name, nx, y + 28, F(700, 18.5), C.text, 'left', max - (r.flag ? 80 : 0)); if (r.flag) K.chip(r.flag, r.flagK || 'w', nx + nw + 8, y + 27, 11);
         let bx = nx; if (r.side) bx += K.chip(r.side[0], r.side[1], bx, y + 49); T(r.bet, bx, y + 49, F(600, 14.5), C.text, 'left', nx + max - bx);
         T(r.line, nx, y + 68, F(500, 12.5), C.muted, 'left', max);
       }
-      if (r.legs) r.legs.forEach((l, i) => { const ly = y + 32 + i * 30; let lx = 420; if (l.role) { K.chip(l.role, 'g', lx, ly, 11); lx += 62; } if (l.side) K.chip(l.side[0], l.side[1], lx, ly); lx += 66; K.logo(im.get(bookImg(l.book)), l.bname, lx, ly - 16, 21); const pw = T(l.price, lx + 29, ly, F(700, 18, true), C.text); T(l.bname, lx + 37 + pw, ly, F(500, 13), C.muted, 'left', 735 - lx - 45 - pw); T(l.amt, cF, ly, F(700, 16, true), C.text, 'right'); });
+      if (r.legs) r.legs.forEach((l, i) => { const ly = y + 32 + i * 30; let lx = c2; if (l.role) { K.chip(l.role, 'g', lx, ly, 11); lx += 62; } if (l.side) K.chip(l.side[0], l.side[1], lx, ly); lx += 66; K.logo(im.get(bookImg(l.book)), l.bname, lx, ly - 16, 21); const pw = T(l.price, lx + 29, ly, F(700, 18, true), C.text); T(l.bname, lx + 37 + pw, ly, F(500, 13), C.muted, 'left', cF - 40 - lx - 45 - pw); T(l.amt, cF, ly, F(700, 16, true), C.text, 'right'); });
       else {
         const [b, bn, px] = r.price; K.logo(im.get(bookImg(b)), bn, cP, mid - 15, 30); T(px, cP + 40, mid + 1, F(700, 23, true), C.text); T(bn, cP + 40, mid + 19, F(500, 12.5), C.muted, 'left', 90);
         T(r.fair[0], cF, mid + 1, F(700, 20, true), C.text, 'right'); T(r.fair[1], cF, mid + 19, F(500, 11.5), C.muted, 'right');
       }
-      T(r.big, cE, mid + 2, F(700, 25, true), r.dull ? C.text : acc, 'right'); T(r.small, cE, mid + 20, F(500, 11.5), C.muted, 'right');
+      T(r.big, cE, mid + 2, F(700, 25, true), r.dull ? C.text : acc, 'right'); T(r.small, cE, mid + 21, spec.promo ? F(700, 13.5) : F(500, 11.5), spec.promo ? acc : C.muted, 'right');
       y += h + 8;
     }
     if (!rows.length) T('Nothing on this board right now.', PAD, HEAD + 34, F(500, 18), C.muted);

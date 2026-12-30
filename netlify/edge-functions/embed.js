@@ -111,6 +111,12 @@ const MODELS = { title: "The Models · Ron's Tools",
   desc: "Every model on the site, scored walk-forward over millions of player-games: how well it ranks, how honest its prices are, where the market still knows more, and what didn't work." };
 const PLAYS = { title: "Ron's Plays · Ron's Tools",
   desc: "Every player prop whose best book price beats both our fair and the market's, across NHL, NBA and NFL: the best options without the bad ones." };
+const PLAYS_LANE = {
+  grind: { title: "Grind · Ron's Plays", desc: "Unders and near-even lines where the best book price beats both our fair and the market's, across NHL, NBA and NFL." },
+  fun: { title: "Fun · Ron's Plays", desc: "Goals, touchdowns, threes and doubles where the best book price beats both our fair and the market's." },
+  grind10: { title: "Grind 10%+ · Ron's Plays", desc: "The short list: unders and near-even lines with a 10%+ edge on both our fair and the market's, up at least 30 minutes." },
+  fun10: { title: "Fun 10%+ · Ron's Plays", desc: "The short list of longshots: a 10%+ edge on both our fair and the market's, up at least 30 minutes." },
+};
 const PLAYS_ARBS = { title: "Arbs · Ron's Plays",
   desc: "Both sides of one player prop at two books, for less than they pay: the stake for each, the profit after fees and how long the gap has been open." };
 const PLAYS_PROMOS = { title: "Promos · Ron's Plays",
@@ -130,7 +136,7 @@ function metaFor(pathname) {
     return { title: lg ? R.title.replace(' · ', ` · ${lg} · `) : R.title, desc: R.desc.replace('{L}', lg || 'Champions League, Europa League, European top-five and MLS') };
   }
   if (segs[0] === 'models') return MODELS;
-  if (segs[0] === 'plays') return segs[1] === 'arbs' ? PLAYS_ARBS : segs[1] === 'promos' ? PLAYS_PROMOS : segs[1] === 'record' ? PLAYS_RECORD : segs[1] === 'tracker' ? PLAYS_TRACKER : PLAYS;
+  if (segs[0] === 'plays') return segs[1] === 'arbs' ? PLAYS_ARBS : segs[1] === 'promos' ? PLAYS_PROMOS : segs[1] === 'record' ? PLAYS_RECORD : segs[1] === 'tracker' ? PLAYS_TRACKER : PLAYS_LANE[String(segs[1] || '').toLowerCase().replace('-', '')] || PLAYS;
   return LANDING; // "/" and anything else -> the sport picker
 }
 
