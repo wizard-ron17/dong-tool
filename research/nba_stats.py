@@ -43,6 +43,13 @@ STATS = ["pts", "reb", "ast", "pra", "stl", "blk", "stk"]
 RATE = {**{st: (80, 600) for st in ("pts", "reb", "ast", "pra", "tpm")}, **{st: (300, None) for st in ("stl", "blk", "stk")}}
 SHARE = ("pts", "ast", "pra", "tpm")
 SHARE_TOP, SHARE_LR, SHARE_FORM, SHARE_C0, SHARE_CLIP = 9, 1.1, 0.6, 0.0599, 0.35
+# LINEUP (12/30): for assists and rebounds, what tonight's top nine usually make between them over a full 240: when the men who
+#   pass (or rebound) are out, somebody else does it. {stat: (rate power, form power, center)}. USUAL: his team's own assists per
+#   game so far, shrunk 8 games to the center: a team that passes keeps passing. Walk-forward: assists -10.4 (t -14, every season),
+#   rebounds -4.6 (t -10). PRA -3 there, nothing live, left out.
+LINEUP = {"ast": (1.0, 0.45, 3.25052), "reb": (1.0, 0.27, 3.77974)}
+LINEUP_CLIP, USUAL_K, USUAL_C = 0.4, 8, 25.775
+HELD = ("stl", "blk", "stk")   # an export keeps these three as they stand in nba_model.json: nothing about them changed, so nothing was re-tested
 LAST_FULL = "2025-26"          # exports fit on finished seasons only (the league constants are last season's)
 RUNGS = {"pts": [10, 15, 20, 25, 30, 35], "reb": [4, 6, 8, 10, 12, 14], "ast": [2, 4, 6, 8, 10, 12],
          "pra": [15, 20, 25, 30, 35, 40, 45], "stl": [1, 2, 3], "blk": [1, 2, 3], "stk": [1, 2, 3, 4]}
@@ -123,6 +130,13 @@ def build(through=None):
     top = D.groupby(["gid", "team"]).mproj.rank(ascending=False, method="first") <= SHARE_TOP
     own = D.mproj * np.exp(SHARE_LR * np.log(D.rate_pts.clip(1e-4)) + SHARE_FORM * D.r10_pts); tk = [D.gid, D.team]
     D["share"] = (np.log(D.implied * (D.mproj * top).groupby(tk).transform("sum") / 240 / (own * top).groupby(tk).transform("sum")) - SHARE_C0).clip(-SHARE_CLIP, SHARE_CLIP).fillna(0)
+    for st, (a, f, c0) in LINEUP.items():
+        if st not in STATS: continue
+        make = D.mproj * np.exp(a * np.log(D[f"rate_{st}"].clip(1e-4)) + f * D[f"r10_{st}"])
+        D[f"lineup_{st}"] = (-np.log((make * top).groupby(tk).transform("sum") * 240 / (D.mproj * top).groupby(tk).transform("sum")) + c0).clip(-LINEUP_CLIP, LINEUP_CLIP).fillna(0)
+    tg = TG[["gid", "team", "date", "season", "ast"]].sort_values("date"); gg = tg.groupby(["season", "team"]).ast; n = gg.cumcount()
+    tg["usual"] = np.log((gg.cumsum() - tg.ast + USUAL_K * USUAL_C) / (n + USUAL_K) / USUAL_C)
+    D = D.merge(tg[["gid", "team", "usual"]], on=["gid", "team"], how="left").fillna({"usual": 0})
     D["early"] = np.exp(-D.n_prior.fillna(0) / 3)                       # 1 in his first game of the season, ~0 by the tenth
     cats = D[["pts", "reb", "ast", "stl", "blk"]] >= 10
     D["dd"] = (cats.sum(axis=1) >= 2).astype(float); D["td"] = (cats.sum(axis=1) >= 3).astype(float)
@@ -138,10 +152,11 @@ def X_of(d, st):
     """COLS below. A stat has the share term or the implied total, never both: the other column is zeros (its coefficient stays 0)."""
     sh = st in SHARE
     return np.column_stack([np.ones(len(d)), np.log(d[f"rate_{st}"].clip(1e-4)), d[f"r10_{st}"], d.limp * (not sh),
-                            np.log(d[f"opp_{st}"].fillna(1).clip(0.7, 1.3)), d.home, d.early, d[f"r10_{st}"] * d.early, d.share * sh]).astype(float)
+                            np.log(d[f"opp_{st}"].fillna(1).clip(0.7, 1.3)), d.home, d.early, d[f"r10_{st}"] * d.early, d.share * sh,
+                            d[f"lineup_{st}"] if st in LINEUP else np.zeros(len(d)), d.usual * (st == "ast")]).astype(float)
 
 
-COLS = ["const", "lrate", "r10", "limp", "lopp", "home", "early", "r10_x_early", "share"]
+COLS = ["const", "lrate", "r10", "limp", "lopp", "home", "early", "r10_x_early", "share", "lineup", "usual"]
 
 
 def fit_stat(tr, st):
@@ -227,13 +242,15 @@ def main():
     # export: every stat fit on all finished seasons
     D, league, _ = build(LAST_FULL); fits = {st: fit_stat(D, st) for st in STATS}
     M = json.load(open(os.path.join(HERE, "nba_model.json")))
+    held = {st: {**M["stats"]["models"][st], "coef": (M["stats"]["models"][st]["coef"] + [0.0] * len(COLS))[:len(COLS)]} for st in HELD}
     M["stats"] = {
         "note": "research/nba_stats.py — mu = projected minutes x his rate x the game (Poisson GLM, log(minutes) offset); variance given minutes = a x lam^p; ladder mixed over minutes.",
         "cols": COLS, "prev_weight": 0.5, "form_k": 120, "rate": {st: {"k": RATE[st][0], "fade": RATE[st][1]} for st in STATS},
         "share": {"stats": [st for st in SHARE if st in STATS], "top": SHARE_TOP, "lrate": SHARE_LR, "form": SHARE_FORM, "c0": SHARE_C0, "clip": SHARE_CLIP},
+        "lineup": {**{st: {"lrate": a, "form": f, "c0": c0} for st, (a, f, c0) in LINEUP.items()}, "clip": LINEUP_CLIP, "usual_k": USUAL_K, "usual_c": USUAL_C},
         "prev2_weight": PREV2_W, "prev2_full": PREV2_FULL,
         "opp_shrink_games": 10, "clip": {"imp": [0.6, 1.4], "opp": [0.7, 1.3]},
-        "models": {st: {"coef": [float(x) for x in fits[st][0]], "a": fits[st][1], "p": fits[st][2], "rungs": RUNGS[st]} for st in STATS},
+        "models": {st: {"coef": [float(x) for x in fits[st][0]], "a": fits[st][1], "p": fits[st][2], "rungs": RUNGS[st]} for st in STATS if st not in HELD} | held,
         "league": league,
         "dd": {"v": float(R.v.iloc[-1]), "g_nodes": [float(x) for x in (gamma_dist.ppf((np.arange(7) + 0.5) / 7, 1 / R.v.iloc[-1], scale=R.v.iloc[-1]) if R.v.iloc[-1] > 0 else [1.0])], "blend_dd": blend["dd"], "blend_td": blend["td"], "l40_prior": 10,
                "base_dd": float(D[D.season == LAST_FULL].dd.mean()), "base_td": float(D[D.season == LAST_FULL].td.mean())},

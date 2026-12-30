@@ -81,7 +81,7 @@ def main():
         return (D[f"s_{st}"] + w * D[f"p_{st}"] + D.k2 * D[f"q_{st}"] + kk * tgt) / (D.s_min + w * D.p_min + D.k2 * D.q_min + kk)
 
     def score(D, st, rate):
-        E = D[["pid", "date", "gid", "season", st, "min", "limp", "share", "home", "early", "off", "mproj", f"opp_{st}"]].copy()
+        E = D[["pid", "date", "gid", "season", st, "min", "limp", "share", "usual", *([f"lineup_{st}"] if st in NS.LINEUP else []), "home", "early", "off", "mproj", f"opp_{st}"]].copy()
         E[f"rate_{st}"] = rate
         rs = E.groupby("pid")[st].transform(lambda x: x.shift(1).rolling(10, min_periods=1).sum()).fillna(0)
         rm = E.groupby("pid")["min"].transform(lambda x: x.shift(1).rolling(10, min_periods=1).sum()).fillna(0)

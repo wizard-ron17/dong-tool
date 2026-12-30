@@ -2392,7 +2392,7 @@
   function lcMetrics(r) {
     const f = r.f || {}, C = lcCfg();
     if (lc.kind === '3pm') return [
-      ['clock', r.min.toFixed(1), 'Projected minutes'],
+      ['clock', r.min.toFixed(1), r.pl != null ? `Minutes if he plays, about ${Math.round(r.pl * 100)}% to play` : 'Projected minutes'],
       ['target', f.tpa ?? '—', '3PA / game'],
       ['trend', (f.rate ?? 0).toFixed(2), 'Made threes / 36'],
       ['team', f.l10 ?? '—', 'Made threes / game, last 10'],
@@ -2401,7 +2401,7 @@
     ];
     const u = C.unit.replace('points + rebounds + assists', 'PRA').replace('steals + blocks', 'stocks');
     return [
-      ['clock', r.min.toFixed(1), 'Projected minutes'],
+      ['clock', r.min.toFixed(1), r.pl != null ? `Minutes if he plays, about ${Math.round(r.pl * 100)}% to play` : 'Projected minutes'],
       ['target', f.avg ?? '—', `${u[0].toUpperCase() + u.slice(1)} / game, ${f.avgWhen || ''}`],
       ['trend', f.l10 ?? '—', 'Last 10 games'],
       ['team', f.st10 != null ? Math.round(f.st10 * 100) + '%' : '—', 'Started, last 10'],
@@ -2511,7 +2511,7 @@
     points: { tabs: [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['pra', 'PRA']] },
     stocks: { tabs: [['stl', 'Steals'], ['blk', 'Blocks'], ['stk', 'Stocks']] },
   };
-  const BD_NOTE = 'Projected minutes (recent minutes, starts, teammates newly out, blowout risk) times his per-minute rate — this season and last, pulled toward his position — with his last ten games, the opponent\'s allowance and the team total against what tonight\'s lineup usually scores, spread over his minutes. Early in a season his recent games reach back past the summer, so they count for less. Beat each player\'s own last-20 hit rate at every line, walk-forward.';
+  const BD_NOTE = 'Projected minutes (recent minutes, starts, teammates newly out, blowout risk) times his per-minute rate — this season and last, pulled toward his position — with his last ten games, the opponent\'s allowance and the team total against what tonight\'s lineup usually scores (for assists and rebounds, how many this lineup usually makes), spread over his minutes. A team\'s minutes are pulled toward the 240 in a game. Early in a season his recent games reach back past the summer, so they count for less. Beat each player\'s own last-20 hit rate at every line, walk-forward.';
   const bdF = {};
   function bdState(nav) { return (bdF[nav] ||= RonUf.state(BD_SET[nav], { tab: BD[nav].tabs[0][0], open: false, line: 'auto', pos: 'ALL', game: 'all', sort: 'proj', q: '', view: 'cards' })); }   // RonUf.state: the sheet's Reset / what's changed
   function bdSet(nav, k, v, typing) {

@@ -243,6 +243,33 @@ export function teamShare(team, implied) {
   for (const p of top) { M += p.mproj; E += p.mproj * Math.exp(C.lrate * Math.log(Math.max(p.rate, 1e-4)) + C.form * p.form); }
   return E > 0 ? clip(Math.log(implied * M / 240 / E) - C.c0, -C.clip, C.clip) : 0;
 }
+/** Assists and rebounds (12/30, nba_stats.py LINEUP): above 0 when tonight's nine usually make fewer than a normal lineup, so
+ *  there are more left for each. team: [{ mproj, rate, form }] for that stat. */
+export function teamLineup(st, team) {
+  const C = MODEL.stats.lineup, c = C?.[st]; if (!c) return 0;
+  const top = [...team].sort((a, b) => b.mproj - a.mproj).slice(0, MODEL.stats.share.top); let M = 0, E = 0;
+  for (const p of top) { M += p.mproj; E += p.mproj * Math.exp(c.lrate * Math.log(Math.max(p.rate, 1e-4)) + c.form * p.form); }
+  return E > 0 ? clip(c.c0 - Math.log(E * 240 / M), -C.clip, C.clip) : 0;
+}
+/** The team's own assists per game so far, against a normal team's. games: its assist totals. */
+export function teamUsual(games) {
+  const C = MODEL.stats.lineup; if (!C) return 0;
+  return Math.log((games.reduce((a, x) => a + x, 0) + C.usual_k * C.usual_c) / (games.length + C.usual_k) / C.usual_c);
+}
+/**
+ * A team only has 240 minutes (12/30). Each man's projection is "if he plays", and 10th men and deeper play about half the
+ * time, so a list adds up past 240 on its own; weighted by his chance to play it should not. Part of what's over or short is
+ * shared out, most to the men with room to move (none at 0 or 48). Live boards 11/20-12/27, fit on one half and scored on the
+ * other: minutes error down in both (t -3.2 / -3.7); a plain sum forced to 240 was not.
+ * team: [{ min }] -> [{ min, plays }]
+ */
+export function balanceMinutes(team) {
+  const B = MODEL.balance; if (!B) return team.map(p => ({ min: p.min, plays: null }));
+  const plays = team.map(p => { const m = p.min / 10; return 1 / (1 + Math.exp(-(B.play[0] + B.play[1] * m + B.play[2] * m * m))); });
+  const room = team.map(p => p.min * (48 - p.min) / 48); let E = 0, Q = 0;
+  team.forEach((p, i) => { E += plays[i] * p.min; Q += plays[i] * room[i]; });
+  return team.map((p, i) => ({ min: Q > 0 ? clip(p.min + B.k * (240 - E) * room[i] / Q, 0, MODEL.minutes.cap ?? 44) : p.min, plays: plays[i] }));
+}
 /** His per-minute rate for a stat: season to date + half of last season, shrunk to his position (last season's).
  *  A thin last season (injury) lets the one before it in: weight prev2_weight x (1 - last season's minutes / prev2_full). */
 export function statRate(st, s, prev, pos, prev2) {
@@ -271,11 +298,11 @@ export function statOpp(st, team) {
   return ((allowed * n + S.opp_shrink_games * lg) / (n + S.opp_shrink_games)) / lg;
 }
 /** Expected count tonight at his projected minutes. */
-export function statMu(st, { rate, form, implied, share = 0, oppRatio, home, mproj, early = 0 }) {
+export function statMu(st, { rate, form, implied, share = 0, lineup = 0, usual = 0, oppRatio, home, mproj, early = 0 }) {
   const S = MODEL.stats, b = S.models[st].coef;
   const impR = implied != null ? implied / S.league.implied : 1;
   const z = b[0] + b[1] * Math.log(Math.max(rate, 1e-4)) + b[2] * form + b[3] * Math.log(clip(impR, ...S.clip.imp))
-          + b[4] * Math.log(clip(oppRatio, ...S.clip.opp)) + b[5] * (home ? 1 : 0) + b[6] * early + b[7] * form * early + (b[8] || 0) * share;
+          + b[4] * Math.log(clip(oppRatio, ...S.clip.opp)) + b[5] * (home ? 1 : 0) + b[6] * early + b[7] * form * early + (b[8] || 0) * share + (b[9] || 0) * lineup + (b[10] || 0) * usual;
   return Math.exp(z + Math.log(Math.max(mproj, 1)));
 }
 /** P(X >= k), NB with variance a x lam^p (floored at Poisson). */

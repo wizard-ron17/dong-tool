@@ -116,7 +116,7 @@ def export_threes():
     ldr = np.log1p(D.drought.fillna(82).clip(upper=82))
     X = np.column_stack([NS.X_of(D, "tpm"), ldr, ldr ** 2])
     b = TH.glm_poisson(X, D.tpm.values, D.off.values)
-    cols = ["const", "lrate", "form", "limp", "lopp", "home", "early", "form_x_early", "share", "ldr", "ldr2"]
+    cols = ["const", "lrate", "form", "limp", "lopp", "home", "early", "form_x_early", "share", "lineup", "usual", "ldr", "ldr2"]
     return {
         "note": "research/nba_threes_form2.py — made threes: Poisson GLM on the stats engine's columns (his rate, last-10 form, implied, opponent, home, early season) plus log(1 + games since his last made three) and its square; NB alpha 0.1 over minutes. A thin last season lets the one before in (prev2), as the stats engine.",
         "cols": cols, "coef": dict(zip(cols, [float(x) for x in b])), "rows": int(len(D)),
