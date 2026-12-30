@@ -238,7 +238,7 @@
     return `<button class="mb-row" onclick="RonBets.edit('${b.id}')">
       <span class="mb-main"><b>${b.legs.length > 1 ? `${b.legs.length}-leg parlay` : esc(b.n)}</b>
         ${b.legs.length > 1 ? `<span class="mb-legs">${b.legs.map((l) => `<span>${esc(l.n)} ${esc(l.s)}${l.res ? ` <i class="mb-r ${l.res}">${l.res === 'win' ? 'won' : l.res === 'loss' ? 'lost' : 'void'}</i>` : ''}</span>`).join('')}</span>` : ''}
-        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), /^Arb/.test(b.note) ? esc(b.note) : '', one?.act != null ? `finished with ${one.act}` : ''].filter(Boolean).join(' · ')}</small></span>
+        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), /^(Arb|Middle) with /.test(b.note) ? esc(b.note) : '', one?.act != null ? `finished with ${one.act}` : ''].filter(Boolean).join(' · ')}</small></span>
       <span class="mb-px"><b>${am(b.odds)}</b><small>${esc(b.book)}</small><small>${usd(b.stake)}${b.free ? ' free' : ''}</small></span>
       <span class="mb-out"><b class="${settled ? (P > 0 ? 'pos' : P < 0 ? 'neg' : '') : ''}">${settled ? (b.status === 'push' ? 'Push' : usd(P, true)) : b.status === 'check' ? 'Check payout' : late ? (canGrade(b) ? 'Started' : 'Mark result') : `to win ${usd(b.stake * (dec(b.odds) - 1))}`}</b>
         <small>${c != null ? `${w != null ? `wCLV ${pc(w)} · ` : ''}CLV ${pc(c)}` : !settled && ev != null ? `EV ${pc(ev)}` : settled ? RES[b.status] : ''}</small></span></button>`;
