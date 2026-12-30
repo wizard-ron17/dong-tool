@@ -1250,7 +1250,7 @@
   // on raw GitHub (local/publish.mjs), and a tracker that lives in the visitor's browser (mybets.js, 12/24). ?pub on the Mac shows the public page.
   window.RP_LOCAL = !/[?&]pub\b/.test(location.search) && /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|[\w-]+\.local)$/.test(location.hostname);
   RonChrome.mount({ sport: "plays", season: "today", credit: "Ron's Plays", source: RP_LOCAL ? "your odds build" : "Ron's odds snapshot",
-    nav: [['picks', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>', 'Picks'],
+    nav: [['picks', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>', 'Model EV'],
           ['record', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20v-7M12 20V5.5M19 20v-10"/></svg>', 'Record'],
           ['tracker', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>', 'Tracker'],
           ['bot', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 8V4.5M9.5 13h.01M14.5 13h.01M9.5 16h5"/></svg>', 'Bot']].filter(([k]) => RP_LOCAL || k !== 'bot') });
@@ -1772,7 +1772,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const fbody = [
       changed ? `<div class="rf-chg"><span><b>${changed} changed:</b> ${chg.map(esc).join(' · ')}</span><button onclick="setF('reset')">Reset all</button></div>` : '',
       `<div class="rf-chg rf-lk"><span>Keep these filters: bookmark this link, or open it on another device.</span><button onclick="copyLink(this)">Copy link</button></div>`,
-      sec('Picks', [
+      sec('Model EV', [
         row('Sport', seg('sport', [['all', 'All'], ...Object.keys(LBL.sp).map(s => [s, LBL.sp[s]])], F.sport), '', F.sport !== 'all'),
         ...(F.lane === 'all' || LIST_L[F.lane] ? [oddsRow('grind', 'Grind odds'), oddsRow('fun', 'Fun odds')] : [oddsRow(F.lane, 'Odds')]),
         // 11/13 lead_time.py: NBA / NHL picks first seen within 3h of the start +12%, 6h+ out about 0%; NFL showed no such gap
@@ -1823,7 +1823,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       body = `<div class="rc-tablewrap"><table class="rc-table u-tbl">${uiCols(G)}
         <thead>${uiBand(G)}<tr>${th('player', 'Player', 'Player', '')}<th>Bet</th>${th('odds', 'Best price', 'The longest price at your books that clears both fairs')}
           ${th('ron', 'Ron', "Ron's fair: our model, no vig")}${th('blend', 'Blend', "Ron's fair and the market's mixed with the weight our model earned in this market on closing lines")}${th('mkt', 'Market', "The market's fair: every book holding both sides, devigged, the median")}
-          ${th('evo', 'EV Ron', 'EV against our fair')}${th('ev', 'EV Blend', 'EV against the blend: what Picks ranks by')}${th('evc', 'EV Mkt', "EV against the market's fair")}
+          ${th('evo', 'EV Ron', 'EV against our fair')}${th('ev', 'EV Blend', 'EV against the blend: what Model EV ranks by')}${th('evc', 'EV Mkt', "EV against the market's fair")}
           ${th('time', 'Start', 'Start time', '')}<th>Game</th></tr></thead>
         <tbody>${rows.map((r, i) => `<tr onclick="openPick(${i})"${parAttr(leg(r))}>
           <td><b>${esc(r.n)}</b> <span class="dim">${esc(r.t || '')}</span>${injChip(r)}${heldChip(r)}${ladChip(r)}${r.fishy ? ' ' + badge('check', 'Check', `Check: ${checkWhy(r)}. Tap for what to check.`) : ''}${oldChip(r)}${stlChip(r)}${modelChip(r)}${r.outlier ? ' ' + badge('out', 'Outlier', `Only ${bookName(r.top.b)} has ${bpx(r.top.b, r.top.o)}: ${(r.gap * 100).toFixed(0)}% more profit than the next best, ${bpx(r.next.b, r.next.o)} at ${bookName(r.next.b)}`) : ''}${betterChip(r)}</td>
@@ -2073,7 +2073,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       </div>`}`;
     pickLabel();
   }
-  // the book rows: EV Blend leads (what Picks ranks by); the selected book is the one Track uses
+  // the book rows: EV Blend leads (what Model EV ranks by); the selected book is the one Track uses
   function pickRows() {
     const { r, b: sel } = cur, mine = new Set(F.books || defaultBooks());
     const decAm = (d) => Odds.dec(d);
@@ -2660,7 +2660,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       const mk = (p) => `${SPN[p.sport] || p.sport} · ${mkName(p)}`;
       const gradedRows = xs.filter(p => p.result && p.result !== 'pending').sort((p, q) => String(q.start).localeCompare(String(p.start)));
       body = `${heroHtml(xs, a, K, kelly)}
-        <div class="result-meta">1u = 1% of bankroll · ${K.avg.toFixed(2)}u average stake · ${K.big.toFixed(1)}u biggest stake · ${LST ? (RF.list === 'grind10' ? 'Grind 10%+: ⅛ Kelly on the agreed edge, 3u at most, winnings' : 'Fun 10%+: ¼u each, winnings') : kelly ? "¼ Kelly on the blend's EV, winnings" : 'Winnings'} taken out so stakes don't grow · ${RF.lane === 'shadow' ? 'Blend only, never shown as picks: every line that cleared the blend but not the market\'s fair, at the best shown book' : 'Every pick Picks showed'}, ${kelly ? 'at' : '1 unit at'} the price it was logged at · graded ${graded}${O?.picks?.length ? ` · <a href="#" class="rpo-link" onclick="event.preventDefault();setR('tab','open')">${O.picks.length} open</a>` : ''}</div>
+        <div class="result-meta">1u = 1% of bankroll · ${K.avg.toFixed(2)}u average stake · ${K.big.toFixed(1)}u biggest stake · ${LST ? (RF.list === 'grind10' ? 'Grind 10%+: ⅛ Kelly on the agreed edge, 3u at most, winnings' : 'Fun 10%+: ¼u each, winnings') : kelly ? "¼ Kelly on the blend's EV, winnings" : 'Winnings'} taken out so stakes don't grow · ${RF.lane === 'shadow' ? 'Blend only, never shown as picks: every line that cleared the blend but not the market\'s fair, at the best shown book' : 'Every pick Model EV showed'}, ${kelly ? 'at' : '1 unit at'} the price it was logged at · graded ${graded}${O?.picks?.length ? ` · <a href="#" class="rpo-link" onclick="event.preventDefault();setR('tab','open')">${O.picks.length} open</a>` : ''}</div>
         ${(() => {
           // the chart: every graded bet in time order, 1 unit each, against what its EV shown said it would make
           const g = xs.filter(p => p.res === 'win' || p.res === 'loss' || p.res === 'push' || p.res === 'void').sort((p, q) => String(p.start).localeCompare(String(q.start)));
