@@ -5,7 +5,8 @@
 // file; any other book draws Google's favicon for its site. Caesars: the sportsbook's green trophy (Google's is the casino
 // laurel). Fanatics: the F from its sportsbook app icon on white (the plain black F vanished on the dark board).
 // PropBuilder: the PropKingz-branded tile OddsJam uses (Ron's image).
-window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, { caesars: '/icons/books/caesars.png', fanatics: '/icons/books/fanatics.png', propbuilder: '/icons/books/propbuilder.png' });
+// our own copies, so a share card can draw them (share.js); a book not here falls back to its site's icon
+window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntries('bet365 betmgm betonline betopenly betrivers bovada caesars cdna circa draftkings fanatics fanduel fliff hard_rock kalshi novig pinnacle polymarket_us propbuilder prophetx thescore'.split(' ').map((b) => [b, `/icons/books/${b}.png`])));
 //
 // local/odds-server.mjs keeps a live board of every book's price for the markets we price;
 // this asks it for the page's sport every 10s and fills the board's market columns. On any

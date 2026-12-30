@@ -32,6 +32,12 @@ const MIME = {
 http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split('?')[0]);
   const filePath = path.join(ROOT, urlPath);
+  // NHL pictures for the share cards, passed through as netlify.toml does
+  if (/^\/nhl-img\/(mugs|logos)\/nhl\/[\w\/.-]+\.(png|svg)$/.test(urlPath) && !urlPath.includes('..')) {
+    fetch('https://assets.nhle.com' + urlPath.slice(8)).then(async r => { const b = Buffer.from(await r.arrayBuffer()); res.writeHead(r.status, { 'Content-Type': r.headers.get('content-type') || 'image/png' }); res.end(b); })
+      .catch(() => { res.writeHead(502); res.end(); });
+    return;
+  }
 
   // Guard against path traversal, then serve the file if it really exists.
   // a folder with its own index.html (/models/) is a page, as on Netlify. Inside an app too: /plays/tracker/

@@ -9,6 +9,7 @@
 <script src="/app.js"></script>
 <script src="/chrome.js"></script>
 <script src="/modal.js"></script>
+<script src="/share.js"></script>
 <script src="/board.js"></script>
 <meta name="theme-color" content="#05080f">
 <meta name="description" content="Ron's Plays: every player prop whose best book price beats both our fair and the market's, across NHL, NBA and NFL, with its full graded record.">
@@ -1821,6 +1822,31 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
         return `<div class="rp-books2"><div class="rp-bg-top"><span><b>${nOn} of ${books.length}</b> books${F.books ? '' : ' (every book)'}</span><span>${uiChip('setF', 'books', 'all', 'Every book', F.books ? 'x' : 'all')}${uiChip('setF', 'books', 'none', 'Clear', F.books && !F.books.length ? 'none' : 'x')}</span></div>${G}</div>`;
       })()}</details>`;
   }
+  // ── Share cards (share.js, 12/30): the board as you have it filtered and sorted, one pick, or the arbs / promos on screen ──
+  // Times and "as of" are Eastern, since the picture goes to people anywhere. Nothing about your own bets is on one.
+  const etT = (t, o) => new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York', ...o });
+  const shWhen = (r) => etT(r.g.start, { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' ET', shAsOf = (t) => `${etT(t, { weekday: 'short', month: 'short', day: 'numeric' })} · prices as of ${etT(t, { hour: 'numeric', minute: '2-digit' })} ET`;
+  const shBk = (b) => FULL[bookName(b)] || bookName(b), shFaces = async () => { if (!FACES) try { FACES = await (await fetch(SRC.faces)).json(); } catch (e) {} };
+  const shSide = (r) => r.yn ? (r.side === 'no' ? ['No', 'u'] : null) : [`${r.side === 'yes' ? 'O' : 'U'} ${r.L}`, r.side === 'yes' ? 'o' : 'u'], shStat = (r) => LBL[r.sp][r.fam] || r.fam;
+  const shWho = (r) => ({ name: r.n, img: r.img || faceOf(SPREF[r.sp], r.n), line: `${LBL.sp[r.sp]} · ${gameLbl(r)} · ${shWhen(r)}` });
+  const shFlag = (r) => r.inj ? { flag: 'Injury' } : r.fishy ? { flag: 'Check' } : {};
+  const shPick = (r, x = r.top) => ({ ...shWho(r), ...shFlag(r), side: shSide(r), bet: shStat(r), price: [x.b, shBk(x.b), Odds.px(x.o)], fair: [Odds.am(r.blend), `Ron ${Odds.am(r.p)} · Mkt ${Odds.am(r.cons)}`],
+    big: pctS(r.blend * x.d - 1), small: `Ron ${pctS(r.p * x.d - 1)} · Mkt ${pctS(r.cons * x.d - 1)}`, txt: `${r.n} ${betText(r)} ${Odds.px(x.o)} at ${shBk(x.b)} · blend ${Odds.am(r.blend)} · EV ${pctS(r.blend * x.d - 1)} · ${gameLbl(r)}` });
+  const shLane = () => LIST_L[F.lane]?.[0] || { grind: 'Grind', fun: 'Fun', all: 'Every pick' }[F.lane];
+  const shCount = (n, k, w) => n > k ? ` · ${k} of ${n.toLocaleString('en-US')} ${w}` : '';
+  async function shPicks(rows) { await shFaces(); return { kind: 'bets', title: `Model EV · ${shLane()}`, sub: shAsOf(D.at) + shCount(rows.length, 10, 'picks'), cols: ['Best price', 'Fair (blend)', 'EV'], rows: rows.slice(0, 10).map(r => shPick(r)), foot: "EV after fees, against our fair and the market's blended. Prices move: check yours.", path: 'plays' }; }
+  async function shParlays(list) { return { kind: 'bets', title: `Model EV · ${F.legs}-leg parlays`, sub: shAsOf(D.at) + (F.boost ? ` · with a ${Math.round(F.boost * 100)}% boost` : ''), max: 5, cols: ['Price', 'Fair (blend)', 'EV'], path: 'plays',
+    rows: list.slice(0, 5).map(P => { const px = `${P.sgp && !P.q ? '≈ ' : ''}${decAmS(P.pay)}`; return { lines: P.legs.map(c => [c.r.n, shSide(c.r), shStat(c.r), Odds.px(c.x.o)]), line: [...new Set(P.legs.map(c => gameLbl(c.r)))].join(' · '), price: [P.b, shBk(P.b), px], fair: [Odds.am(P.B.p), P.sgp ? 'same game' : ''],
+      big: pctS(P.ev), small: `Ron ${pctS(P.evO)} · Mkt ${pctS(P.evC)}`, txt: `${P.legs.map(c => `${c.r.n} ${betText(c.r)}`).join(' + ')} ${px} at ${shBk(P.b)} · EV ${pctS(P.ev)}` }; }) }; }
+  // the open pick at the book selected on its card
+  async function shOne() {
+    await shFaces(); const { r, b } = cur, x = r.px.find(q => q.b === b) || r.top, e = (p) => pctS(p * x.d - 1), hero = shPick(r, x);
+    const books = r.px.filter(q => bookOn(q.b) && !q.old && !(q.x > 0 && q.x < 3)).sort((p, q) => q.d - p.d).map(q => { const v = r.blend * q.d - 1; return [q.b, shBk(q.b), Odds.px(q.o), pctS(v), v > 0]; });
+    return { kind: 'pick', title: r.n, sub: shAsOf(D.at), hero, books, path: 'plays', boxes: [["Ron's fair", Odds.am(r.p), Odds.pct(r.p), e(r.p)], ['Blend', Odds.am(r.blend), Odds.pct(r.blend), e(r.blend)], [`Market (${r.nf} books)`, Odds.am(r.cons), Odds.pct(r.cons), e(r.cons)]] };
+  }
+  window.RonShare?.set('pick', shOne);
+  const shLeg = (a, x, amt, role) => ({ role, side: a.yn ? (x.s ? ['Yes', 'o'] : ['No', 'u']) : [`${x.s ? 'O' : 'U'} ${a.mid ? a.ls[x.s ? 0 : 1] : a.L}`, x.s ? 'o' : 'u'], book: x.b, bname: bookName(x.b), price: Odds.px(x.o), amt });
+  const shLegT = (l) => `${l.side[0]} ${l.price} ${shBk(l.book)} (${l.amt})`;
   function renderPicks() {
     const el = document.getElementById('picks-content');
     if (loadErr) { el.innerHTML = `<div class="empty">${esc(loadErr)}</div>`; return; }
@@ -1844,7 +1870,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const k = SORT[F.sk] || SORT.ev;
     rows.sort((a, b) => { const x = k(a), y = k(b); return x < y ? -F.sd : x > y ? F.sd : b.ev - a.ev; });
     if (LIST_L[F.lane] && F.sk === 'ev') rows.sort((a, b) => b.list.ag - a.list.ag);   // a list reads by its edge now
-    shown = rows;
+    shown = rows; if (F.bet !== 'parlay') window.RonShare?.set('setF', () => shPicks(rows));
     const lanes = `<div class="picks-mode rp-lane">${[['grind', 'Grind', 'unders and near-even lines'], ['fun', 'Fun', 'goals, TDs, threes, doubles'], ['all', 'All', 'both lanes']].map(([v, l, s]) =>
       `<button class="picks-mode-btn${F.lane === v ? ' active' : ''}" onclick="setF('lane','${v}')">${l} <small>${v === 'all' ? n.grind + n.fun : n[v]}<span class="rp-ld"> · ${s}</span></small></button>`).join('')}</div>`
       + `<div class="picks-mode rp-lane rp-lists">${Object.entries(LIST_L).map(([v, [l, s]]) =>
@@ -2064,7 +2090,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const k = PSORT[F.psk] || PSORT.ev;
     all.sort((a, b) => (k(b) - k(a)) * -F.psd || b.ev - a.ev);
     const pages = Math.max(1, Math.ceil(all.length / PAGE)), pg = Math.min(F.pg || 0, pages - 1), list = shownPar = all.slice(pg * PAGE, pg * PAGE + PAGE);
-    setTimeout(() => nvFetch(list), 0);
+    setTimeout(() => nvFetch(list), 0); window.RonShare?.set('setF', () => shParlays(list));
     const hidden = (F.hide || []).filter(h => rows.some(r => leg(r).k === h)).length;
     const gm = { diff: 'different games', sgp: 'one game each', any: 'any games' }[F.games];
     const meta = `<div class="result-meta"><b>${all.length} parlays</b> · ${F.legs} legs, ${gm}${F.boost ? `, ${Math.round(F.boost * 100)}% boost` : ''} · from the ${rows.length} picks on screen, each leg +EV on both fairs at that book · ${F.books ? `your ${F.books.length} book${F.books.length > 1 ? 's' : ''}` : 'every book'}${hidden ? ` · ${hidden} leg${hidden > 1 ? 's' : ''} hidden <button class="rpp-unhide" onclick="unhideLegs()">Show</button>` : ''}</div>` + uiView('setF', F.view);
@@ -2135,6 +2161,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
 
   // ── A pick: every book, and Track (into the odds-viewer's tracker inbox) ──
   let cur = null;
+  const SHARE_ONE = '<button onclick="RonShare.open(\'pick\')" title="This pick as an image to share">↗ Share</button>';
   function openPick(i, b) {
     const r = typeof i === 'object' ? i : shown[i]; if (!r) return;
     cur = { r, b: b || r.top.b, kind: 'cash' };
@@ -2153,13 +2180,13 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       <div class="rp-books-t"><div class="rp-scroll"><table><thead><tr><th>Book</th><th class="num">Price</th><th class="num rp-lead">EV Blend</th><th class="num">EV Ron</th><th class="num">EV Mkt</th><th class="num">Limit</th></tr></thead>
         <tbody id="rp-rows">${pickRows()}</tbody></table></div>
         <div class="rp-foot">${LOCAL ? 'Tap a book to track it there, or Bet ↗ to open the bet at that book.' : 'Tap a book, then Track to log your bet, or Bet ↗ to open it at that book.'} Exchange prices are shown after their fees.${r.px.some(x => x.old) ? ' Dimmed: exchange quotes over an hour old, never counted as the best price.' : ''}</div></div>${rungsHtml(r)}
-      ${!LOCAL ? `<div class="rp-track"><div class="rp-acts"><button class="go" onclick="trackMine()" title="Save this bet in your tracker, in this browser only">Track at ${esc(bookName(cur.b))}</button><button onclick="pickParlay()" title="Add to the parlay slip">+ Parlay</button></div></div>` : `<div class="rp-track">
+      ${!LOCAL ? `<div class="rp-track"><div class="rp-acts"><button class="go" onclick="trackMine()" title="Save this bet in your tracker, in this browser only">Track at ${esc(bookName(cur.b))}</button><button onclick="pickParlay()" title="Add to the parlay slip">+ Parlay</button>${SHARE_ONE}</div></div>` : `<div class="rp-track">
         <div class="rp-form">
           <label>Odds you got<input id="rp-odds" type="text" inputmode="text" value="${Odds.box((r.px.find(x => x.b === cur.b) || r.top).o)}"></label>
           <label>Stake<input id="rp-stake" type="text" inputmode="decimal" placeholder="$"></label>
           <div class="rp-kind" role="group" aria-label="Bet type"><button class="on" data-k="cash" onclick="pickKind('cash')">Cash</button><button data-k="free" onclick="pickKind('free')">Free bet</button></div>
         </div>
-        <div class="rp-acts"><button class="go" id="rp-track" onclick="trackPick()"></button><button onclick="pickParlay()" title="Add to the parlay slip">+ Parlay</button></div>
+        <div class="rp-acts"><button class="go" id="rp-track" onclick="trackPick()"></button><button onclick="pickParlay()" title="Add to the parlay slip">+ Parlay</button>${SHARE_ONE}</div>
         <div class="rp-msg" id="rp-msg"></div>
       </div>`}`;
     pickLabel();
@@ -3192,9 +3219,11 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const controls = uiFilters('setF', F.open, [['', fb]], chg) + uiSearch('arbs-search', 'setF', F.q, 'Search a player, team or market…');
     const nMid = rows.filter(a => a.mid).length, hid = big.length - rows.length, low = all.length - big.length;
     const tot = `<div class="ab-tot"><label for="arb-total">Total to bet</label><span class="ab-in">$<input id="arb-total" type="text" inputmode="decimal" value="${F.atot}" onchange="setArbTotal(this.value)" onkeydown="if(event.key==='Enter')this.blur()"></span>
-      <div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']].map(([v, l]) => `<button class="view-btn${(F.view === 'table' ? 'table' : 'cards') === v ? ' active' : ''}" onclick="setF('view','${v}')">${l}</button>`).join('')}</div>${F.view === 'table' ? uiZoomBtn() : ''}
+      <div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']].map(([v, l]) => `<button class="view-btn${(F.view === 'table' ? 'table' : 'cards') === v ? ' active' : ''}" onclick="setF('view','${v}')">${l}</button>`).join('')}</div>${F.view === 'table' ? uiZoomBtn() : ''}${window.RonShare ? RonShare.button('arbs', 'The first 10 as an image to share') : ''}
       <span class="ab-n"><b>${rows.length}</b> ${(lo ? 'low-hold' : 'arb') + (rows.length === 1 ? '' : 's')} now${lo ? ` at ${F.ahold}% or less` : ''}${nMid ? `, ${nMid} of them ${nMid === 1 ? 'a middle' : 'middles'}` : ''}${low ? ` · ${low} under ${F.amin}%` : ''}${hid ? ` · ${hid} <button class="rf-link" onclick="setF('achk',1)">too good to trust</button>` : ''}</span></div>`;
     arbShown = rows.map(arbKey);
+    window.RonShare?.set('arbs', async () => { await shFaces(); return { kind: 'bets', two: 1, title: lo ? 'Low-holds' : 'Arbs', sub: shAsOf((lo ? HD : A).at) + shCount(rows.length, 10, lo ? 'low-holds' : 'arbs'), cols: ['Both bets', 'Stake', lo ? 'Hold' : 'Profit'], path: 'plays/arbs', foot: 'After exchange fees. Prices move: check both before you bet either.',
+      rows: rows.slice(0, 10).map(a => { const S = arbStakes(a), legs = [a.y, a.n0].map((x, i) => shLeg(a, x, usd(S.s[i]))); return { ...shWho(a), bet: arbStat(a), legs, ...(a.mid ? { flag: 'Middle', flagK: 'o' } : a.chk ? { flag: 'Check' } : arbNotes(a, a.y, a.n0, true).length ? { flag: 'Rules' } : {}), big: pct1(a.m), small: make(S), dull: lo, txt: `${a.n} ${arbStat(a)}: ${legs.map(shLegT).join(' + ')} · ${pct1(a.m)}` }; }) }; });
     const side = (a, x) => a.yn ? `<span class="rp-side ${x.s ? 'o' : 'u'}">${x.s ? 'Yes' : 'No'}</span>` : `<span class="rp-side ${x.s ? 'o' : 'u'}">${x.s ? 'O' : 'U'} ${a.mid ? a.ls[x.s ? 0 : 1] : a.L}</span>`;
     const chips = (a) => (a.mid ? ' ' + badge('mid', 'Middle', arbMidTip(a)) : '') + (a.chk ? ' ' + badge('check', 'Check', 'Over 8% profit, or one price far off the market: usually a mistake the book will cancel, or news. Confirm both prices first.') : '')
       + (arbNotes(a, a.y, a.n0, true).length ? ' ' + badge('rules', 'Rules', arbNotes(a, a.y, a.n0, true).join(' ')) : '') + (arbDone(arbKey(a)) ? ' ' + badge('held', 'Tracked', 'You tracked this one') : '');
@@ -3279,8 +3308,10 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const px = (a, x) => bookHtml(x.b, x.o) + (T.k === 'boost' && x === P(a) ? ` <small class="pr-bst" title="With the boost">→ ${Odds.px(+boosted(x.o, T))}</small>` : '');
     const two = (f) => `<div class="ab-2"><span>${f[0]}</span><span>${f[1]}</span></div>`, ck = (a) => { const t = agoS(Math.min(...[a.y, a.n0].map(x => rdAt(x.b) || HD.at))); return t === 'just now' ? t : t + ' ago'; };
     const role = ['<i class="ab-role on">Promo</i>', '<i class="ab-role">Hedge</i>'], kept = (a) => { const [A0, B0] = proAB(S0, P(a).d, T), H = stake(a); return Math.min(A0 - H, B0 + H * Q(a).d - H); }, keepS = (a) => usdF(kept(a)), pc = (a) => `${Math.round(kept(a) / of * 100)}%`;
-    const head = `<div class="ab-tot"><div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']].map(([v, l]) => `<button class="view-btn${(F.view === 'table' ? 'table' : 'cards') === v ? ' active' : ''}" onclick="setF('view','${v}')">${l}</button>`).join('')}</div>${F.view === 'table' ? uiZoomBtn() : ''}
+    const head = `<div class="ab-tot"><div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']].map(([v, l]) => `<button class="view-btn${(F.view === 'table' ? 'table' : 'cards') === v ? ' active' : ''}" onclick="setF('view','${v}')">${l}</button>`).join('')}</div>${F.view === 'table' ? uiZoomBtn() : ''}${window.RonShare ? RonShare.button('promos', 'The first 10 as an image to share') : ''}
       <span class="ab-n"><b>${all.length.toLocaleString('en-US')}</b> ${all.length === 1 ? 'way' : 'ways'} to use it${hid ? ` · ${hid} <button class="rf-link" onclick="setF('achk',1)">too good to trust</button>` : ''}</span></div>`;
+    window.RonShare?.set('promos', async () => { await shFaces(); return { kind: 'bets', two: 1, title: `${PRO[T.k][0]}${T.k === 'boost' ? ` ${T.p}%` : ''}: ways to cash it`, sub: shAsOf(HD.at) + shCount(all.length, 10, 'ways'), cols: ['Both bets', 'Stake', 'You keep'], path: 'plays/promos', foot: 'At least this much whichever side wins, after exchange fees. Check both prices first.',
+      rows: rows.slice(0, 10).map(a => { const legs = [shLeg(a, P(a), usd(S0), 'Promo'), shLeg(a, Q(a), usd(stake(a)), 'Hedge')]; return { ...shWho(a), bet: arbStat(a), legs, ...(a.chk ? { flag: 'Check' } : arbNotes(a, a.y, a.n0, true).length ? { flag: 'Rules' } : {}), big: keepS(a), small: `${pc(a)} ${ofT}`, txt: `${a.n} ${arbStat(a)}: ${legs.map(shLegT).join(', hedge ')} · keep ${keepS(a)}` }; }) }; });
     let body;
     if (F.view === 'table') {
       const G = [['', 1], ['Both bets', 3, 'price'], ['You keep', 2, 'sit'], ['Timing', 2, 'game']], th = (k, l, tip, cls = 'num') => `<th class="${cls}${proS[0] === k ? ' on' : ''}" onclick="proSort('${k}')" title="${esc(tip)}">${l}${proS[0] === k ? (proS[1] < 0 ? ' ▴' : ' ▾') : ''}</th>`;
