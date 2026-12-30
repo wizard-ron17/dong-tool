@@ -1032,6 +1032,7 @@
   .rp-kind { display: flex; background: var(--surface1); border: 1px solid var(--border); border-radius: 8px; padding: 2px; }
   .rp-kind button { background: none; border: none; color: var(--muted); font: 700 0.78rem var(--font-b); padding: 0.42rem 0.65rem; border-radius: 6px; cursor: pointer; white-space: nowrap; }
   .rp-kind button.on { background: var(--surface2); color: var(--text-strong); }
+  .rp-later { margin: 0 0 0.8rem; } .rp-later button { background: var(--surface1); border: 1px solid var(--border2); border-radius: 9px; color: var(--text); font: 600 0.82rem var(--font-b); padding: 0.5rem 0.8rem; cursor: pointer; } .rp-later span { color: var(--accent); font-weight: 700; margin-left: 0.35rem; }
   .rp-acts { display: flex; gap: 0.5rem; margin-top: 0.65rem; }
   .rp-acts button { font: 700 0.86rem var(--font-b); padding: 0.62rem 0.9rem; border-radius: 9px; border: 1px solid var(--border2); background: var(--surface1); color: var(--text); cursor: pointer; }
   .rp-acts button.go { flex: 1; background: var(--accent); border-color: var(--accent); color: #04140a; }
@@ -1481,6 +1482,7 @@
       const r = await fetch(SRC.plays, FOPT);
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
+      if (d.far) d.rows.push(...d.far);   // NFL touchdowns later in the week (12/30): on the board, not in the Record until 2 days out
       // the public snapshot: picks only while it's fresh (the Mac sends one every 5 minutes) and only for games not started
       if (d.pub) { if (!(Date.now() - d.at < 30 * 60e3)) throw new Error('stale'); d.rows = d.rows.filter(x => Date.parse(x.g.start) > Date.now()); window.RonBets?.held(d.rows); }
       D = d; loadErr = null;
@@ -1837,7 +1839,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   const shBk = (b) => FULL[bookName(b)] || bookName(b), shFaces = async () => { if (!FACES) try { FACES = await (await fetch(SRC.faces)).json(); } catch (e) {} };
   const shSide = (r) => r.yn ? (r.side === 'no' ? ['No', 'u'] : null) : [`${r.side === 'yes' ? 'O' : 'U'} ${r.L}`, r.side === 'yes' ? 'o' : 'u'], shStat = (r) => LBL[r.sp][r.fam] || r.fam;
   const shWho = (r) => ({ name: r.n, img: r.img || faceOf(SPREF[r.sp], r.n), line: `${LBL.sp[r.sp]} · ${gameLbl(r)} · ${shWhen(r)}` });
-  const shFlag = (r) => r.inj ? { flag: 'Injury' } : r.fishy ? { flag: 'Check' } : {};
+  const farChip = (r) => r.far ? ' ' + badge('early', 'Early', 'Priced days before the game: injury news through the week can move this. It joins the Record once the game is 2 days away.') : '';
+  const shFlag = (r) => r.inj ? { flag: 'Injury' } : r.fishy ? { flag: 'Check' } : r.far ? { flag: 'Early', flagK: 'u' } : {};
   const shPick = (r, x = r.top) => ({ ...shWho(r), ...shFlag(r), side: shSide(r), bet: shStat(r), price: [x.b, shBk(x.b), Odds.px(x.o)], fair: [Odds.am(r.blend), `Ron ${Odds.am(r.p)} · Mkt ${Odds.am(r.cons)}`],
     big: pctS(r.blend * x.d - 1), small: `Ron ${pctS(r.p * x.d - 1)} · Mkt ${pctS(r.cons * x.d - 1)}`, txt: `${r.n} ${betText(r)} ${Odds.px(x.o)} at ${shBk(x.b)} · blend ${Odds.am(r.blend)} · EV ${pctS(r.blend * x.d - 1)} · ${gameLbl(r)}` });
   const shLane = () => LIST_L[F.lane]?.[0] || { grind: 'Grind', fun: 'Fun', all: 'Every pick' }[F.lane];
@@ -1940,7 +1943,10 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       `<button class="view-btn${F.bet === v ? ' active' : ''}" onclick="setF('bet','${v}')">${l}</button>`).join('')}</div>`;
     if (F.bet === 'parlay') { el.innerHTML = kinds + lanes + controls + parlaysHtml(rows); return; }
     const meta = `<div class="result-meta"><b>${rows.length} picks</b> · EV over 3% against our fair and ${F.depth}+ books' · ${LIST_L[F.lane] ? `${(() => { const t = etDay(new Date().toISOString()), c = D.lists?.[F.lane]?.[t] || 0; return `${c} listed today, ${rows.filter(r => etDay(r.g.start) === t).length} still up`; })()}${listOff.size ? ` · ${listOff.size} at books you've turned off` : ''} · edge 10%+ on both fairs, up 30m+` : F.lane === 'all' ? `Grind ${oddsLbl('grind')}, Fun ${oddsLbl('fun')}` : oddsLbl(F.lane)} · ${LIST_L[F.lane] ? (LOCAL ? 'your books' : (F.books ? "Ron's books that are also yours" : "Ron's books")) : F.books ? `your ${F.books.length} book${F.books.length > 1 ? 's' : ''}` : 'every book'}${Object.keys(LBL.sp).filter(modelOld).map(sp => ` · ${LBL.sp[sp]} model ${ageS(modelMin(sp))} old`).join('')}</div>` + uiView('setF', F.view);
-    if (!rows.length) { el.innerHTML = kinds + lanes + controls + meta + `<div class="empty">${LIST_L[F.lane] ? `Nothing on ${LIST_L[F.lane][0]} right now: a play joins once its edge clears 10% on both fairs at a price up 30 minutes at one of ${LOCAL ? 'your' : "Ron's"} books${!LOCAL && listOff.size ? `; ${listOff.size} listed today ${listOff.size > 1 ? 'are' : 'is'} at books you've turned off` : ''}.` : `Nothing clears both fairs ${F.lane === 'all' ? '' : 'in this lane '}right now${F.books ? ' at your books' : ''}.`}</div>`; return; }
+    // touchdowns later in the week, while the Starting filter hides them
+    let later = 0; if (['fun', 'all'].includes(F.lane) && F.when !== 'all' && ['all', 'nfl'].includes(F.sport)) { const w = F.when; F.when = 'all'; later = compute().filter(r => r.far && r.nf >= F.depth && (!F.out || r.outlier) && qOk(r) && heldOk(r)).length; F.when = w; }
+    const ahead = later ? `<div class="rp-later"><button onclick="setF('when','all')"><b>${later}</b> NFL touchdown pick${later === 1 ? '' : 's'} later this week <span>Show</span></button></div>` : '';
+    if (!rows.length) { el.innerHTML = kinds + lanes + controls + meta + ahead + `<div class="empty">${LIST_L[F.lane] ? `Nothing on ${LIST_L[F.lane][0]} right now: a play joins once its edge clears 10% on both fairs at a price up 30 minutes at one of ${LOCAL ? 'your' : "Ron's"} books${!LOCAL && listOff.size ? `; ${listOff.size} listed today ${listOff.size > 1 ? 'are' : 'is'} at books you've turned off` : ''}.` : `Nothing clears both fairs ${F.lane === 'all' ? '' : 'in this lane '}right now${F.books ? ' at your books' : ''}.`}</div>`; return; }
     const th = (key, label, tip, cls = 'num') => `<th class="${cls}" onclick="sortBy('${key}')" style="cursor:pointer" title="${esc(tip)}">${label}${F.sk === key ? (F.sd < 0 ? ' ▾' : ' ▴') : ''}</th>`;
     let body;
     if (F.view === 'table') {
@@ -1951,7 +1957,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
           ${th('evo', 'EV Ron', 'EV against our fair')}${th('ev', 'EV Blend', 'EV against the blend: what Model EV ranks by')}${th('evc', 'EV Mkt', "EV against the market's fair")}
           ${th('time', 'Start', 'Start time', '')}<th>Game</th></tr></thead>
         <tbody>${rows.map((r, i) => `<tr onclick="openPick(${i})"${parAttr(leg(r))}>
-          <td><b>${esc(r.n)}</b> <span class="dim">${esc(r.t || '')}</span>${injChip(r)}${heldChip(r)}${ladChip(r)}${r.fishy ? ' ' + badge('check', 'Check', `Check: ${checkWhy(r)}. Tap for what to check.`) : ''}${oldChip(r)}${stlChip(r)}${modelChip(r)}${r.outlier ? ' ' + badge('out', 'Outlier', `Only ${bookName(r.top.b)} has ${bpx(r.top.b, r.top.o)}: ${(r.gap * 100).toFixed(0)}% more profit than the next best, ${bpx(r.next.b, r.next.o)} at ${bookName(r.next.b)}`) : ''}${betterChip(r)}</td>
+          <td><b>${esc(r.n)}</b> <span class="dim">${esc(r.t || '')}</span>${injChip(r)}${farChip(r)}${heldChip(r)}${ladChip(r)}${r.fishy ? ' ' + badge('check', 'Check', `Check: ${checkWhy(r)}. Tap for what to check.`) : ''}${oldChip(r)}${stlChip(r)}${modelChip(r)}${r.outlier ? ' ' + badge('out', 'Outlier', `Only ${bookName(r.top.b)} has ${bpx(r.top.b, r.top.o)}: ${(r.gap * 100).toFixed(0)}% more profit than the next best, ${bpx(r.next.b, r.next.o)} at ${bookName(r.next.b)}`) : ''}${betterChip(r)}</td>
           <td>${betLabel(r)}</td>
           <td class="num" data-sv="${r.top.d}">${bookHtml(r.top.b, r.top.o)}${lsChip(r)}${upChip(r)}</td>
           ${uiFair(r.p)}${uiFair(r.blend)}${uiFair(r.cons, `${r.nf} bks${r.lad ? ' · ladder' : ''}`)}
@@ -1961,7 +1967,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       body = `<div class="pb-list">${rows.map((r, i) => `
         <div class="pb-card rp-card" onclick="openPick(${i})"${parAttr(leg(r))}>
           <div class="pb-info">
-            <div class="pb-nm">${esc(r.n)}<span class="pb-flag">${LBL.sp[r.sp]}</span>${injChip(r)}${ladChip(r)}</div>
+            <div class="pb-nm">${esc(r.n)}<span class="pb-flag">${LBL.sp[r.sp]}</span>${injChip(r)}${farChip(r)}${ladChip(r)}</div>
             <div class="pb-line">${lsChip(r)}${betLabel(r)} · ${esc(gameLbl(r))} · ${when(r)}${upS(r) ? ` · <span title="On the board since ${clk(r.on.a)}">up ${upS(r)}</span>` : ''}</div>
             ${why(r)}
           </div>
@@ -1972,7 +1978,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
           </div>
         </div>`).join('')}</div>`;
     }
-    el.innerHTML = kinds + lanes + controls + meta + body + `<div class="t3-note">A pick clears two bars: its price is more than 3% +EV against our fair <i>and</i> against the market's (the sharp books and exchanges, each devigged, the median right now; every book's when no sharp book prices it), and the two fairs sit close enough that the gap isn't news our model missed. Graded on the closes, picks that cleared both returned +19.9%; ones only our model liked lost. Ranked by EV against the blend, which leans on whichever side has graded sharper in that market. Picks here can be at any book; the Record leaves out Pinnacle, Circa and Bovada. Tap a pick for every book${LOCAL ? ' and to track it' : ''}; in parlay mode a tap adds it to the slip.</div>`;
+    el.innerHTML = kinds + lanes + controls + meta + ahead + body + `<div class="t3-note">A pick clears two bars: its price is more than 3% +EV against our fair <i>and</i> against the market's (the sharp books and exchanges, each devigged, the median right now; every book's when no sharp book prices it), and the two fairs sit close enough that the gap isn't news our model missed. Graded on the closes, picks that cleared both returned +19.9%; ones only our model liked lost. Ranked by EV against the blend, which leans on whichever side has graded sharper in that market. Picks here can be at any book; the Record leaves out Pinnacle, Circa and Bovada. Tap a pick for every book${LOCAL ? ' and to track it' : ''}; in parlay mode a tap adds it to the slip.</div>`;
   }
 
   // ── Parlays: the picks on screen, combined at one book ──
