@@ -73,6 +73,7 @@ def reduce_game(eid, gdate, gtype, season):
     if not s or not s.get("boxscore", {}).get("players"):
         return None
     comp = s["header"]["competitions"][0]
+    if not comp.get("status", {}).get("type", {}).get("completed"): return None      # still being played: 12 half games got cached for good on 12/18
     teams = {c["homeAway"]: c for c in comp["competitors"]}
     ab = {k: v["team"]["abbreviation"] for k, v in teams.items()}
     tid = {v["team"]["id"]: v["team"]["abbreviation"] for v in teams.values()}

@@ -18,6 +18,7 @@ import { reduceSummary, freshState, applyGame, BOX, STATE_VERSION } from './nba-
 import { MODEL, fam, minutesInputs, projectMinutes, pairHistory, pairF, threesRate, oppThreesRatio, threesMu, threesLadder, pWinTip, pTeamFirst, fbWeight, ftWeight,
   teamGap, teamShare, teamLineup, teamUsual, balanceMinutes, statRate, statForm, statOpp, statMu, statLadder, statNearEven, doublesPrice } from './nba-models.js';
 import { buildFun } from './nba-fun.js';
+import { SCORE, gamesOf, scoreState } from './nba-score.js';
 import { recapDetail, saveRecap, recapHas, savePrices, leagueRow, saveLeagueDays } from './nba-recap.js';
 import { updateVideos } from './nba-video.js';
 
@@ -620,8 +621,30 @@ async function main() {
     delete fun.careerFetched;
   } catch (e) { console.warn(`  watch lists not built: ${e.message}`); }
 
+  // ── 12) Final score, ours (12/30, scripts/nba-score.js): no betting line in it. Games still to tip through the day after the
+  // boards'; a started game keeps the last one a build saw. score-log.json keeps each beside the last lines, for grading.
+  let score = null;
+  try {
+    const was = Object.fromEntries((prevData.schedule || []).filter(g => g.our).map(g => [g.id, g.our])), LOG = new URL('../nba/score-log.json', import.meta.url);
+    const post = phases.find(p => p.key === 'post')?.start || null, S = scoreState().replay(gamesOf(readJSON(new URL('../nba/gamelog.json', import.meta.url), { cols: [], p: {} }), post));
+    const log = readJSON(LOG, { cols: ['date', 'away', 'home', 'awayPts', 'homePts', 'spread', 'total'], games: {} }), last = shiftDate(boardDate || today, 1);
+    // a day-to-day man counts for 60% of his minutes; one no longer on the roster for none
+    const play = (id, t) => { const r = rosters.get(t); if (r?.length && !r.some(a => String(a.id) === id)) return 0;
+      const st = injuries[id]?.status || ''; return OUT_STATUS.test(st) ? 0 : /day-to-day|questionable/i.test(st) ? 0.6 : 1; };
+    let n = 0;
+    for (const g of schedule) {
+      if (g.state !== 'pre') { if (was[g.id]) g.our = was[g.id]; continue; }
+      if (![2, 3, 5].includes(g.type) || g.date > last || !teams[g.home.ab] || !teams[g.away.ab]) continue;
+      const p = S.price({ home: g.home.ab, away: g.away.ab, date: g.date, po: g.type === 3 ? 1 : 0 }, play); if (!(p.h > 70 && p.a > 70)) continue;
+      g.our = { h: +p.h.toFixed(1), a: +p.a.toFixed(1) }; n++;
+      log.games[g.id] = [g.date, g.away.ab, g.home.ab, g.our.a, g.our.h, g.lines?.spread ?? null, g.lines?.total ?? null];
+    }
+    score = { sdM: SCORE.sdM, sdT: SCORE.sdT, w: 0.1 }; fs.writeFileSync(LOG, JSON.stringify(log));
+    console.log(`Final scores: ${n} games, league level ${S.level().toFixed(1)}`);
+  } catch (e) { console.warn(`  final scores not built: ${e.message}`); }
+
   const data = { generated: new Date().toISOString(), today, season: label, phase: now.key, phaseName: now.name, phases,
-    leadersFrom: fromPriors ? state.priorsSeason : label, teams, schedule, recap, injuries, leaders, threes, first, stats, fun };
+    leadersFrom: fromPriors ? state.priorsSeason : label, teams, schedule, recap, injuries, leaders, threes, first, stats, fun, score };
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));
   console.log(`Ghosts left off the boards: ${ghosts.length}${ghosts.length ? ' · ' + ghosts.join(', ') : ''}`);

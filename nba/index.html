@@ -907,6 +907,12 @@
   .scl-row em, .scl-tot em { font-style: normal; color: var(--muted); }
   .scl-tot { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.45rem; padding-top: 0.45rem; border-top: 1px solid var(--border); font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
   .scl-tot b { font-family: var(--font-d); color: var(--text-strong); }
+  .fsc { margin-bottom: 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); }
+  .fsc-r { display: grid; grid-template-columns: minmax(4.2rem, 1fr) repeat(var(--n), minmax(0, 1.35fr)); gap: 0.4rem; padding: 0.2rem 0; font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
+  .fsc-r > span:first-child { color: var(--muted); }
+  .fsc-r > span:not(:first-child) { text-align: right; }
+  .fsc-r em { font-style: normal; color: var(--muted); }
+  .fsc-h { font-family: var(--font-b); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; }
   .scl-src { margin-top: 0.4rem; font-size: 0.64rem; color: var(--dim); }
   .lu-p .lu-q { color: var(--gold); font-size: 0.58rem; }
   /* five a row, not hockey's three: narrower chips (NBA only) */
@@ -1849,7 +1855,7 @@
     const deck = D.schedule.filter(x => x.date === g.date), at = deck.findIndex(x => x.id === g.id);
     if (ngm.gid !== g.id) { ngm.gid = g.id; ngm.tab = 'proj'; }
     if (final && rcState === 'idle') loadRecap();          // a past night's prices and box
-    const T = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(L ? [['lines', 'Lines']] : []).concat([['lineup', 'Lineup']]).concat(final || live ? [['flow', 'Game']] : []);
+    const T = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(L || g.our ? [['lines', 'Lines']] : []).concat([['lineup', 'Lineup']]).concat(final || live ? [['flow', 'Game']] : []);
     if (!T.some(([v]) => v === ngm.tab)) ngm.tab = 'proj';
     const tabs = `<div class="sub-tabs u-tabs gm-tabs">${T.map(([v, l]) => `<button class="sub-btn${ngm.tab === v ? ' active' : ''}" onclick="nbaGmTab('${v}')">${l}</button>`).join('')}</div>`;
     const body = ngm.tab === 'matchup' ? nbaMatchup(g) : ngm.tab === 'lines' ? nbaLines(g) : ngm.tab === 'lineup' ? nbaLineup(g) : ngm.tab === 'flow' ? (final ? nbaReel(g) : '') + nbaFlow(g) : nbaBox(g);
@@ -1858,6 +1864,7 @@
         <div class="gm-mid">${mid}<div class="gm-wx">${esc(g.venue || '')}${at >= 0 ? ` · ${at + 1} / ${deck.length}` : ''}</div></div>
         <div class="gm-team end">${side(true)}<b>${esc(g.home.ab)}</b>${logoImg(g.home.ab, '')}</div>
       </header>
+      ${nbaScores(g) && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.ab)} ${g.our.a.toFixed(1)}</b> · <b>${esc(g.home.ab)} ${g.our.h.toFixed(1)}</b></div>` : ''}
       ${L?.impAway != null && !final ? `<div class="sl-facts">Implied <b>${esc(g.away.ab)} ${L.impAway}</b> · <b>${esc(g.home.ab)} ${L.impHome}</b>${L.book ? ` · ${esc(L.book)}` : ''}</div>` : ''}
       ${tabs}
       ${body}`;
@@ -2003,16 +2010,38 @@
     <p class="lr-note">Team numbers from every player's box this season (the game log), ranked among all 30. Defence is how much of each stat a team gives up against the league, the factor our player prices use.</p>`;
   }
 
+  // ── Final score: ours, the market's, and the two mixed (12/30, scripts/nba-score.js) ──
+  // Everything is read off two numbers, each team's expected points. Ours has no betting line in it; it doesn't beat the close
+  // (research/nba_score.py), so it's shown to read beside the market: no EV, no green, not in Ron's Plays.
+  function nbaScores(g) {
+    const S = D.score, L = g.lines, o = g.our; if (!S || !o) return null;
+    const row = (k, a, h, p) => ({ k, a, h, m: h - a, t: a + h, p: p ?? Phi((h - a) / S.sdM) });
+    const mk = L?.impAway != null ? row('Market', L.impAway, L.impHome, nbaPreWp(g)?.p) : null, us = row('Ours', o.a, o.h), w = S.w;
+    return { us, mk, bl: mk ? row('Blend', w * us.a + (1 - w) * mk.a, w * us.h + (1 - w) * mk.h, w * us.p + (1 - w) * mk.p) : null };
+  }
+  function nbaScoreCard(g) {
+    const s = nbaScores(g); if (!s) return '';
+    const C = [s.us, s.mk, s.bl].filter(Boolean), ab = esc(g.away.ab), hb = esc(g.home.ab), f1 = (x) => x.toFixed(1);
+    const fav = (c) => Math.abs(c.m) < 0.05 ? 'Even' : `${c.m > 0 ? hb : ab} −${f1(Math.abs(c.m))}`;
+    const win = (p) => `${Math.round(p * 100)}% <em>${fairOdds(p)}</em>`;
+    const R = [[ab, c => f1(c.a)], [hb, c => f1(c.h)], ['Spread', fav], ['Total', c => f1(c.t)], [`${ab} win`, c => win(1 - c.p)], [`${hb} win`, c => win(c.p)]];
+    return `<div class="fsc" style="--n:${C.length}">
+      <div class="fsc-r fsc-h"><span>${g.state === 'pre' ? 'Score' : 'Pre-tip'}</span>${C.map(c => `<span>${c.k}</span>`).join('')}</div>
+      ${R.map(([k, f]) => `<div class="fsc-r"><span>${k}</span>${C.map(c => `<span>${f(c)}</span>`).join('')}</div>`).join('')}
+      <div class="scl-src">Ours comes from tonight's players and both teams' scoring and defense, with no betting line in it. ${s.mk ? `Market is ${esc(g.lines.book || 'the book')}'s spread and total. Blend is 90% market. ` : ''}The closing line has been closer than ours, so read this as a second opinion, not an edge.</div>
+    </div>`;
+  }
+
   // ── Lines: DraftKings' via ESPN, open and now ──
   function nbaLines(g) {
-    const L = g.lines; if (!L) return '<div class="empty" style="padding:2rem 0">No lines posted yet.</div>';
+    const L = g.lines; if (!L) return nbaScoreCard(g) || '<div class="empty" style="padding:2rem 0">No lines posted yet.</div>';
     const O = L.open || {}, ab = g.away.ab, hb = g.home.ab;
     const row = (t, ml, sp, spo) => `<div class="scl-row"><span class="scl-team">${logoImg(t, 'scl-logo')}${esc(t)}</span>
       <span class="scl-v">${ml != null ? odds(ml) : '—'}</span><span class="scl-v">${sp != null ? sgn(sp) : '—'} <em>${spo != null ? odds(spo) : ''}</em></span></div>`;
     const mv = (lab, a, b) => { const moved = a != null && b != null && a !== b;
       return `<div class="scm-row"><span>${lab}</span><span class="scm-o">${a ?? '—'}</span><span>${moved ? '→' : ''}</span><span class="scm-c${moved ? ' moved' : ''}">${b ?? '—'}</span></div>`; };
     const w = nbaPreWp(g);
-    return `<div class="scl">
+    return `${nbaScoreCard(g)}<div class="scl">
       <div class="scl-title"><span class="sc-ln sc-book">${L.book === 'DraftKings' ? 'DK' : esc(L.book || 'Book')}</span>${esc(L.book || 'Sportsbook')} lines — the book's prices, not ours</div>
       <div class="scl-grid">
         <div class="scl-row scl-head"><span></span><span>Moneyline</span><span>Spread</span></div>
