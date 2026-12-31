@@ -633,13 +633,18 @@ async function main() {
       const st = injuries[id]?.status || ''; return OUT_STATUS.test(st) ? 0 : /day-to-day|questionable/i.test(st) ? 0.6 : 1; };
     if (label !== SCORE.start.season) throw new Error(`the model starts from ${SCORE.start.season}: refit research/nba_score.py --write`);
     const played = (t, d) => schedule.some(x => x.date === d && [2, 3, 5].includes(x.type) && (x.home.ab === t || x.away.ab === t) && !/postpon|cancel/i.test(x.detail));
+    // the market's own score, every book (the public odds snapshot; 30+ minutes old = not used), kept for grading
+    let ML = []; try { const r = await fetch('https://raw.githubusercontent.com/wizard-ron17/ron-odds/main/nba-lines.json', { signal: AbortSignal.timeout(8000) }), j = r.ok ? await r.json() : null; if (j && Date.now() - j.at < 30 * 60e3) ML = j.rows; } catch (e) { /* no snapshot: the ESPN line alone */ }
+    log.cols = ['date', 'away', 'home', 'awayPts', 'homePts', 'spread', 'total', 'mktMargin', 'mktTotal', 'mktHomeWin', 'books'];
     let n = 0;
     for (const g of schedule) {
       if (g.state !== 'pre') { if (was[g.id]) g.our = was[g.id]; continue; }
       if (![2, 3, 5].includes(g.type) || g.date > last || !teams[g.home.ab] || !teams[g.away.ab]) continue;
       const p = S.price({ home: g.home.ab, away: g.away.ab, date: g.date, po: g.type === 3 ? 1 : 0, b2bH: played(g.home.ab, shiftDate(g.date, -1)), b2bA: played(g.away.ab, shiftDate(g.date, -1)) }, play); if (!(p.h > 70 && p.a > 70)) continue;
       g.our = { h: +p.h.toFixed(1), a: +p.a.toFixed(1) }; n++;
-      log.games[g.id] = [g.date, g.away.ab, g.home.ab, g.our.a, g.our.h, g.lines?.spread ?? null, g.lines?.total ?? null];
+      const old = log.games[g.id]; log.games[g.id] = [g.date, g.away.ab, g.home.ab, g.our.a, g.our.h, g.lines?.spread ?? null, g.lines?.total ?? null];
+      const x = ML.find(r => r.h === g.home.ab && r.a === g.away.ab && Math.abs(Date.parse(r.s) - Date.parse(g.start)) < 12 * 3600e3);
+      if (x) log.games[g.id].push(x.m, x.t, x.p, x.n); else if (old?.length > 7) log.games[g.id].push(...old.slice(7));
     }
     score = { sdM: SCORE.sdM, sdT: SCORE.sdT, sdW: SCORE.sdW, w: 0.1 }; fs.writeFileSync(LOG, JSON.stringify(log));
     console.log(`Final scores: ${n} games, league level ${S.level().toFixed(1)}`);

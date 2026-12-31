@@ -52,7 +52,9 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntr
   const PUB = 'https://raw.githubusercontent.com/wizard-ron17/ron-odds/main/';
   const gameFile = (id) => String(id).replace(/[^\w@-]+/g, '_').replace(/@/g, '-at-');      // as publish.mjs names them
   const src = { board: (sp) => local ? `/api/odds/${sp}` : `${PUB}${sp}.json`, weights: () => local ? '/api/odds/weights' : `${PUB}weights.json`,
-    px: (sp) => local ? `/api/odds/${sp}/px` : `${PUB}${sp}-px.json` };
+    px: (sp) => local ? `/api/odds/${sp}/px` : `${PUB}${sp}-px.json`, lines: (sp) => local ? `/api/lines/${sp}` : `${PUB}${sp}-lines.json` };
+  // the market's own score per game (all books, 12/30), or [] when the Mac has been quiet 30 minutes
+  const gameLines = async (sp) => { try { const r = await fetch(src.lines(sp), fopt), j = r.ok ? await r.json() : null; return j && Date.now() - j.at < 30 * 60e3 ? j.rows : []; } catch (e) { return []; } };
   const fopt = local ? { cache: 'no-store' } : {};
   // S: sport -> { B, idx }, every board we hold; B / idx are the page's own sport's
   let sport = (location.pathname.split('/')[1] || '').toLowerCase() || null, B = null, idx = null, css = false;
@@ -1154,7 +1156,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntr
     document.head.appendChild(s);
   }
 
-  window.RonLive = { tab: setTab, history: (spec) => (local || !(spec.by || spec.at)) && loadHist().then(() => window.RonHistory?.open(spec)), historyBet: (bet) => local && loadHist().then(() => window.RonHistory?.openBet(bet)), start, th, cells, card, ev, keep, keepLeg, evM, evB, mktP, blendP, bestP, lineUp, mainLine, rung, ladder, head, evToggle, setEvOnly, setEvMode, paint, open, badLogo: (d) => badLogo.add(d),
+  window.RonLive = { gameLines, tab: setTab, history: (spec) => (local || !(spec.by || spec.at)) && loadHist().then(() => window.RonHistory?.open(spec)), historyBet: (bet) => local && loadHist().then(() => window.RonHistory?.openBet(bet)), start, th, cells, card, ev, keep, keepLeg, evM, evB, mktP, blendP, bestP, lineUp, mainLine, rung, ladder, head, evToggle, setEvOnly, setEvMode, paint, open, badLogo: (d) => badLogo.add(d),
     legCells, legRef, betLink, cost, feeTag, slipMkt, slipFairs, slipTrackCopy, slipPick, trackSlip, legCard, legEv, legEvB, legHead, legLine, legHtml, slipHtml, setSlipBook, pickSlipBook, toggleBooks, openBooks: () => { bookOpen = true; window.parRender?.(); }, setStake, setFree, legsChanged, boxCell, boxList, booksBtn, setBooks, showOff: () => { showOff = !showOff; fillModal(); },
     /** The visitor's books as a list, or null for every book; and the ones any loaded board names. */
     bookPref: () => mine && [...mine], seenBooks: () => Object.assign({}, ...Object.values(S).map(x => x.B.books)), setEv: (v) => { setEvMode(v); booksChanged(); }, get evMode() { return evMode; },
