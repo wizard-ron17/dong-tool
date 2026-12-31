@@ -13,6 +13,7 @@
 // exist for finished games only (and the feed has gaps, e.g. Sep 30 - Oct 6 2026), so a game with no
 // shifts yields null and the caller falls back to an older game.
 import { web, rest } from './nhl-api.js';
+import { sameName } from './same-name.js';
 
 const sec = (s) => { const [m, x] = String(s || '0:0').split(':').map(Number); return m * 60 + (x || 0); };
 
@@ -186,7 +187,7 @@ export async function buildLines({ schedule, maxNew = 60, log = console.log }) {
   // keep only what a team's current window needs
   const keepIds = new Set(Object.values(byTeam).flatMap(L => L.slice(0, KEEP).map(g => String(g.gameId))));
   for (const id of Object.keys(H.games)) if (!keepIds.has(id)) delete H.games[id];
-  fs.writeFileSync(HIST_PATH, JSON.stringify(H));
+  fs.writeFileSync(HIST_PATH, JSON.stringify(H, sameName));
   log(`  lines: ${got} new games read, ${Object.keys(teams).length} teams, ${Object.values(teams).reduce((n, t) => n + t.chg.length, 0)} role changes`);
   return { teams, pos, names };
 }

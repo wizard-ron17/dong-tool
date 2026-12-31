@@ -12,6 +12,7 @@
 //              the last goal add nothing to the goals model (research/nhl_due.py)
 import fs from 'node:fs';
 import { web, restPaged } from './nhl-api.js';
+import { sameName } from './same-name.js';
 
 const FUN = JSON.parse(fs.readFileSync(new URL('../research/nhl_fun.json', import.meta.url), 'utf8'));
 
@@ -134,7 +135,7 @@ export async function buildFun({ season, hist, today, schedule, picks, log }) {
   }
   for (const k of Object.keys(msLog.watch)) if (!nowKeys.has(k)) delete msLog.watch[k];
   msLog.reached.sort((a, b) => b.date.localeCompare(a.date));
-  fs.writeFileSync(MS_PATH, JSON.stringify(msLog));
+  fs.writeFileSync(MS_PATH, JSON.stringify(msLog, sameName));
 
   // ── Goal droughts for tonight's board ──
   // This season off players.json; a skater without a goal yet this season

@@ -5616,7 +5616,7 @@
   const LIVE = {};                 // "away|home" -> { as, hs, per, left, state, id, detail }
   const LIVE_EV = {};              // espn id -> [{ t, team, name }]
   const LIVE_BX = {};              // espn id -> team -> name key -> { g, a, sog, sv, ga } so far
-  const nhlNameKey = (n) => { const w = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’]/g, '').trim().split(/\s+/); return w.length ? (w[0][0] || '') + ' ' + w[w.length - 1] : ''; };
+  const nhlNameKey = (n) => { const w = String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.'’]/g, '').trim().split(/\s+/); return w.length ? (w[0][0] || '') + ' ' + (w[w.length - 1] === 'pettersson' && /^n(ils)?$/.test(w[1]) ? 'n ' : '') + w[w.length - 1] : ''; };   // Vancouver's two Elias Petterssons (scripts/same-name.js)
   /** Live fair for one box cell: the pregame mean over the part of the game that's left, on top of what he has.
    *  Time-based (regulation, then the overtime clock); score effects, empty nets and line juggling are not in it. */
   function nhlLiveCell(g, r, k, cell) {

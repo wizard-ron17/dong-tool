@@ -3,6 +3,7 @@
 //   api.nhle.com/stats/rest — the stats warehouse (skater/goalie summaries)
 // api-web answers 307 to the same path, so every fetch has to follow redirects
 // (Node's fetch does by default; curl needs -L and python's urllib needs a UA).
+import { renameApi } from './same-name.js';
 const WEB = 'https://api-web.nhle.com/v1';
 const REST = 'https://api.nhle.com/stats/rest/en';
 
@@ -11,7 +12,7 @@ async function getJson(url, tries = 3) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': 'dong-tool/1.0' } });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return await r.json();
+      return renameApi(await r.json());
     } catch (e) {
       if (i === tries) throw new Error(`${url} failed after ${tries}: ${e.message}`);
       await new Promise(res => setTimeout(res, 400 * i));

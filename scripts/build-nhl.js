@@ -11,6 +11,7 @@
 // NFL rolls itself over.
 import fs from 'node:fs';
 import { web, rest, restPaged, etDate, shiftDate } from './nhl-api.js';
+import { sameName } from './same-name.js';
 import { buildShotsBoard, TEAM_ABBREV } from './nhl-shots.js';
 import { gameGoalDetail } from './nhl-goal-detail.js';
 import { buildPlayersLog } from './nhl-players.js';
@@ -420,7 +421,7 @@ async function main() {
     graded++;
   }
   // -1 = did not dress (void). The app counts only 0 and 1.
-  fs.writeFileSync(HIST_PATH, JSON.stringify(hist));
+  fs.writeFileSync(HIST_PATH, JSON.stringify(hist, sameName));
   // The schedule's top pick per game — the frozen board's shortest price in it —
   // with its result, so every played game shows the pick it had at puck drop,
   // graded. Names ride along from the board they were frozen from (the history
@@ -469,7 +470,7 @@ async function main() {
     shHist[d] = rows.map(x => { const y = x.slice(); y[4] = dressed.has(x[0]) ? dressed.get(x[0]) : -1; return y; });
     shGraded++;
   }
-  fs.writeFileSync(SH_PATH, JSON.stringify(shHist));
+  fs.writeFileSync(SH_PATH, JSON.stringify(shHist, sameName));
   const shDone = Object.values(shHist).filter(r => r.every(x => x[4] != null)).length;
   console.log(`  shots history: ${Object.keys(shHist).length} nights frozen, ${shDone} graded${shGraded ? ` (${shGraded} new)` : ''}`);
 
@@ -500,7 +501,7 @@ async function main() {
     });
     phGraded++;
   }
-  fs.writeFileSync(PH_PATH, JSON.stringify(phHist));
+  fs.writeFileSync(PH_PATH, JSON.stringify(phHist, sameName));
   const phDone = Object.values(phHist).filter(r => r.every(x => x[4] != null)).length;
   console.log(`  hits/blocks history: ${Object.keys(phHist).length} nights frozen, ${phDone} graded${phGraded ? ` (${phGraded} new)` : ''}`);
 
@@ -527,7 +528,7 @@ async function main() {
     });
     svGraded++;
   }
-  fs.writeFileSync(SV_PATH, JSON.stringify(svHist));
+  fs.writeFileSync(SV_PATH, JSON.stringify(svHist, sameName));
   const svDone = Object.values(svHist).filter(r => r.every(x => x[4] != null)).length;
   console.log(`  saves history: ${Object.keys(svHist).length} nights frozen, ${svDone} graded${svGraded ? ` (${svGraded} new)` : ''}`);
 
@@ -570,7 +571,7 @@ async function main() {
     });
     ptGraded++;
   }
-  fs.writeFileSync(PT_PATH, JSON.stringify(ptHist));
+  fs.writeFileSync(PT_PATH, JSON.stringify(ptHist, sameName));
   const ptDone = Object.values(ptHist).filter(r => r.every(x => x[8] != null)).length;
   console.log(`  points history: ${Object.keys(ptHist).length} nights frozen, ${ptDone} graded${ptGraded ? ` (${ptGraded} new)` : ''}`);
 
@@ -643,7 +644,7 @@ async function main() {
   };
   const out = new URL('../nhl/data.json', import.meta.url);
   fs.mkdirSync(new URL('../nhl/', import.meta.url), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(output));
+  fs.writeFileSync(out, JSON.stringify(output, sameName));
   // News for the boards: ESPN's injury report + transaction wire, matched to
   // our ids by name and club off every current roster (scripts/news.js).
   try {
@@ -652,7 +653,7 @@ async function main() {
     for (const r of fun?.roster || []) seen.set(String(r.pid), r);
     for (const r of picks.picks || []) if (!seen.has(String(r.pid))) seen.set(String(r.pid), { pid: r.pid, name: r.name, team: r.team });
     const news = await buildNews('nhl', { players: [...seen.values()] });
-    fs.writeFileSync(new URL('../nhl/news.json', import.meta.url), JSON.stringify(news));
+    fs.writeFileSync(new URL('../nhl/news.json', import.meta.url), JSON.stringify(news, sameName));
     console.log(`  news: ${news.matched}/${news.total} injuries matched, ${news.tx.length} transactions, ${Object.keys(news.espn).length} ESPN ids`);
   } catch (e) { console.warn('  news skipped:', e.message); }
   const kb = (fs.statSync(out).size / 1024).toFixed(0);

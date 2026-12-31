@@ -23,7 +23,8 @@ const TEAM_FIX = {
   nhl: { LA: 'LAK', NJ: 'NJD', SJ: 'SJS', TB: 'TBL', UTAH: 'UTA', MON: 'MTL' },
 };
 
-export const normName = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+import { oneName } from './same-name.js';
+export const normName = (s) => String(oneName(s) || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/[.'’`-]/g, ' ').replace(/\b(jr|sr|ii|iii|iv|v)\b/g, ' ').replace(/\s+/g, ' ').trim();
 
 async function getJson(url) {
@@ -143,5 +144,6 @@ export async function buildNews(sport, { players = [], espnToOurs = null } = {})
   // name -> our id, for the page to tie a RotoWire headline ("Zay Flowers: …") to a card
   const names = {};
   for (const [k, pid] of byName) if (pid) names[k] = +pid || pid;
+  if (names['elias nils pettersson']) names['elias n pettersson'] = names['elias nils pettersson'];   // ESPN's and RotoWire's spelling
   return { generated: new Date().toISOString(), injuries, espn, names, tx: tx.slice(0, 60), rw: rw.slice(0, 60), matched, total };
 }

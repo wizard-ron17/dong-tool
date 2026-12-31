@@ -13,6 +13,7 @@
 // are resolved against the schedule — the same fix the shots model needed.
 import fs from 'node:fs';
 import { restPaged } from './nhl-api.js';
+import { sameName } from './same-name.js';
 
 const PATH = new URL('../nhl/players.json', import.meta.url);
 const REFRESH = 2;        // re-pull the newest dates we have, for late stat corrections
@@ -110,7 +111,7 @@ export async function buildPlayersLog({ season, schedule, recap, recapGames, pat
   out.goals.sort((a, b) => a.date.localeCompare(b.date) || a.gameId - b.gameId || a.k - b.k);
 
   out.generated = new Date().toISOString();
-  fs.writeFileSync(path, JSON.stringify(out));
+  fs.writeFileSync(path, JSON.stringify(out, sameName));
   const kb = (fs.statSync(path).size / 1024).toFixed(0);
   console.log(`  players.json: ${Object.keys(out.p).length} players, ${out.dates.length} dates` +
     `${todo.length ? ` (${todo.length} fetched)` : ''}, ${out.goals.length} goals — ${kb} KB`);
