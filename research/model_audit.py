@@ -353,8 +353,8 @@ def soccer():
 
 # ── Final scores (12/31): the home side's win chance, read off our two expected scores. Run nba_score.py / nfl_score.py first (they save wf.parquet).
 def finals():
-    for sp, note in (("Soccer", "the home side's win in 90 minutes, all eight competitions since 2022, priced before the lineups; no betting line in it"), ("NFL", "every game since 2021, playoffs included, ties left out; no betting line in it"), ("NBA", "regular season and playoffs, each season priced on earlier ones; no betting line in it")):
-        W = pd.read_parquet(os.path.join(HERE, ".cache/soccer/score-wf.parquet" if sp == "Soccer" else f".cache/{sp.lower()}_score/wf.parquet")); score(sp, "Final score", "home team wins", W.p, W.y, W.season.nunique(), tool="Schedule", note=note)
+    for sp, note in (("Soccer", "the home side's win in 90 minutes, all eight competitions since 2022, priced before the lineups; no betting line in it"), ("NHL", "every game since 2023-24, overtime and shootouts included, each season priced on earlier ones; no betting line in it"), ("NFL", "every game since 2021, playoffs included, ties left out; no betting line in it"), ("NBA", "regular season and playoffs, each season priced on earlier ones; no betting line in it")):
+        W = pd.read_parquet(os.path.join(HERE, ".cache/soccer/score-wf.parquet" if sp == "Soccer" else ".cache/nhl_score/score-wf.parquet" if sp == "NHL" else f".cache/{sp.lower()}_score/wf.parquet")); score(sp, "Final score", "home team wins", W.p, W.y, W.season.nunique(), tool="Schedule", note=note)
 
 
 if __name__ == "__main__" and _ARGV[1:] == ["finals"]:

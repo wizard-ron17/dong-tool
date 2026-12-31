@@ -13,6 +13,7 @@
 <script src="/board.js"></script>
 <script src="/ladder.js"></script>
 <script src="/slate.js"></script>
+<script src="/score.js"></script>
 <script src="/futures.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
@@ -303,23 +304,12 @@
   .nav-menu-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.655rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); padding: 0.55rem 0.3rem 0.15rem; }
   .nav-menu-group.g4 { color: var(--g4); }
   /* Line movement: one neutral hue, stronger the bigger the move (m0 unchanged .. m3 big) */
-  :root { --mvc: #8b9cff; }
-  :root[data-theme="light"] { --mvc: #4a57d8; }
-  .sc-ln s { color: var(--dim); text-decoration-thickness: 1px; margin-right: 0.1rem; }
-  .sc-ln small { font-size: 0.86em; color: var(--dim); margin-left: 0.2rem; }
-  .sc-ln.ln-m1 { border-color: color-mix(in srgb, var(--mvc) 40%, var(--border)); }
-  .sc-ln.ln-m2 { border-color: color-mix(in srgb, var(--mvc) 70%, var(--border)); background: color-mix(in srgb, var(--mvc) 12%, var(--surface0)); }
-  .sc-ln.ln-m3 { border-color: var(--mvc); background: color-mix(in srgb, var(--mvc) 26%, var(--surface0)); color: var(--text-strong); font-weight: 700; }
   /* each team's line beside its name: spread big, moneyline under it */
   .sc-odds { display: flex; flex-direction: column; align-items: center; font-family: var(--font-m); line-height: 1.2; flex-shrink: 0; min-width: 3.2rem; }
   .sc-odds b { font-size: 0.98rem; font-weight: 700; color: var(--text-strong); }
   .sc-odds span { font-size: 0.8rem; color: var(--text); }
   .sc-ou { font-family: var(--font-m); font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; white-space: nowrap; }
   .sc-ou b { color: var(--text-strong); font-weight: 700; }
-  /* moved numbers: one neutral hue, stronger with the size of the move */
-  .sc-odds .mv1, .sc-ou .mv1 { color: color-mix(in srgb, var(--mvc) 60%, var(--text)); }
-  .sc-odds .mv2, .sc-ou .mv2 { color: var(--mvc); }
-  .sc-odds .mv3, .sc-ou .mv3 { color: var(--mvc); font-weight: 800; }
   /* phones: tighter sides so the middle keeps room for the time */
   @media (max-width: 430px) {
     .sc-top .sc-side { gap: 0.3rem; }
@@ -334,8 +324,6 @@
   .scm-row { display: grid; grid-template-columns: 6rem 1fr 1.2rem 1fr; gap: 0.4rem; font-family: var(--font-m); font-size: 0.74rem; padding: 0.18rem 0; color: var(--muted); }
   .scm-head { font-family: var(--font-b); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
   .scm-o { text-align: right; }
-  .scm-c { color: var(--text-strong); font-weight: 700; }
-  .scm-c.moved { color: var(--mvc); }
   .scm-hist { font-size: 0.68rem; color: var(--dim); line-height: 1.6; margin-top: 0.35rem; }
   .scm-hist span { display: block; font-family: var(--font-m); }
   /* ── Schedule game card (ported from /nfl) ── */
@@ -1004,29 +992,7 @@
   .vid-btn { font-family: var(--font-d); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 6px; padding: 0.18rem 0.5rem; cursor: pointer; white-space: nowrap; }
   .vid-btn:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
   .sc-vids { display: flex; gap: 0.4rem; margin-top: 0.55rem; }
-  /* Pre-game lines — /nfl's .sc-lines chips, plus the full market when a game opens. */
-  .sc-lines { display: flex; gap: 0.3rem; justify-content: center; flex-wrap: wrap; margin-bottom: 0.2rem; }
-  .sc-ln { font-family: var(--font-m); font-size: 0.704rem; color: var(--text); background: var(--surface0);
-           border: 1px solid var(--border); border-radius: 5px; padding: 0.1rem 0.34rem; white-space: nowrap; }
-  @media (max-width: 430px) { .sc-ln { font-size: 0.680rem; padding: 0.08rem 0.28rem; } }
-  /* phones: the book tag rides above the chips rather than widening the row */
-  @media (max-width: 600px) {
-    .sc-lines .sc-ln.sc-book { flex-basis: 100%; border: none; padding: 0; font-size: 0.6rem; line-height: 1; }
-    .sc-side-rec { white-space: nowrap; }
-  }
-  .scl { margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface0); padding: 0.5rem 0.7rem; }
-  .scl-grid { display: grid; gap: 0.2rem; }
-  .sc-ln.sc-book { color: var(--muted); background: transparent; border-style: dashed; letter-spacing: 0.04em; }
-  .scl-title { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
-  .scl-row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem 6.5rem; align-items: center; gap: 0.4rem; font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
-  .scl-row > span:not(:first-child) { text-align: right; }
-  .scl-head { font-family: var(--font-b); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .scl-team { display: flex; align-items: center; gap: 0.4rem; font-family: var(--font-d); font-weight: 700; color: var(--text-strong); }
-  .scl-logo { width: 20px; height: 20px; object-fit: contain; }
-  .scl-row em, .scl-tot em { font-style: normal; color: var(--muted); }
-  .scl-tot { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.45rem; padding-top: 0.45rem; border-top: 1px solid var(--border); font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
-  .scl-tot b { font-family: var(--font-d); color: var(--text-strong); }
-  .scl-src { margin-top: 0.4rem; font-size: 0.64rem; color: var(--dim); }
+  @media (max-width: 600px) { .sc-side-rec { white-space: nowrap; } }
   .hrv-modal { background: var(--surface0); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem; max-width: 860px; width: 100%; position: relative; margin: auto; }
   .hrv-game { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.7rem; margin: 0 2rem 0.6rem 0.1rem; }
   .hrv-blurb { flex-basis: 100%; font-size: 0.72rem; color: var(--dim); font-style: italic; }
@@ -1775,7 +1741,7 @@
     try {
       const r = await dataFetch('data.json', { cache: 'no-store' });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      D = await r.json(); LN = null;
+      D = await r.json(); LN = null; nhlMktLines();
       const el = document.getElementById('eyebrow-season');
       if (el && D.seasonLabel) el.textContent = D.seasonLabel;
       setStatus('ready', statusSummary(D));
@@ -2762,52 +2728,33 @@
     scOpen.has(id) ? scOpen.delete(id) : scOpen.add(id);
     renderSchedule();
   }
-  // Pre-game lines, /nfl's schedule treatment: the puck line and total as chips
-  // on the row, the full market (moneyline, puck line, total, each priced) in
-  // the expanded game. One book's, off ESPN; display only, never a model input.
+  // Pre-game lines: what most books hang (/score.js, off the odds snapshot). The build's own posted line waits in lines0 and stands in when no
+  // books are up; a played game keeps the last one it had. Display only, never a model input.
   const amer = (v) => Odds.px(v);
-  // Line movement (scripts/espn-lines.js, g.move): the opening number struck
-  // through before the current one, tinted by how far it moved — one neutral hue,
-  // since a line moving is neither good nor bad. In hockey the puck line sits at
-  // 1.5 and the total at 5.5/6.5, so what moves is the MONEYLINE and the PRICE on
-  // the total; move size is measured in win-chance points.
-  const mvImp = (a) => a == null ? null : a > 0 ? 100 / (a + 100) : -a / (-a + 100);
-  const mvTier = (pp) => { const x = Math.abs(pp || 0); return !x ? 0 : x >= 5 ? 3 : x >= 2 ? 2 : 1; };
-  /** The book's lines as a small sportsbook grid (the /nfl and /mlb layout):
-   *  each team's puck line and moneyline on its own row, the total and the
-   *  over's price beneath, and one quiet "opened" line naming only what moved.
-   *  A moved number is drawn in the neutral move hue, stronger the further it
-   *  went (win-chance points) — no boxes, no good/bad colour. */
-  /** One team's line, set beside its name: puck line over moneyline. A moved
-   *  moneyline takes the neutral move hue, stronger the bigger the move. */
+  const nhlRow = (g) => gmState(g) === 'pre' && g.start ? RonScore.game('nhl', g.away, g.home, Date.parse(g.start)) : null;
+  function nhlMktLines() {
+    for (const g of D?.schedule || []) {
+      const r = nhlRow(g), L = RonScore.lines(r); if (!L || L.mlH == null || L.tot == null) { if (g.lines0 !== undefined) { g.lines = g.lines0; g.lam = g.lam0; } continue; }
+      if (g.lines0 === undefined) { g.lines0 = g.lines ?? null; g.lam0 = g.lam ?? null; }
+      g.lines = { all: 1, ml: { h: L.mlH, a: L.mlA }, pl: { h: { line: L.sp }, a: { line: L.sp == null ? null : -L.sp } }, tot: { line: L.tot } };
+      if (r.t != null) g.lam = { h: (r.t + r.m) / 2, a: (r.t - r.m) / 2 };
+    }
+  }
+  const nhlLinesUp = () => { nhlMktLines(); if (document.getElementById('schedule-content')?.offsetParent) renderSchedule(); if (gm.gid) gmRender(); };
+  setTimeout(() => { RonScore.onPick(() => gmRender()); RonScore.load('nhl', () => { if (D?.schedule) nhlLinesUp(); }); }, 0);
+  /** One team's line, set beside its name: puck line over moneyline. */
   function scSide(g, home) {
     const L = g.lines; if (!L) return '';
-    const c = g.move?.cur || {}, o = g.move?.open || {};
-    const ml = home ? c.mlH ?? L.ml.h : c.mlA ?? L.ml.a, mlO = home ? o.mlH : o.mlA;
-    const t = ml != null && mlO != null && ml !== mlO ? mvTier(100 * (mvImp(ml) - mvImp(mlO))) : 0;
-    const p = home ? L.pl.h : L.pl.a;
-    const pl = p?.line == null ? '—' : (p.line > 0 ? '+' : '') + String(p.line).replace('-', '−');
-    return `<span class="sc-odds" title="Puck line ${pl} at ${amer(p?.odds)}"><b>${pl}</b><span class="${t ? 'mv' + t : ''}">${amer(ml)}</span></span>`;
+    const p = home ? L.pl?.h : L.pl?.a, pl = p?.line == null ? '—' : (p.line > 0 ? '+' : '') + String(p.line).replace('-', '−');
+    return `<span class="sc-odds" title="Puck line and moneyline"><b>${pl}</b><span>${amer(home ? L.ml.h : L.ml.a)}</span></span>`;
   }
-  /** The total for the middle of a row: "O/U 6.5", moved in the move hue. */
-  function scOU(g) {
-    const L = g.lines; if (L?.tot?.line == null) return '';
-    const c = g.move?.cur || {}, o = g.move?.open || {};
-    const t = o.tot != null && c.tot != null && o.tot !== c.tot ? 3 : 0;
-    return `<div class="sc-ou" title="Over ${amer(c.oO ?? L.tot.o)} · Under ${amer(c.uO ?? L.tot.u)}">O/U <b class="${t ? 'mv' + t : ''}">${c.tot ?? L.tot.line}</b></div>`;
-  }
-  function scLinesDetail(g) {
-    const L = g.lines; if (!L) return '';
-    const sign = (x) => x == null ? '' : (x > 0 ? '+' : '') + x;
-    const row = (ab, ml, pl) => `<div class="scl-row"><span class="scl-team">${logoImg(ab, 'scl-logo')}${esc(ab)}</span>
-      <span class="scl-v">${amer(ml)}</span><span class="scl-v">${sign(pl.line)} <em>${amer(pl.odds)}</em></span></div>`;
-    return `<div class="scl">
-      <div class="scl-grid">
-        <div class="scl-row scl-head"><span></span><span>Moneyline</span><span>Puck line</span></div>
-        ${row(g.away, L.ml.a, L.pl.a)}${row(g.home, L.ml.h, L.pl.h)}
-      </div>
-      ${L.tot.line != null ? `<div class="scl-tot"><span>Total <b>${L.tot.line}</b></span><span>Over <em>${amer(L.tot.o)}</em></span><span>Under <em>${amer(L.tot.u)}</em></span></div>` : ''}
-    </div>`;
+  /** The total for the middle of a row: "O/U 6.5". */
+  const scOU = (g) => g.lines?.tot?.line == null ? '' : `<div class="sc-ou">O/U <b>${g.lines.tot.line}</b></div>`;
+  /** The Lines tab: our score beside the market's (/score.js), then every book's lines. */
+  function nhlLinesTab(g) {
+    const row = nhlRow(g), l = g.lines0 === undefined ? g.lam : g.lam0, k = l ? 1 - 0.22 / (l.h + l.a) : 0;   // lam counts the overtime goal; the card wants regulation
+    return (RonScore.hockey({ away: g.away, home: g.home, our: g.our, model: D.score, row, line: l ? { h: l.h * k, a: l.a * k } : null, pre: gmState(g) === 'pre', logo: (ab) => logoImg(ab, '') })
+      + RonScore.books({ away: g.away, home: g.home, row, sport: 'nhl', spread: 'Puck line' })) || '<div class="empty" style="padding:1.5rem 0">No lines for this game yet.</div>';
   }
   function gameRow(g) {
     const state = gmState(g), L = liveOf(g);
@@ -2819,11 +2766,11 @@
     // a played game says which side of the closing puck line and total cashed
     const cashed = (() => {
       const Ln = g.lines; if (!final || !Ln) return '';
-      const out = [], pl = Ln.pl?.h?.line, tot = g.move?.cur?.tot ?? Ln.tot?.line;
+      const out = [], pl = Ln.pl?.h?.line, tot = Ln.tot?.line;
       const sg = (v) => (v > 0 ? '+' : '') + String(v).replace('-', '−');
       if (pl != null) { const m = (hs - as) + pl; out.push(m === 0 ? 'Puck line push' : m > 0 ? `${g.home} ${sg(pl)}` : `${g.away} ${sg(-pl)}`); }
       if (tot != null) { const d = as + hs - tot; out.push(d === 0 ? `Push ${tot}` : `${d > 0 ? 'Over' : 'Under'} ${tot}`); }
-      return out.map(x => `<div class="sc-cash" title="Cashed at DraftKings' closing line">${x} ✓</div>`).join('');
+      return out.map(x => `<div class="sc-cash" title="Cashed at the closing line">${x} ✓</div>`).join('');
     })();
     const mid = final
       ? `<div class="sc-st">${pre}${g.end && g.end !== 'REG' ? 'Final/' + g.end : 'Final'}</div>${cashed}`
@@ -2900,17 +2847,16 @@
     const item = (g) => {
       const state = gmState(g), L = liveOf(g), final = state === 'post' && g.awayScore != null, live = state === 'live';
       const as = live ? L?.as ?? g.awayScore ?? 0 : g.awayScore, hs = live ? L?.hs ?? g.homeScore ?? 0 : g.homeScore;
-      const tot = g.move?.cur?.tot ?? g.lines?.tot?.line;
+      const tot = g.lines?.tot?.line;
       const T = D.schedTops?.[g.gameId], inGame = (D.picks?.picks || []).filter(p => p.gameId === g.gameId);
       const best = T || (inGame.length ? inGame.reduce((x, y) => (y.p > x.p ? y : x)) : null);
       const res = !T || T.res == null ? '' : T.res < 0 ? '<span class="miss">DNP</span>' : T.res ? '<span class="hit">✓</span>' : '<span class="miss">✗</span>';
       const team = (ab, home) => {
-        const Ln = g.lines, c = g.move?.cur || {}, o = g.move?.open || {};
-        const ml = home ? c.mlH ?? Ln?.ml?.h : c.mlA ?? Ln?.ml?.a, mlO = home ? o.mlH : o.mlA;
+        const Ln = g.lines, ml = home ? Ln?.ml?.h : Ln?.ml?.a;
         const pl = (home ? Ln?.pl?.h : Ln?.pl?.a)?.line;
         return { abbr: ab, logo: logoImg(ab, ''), rec: record(ab), lost: final && (home ? hs < as : as < hs),
           score: state === 'pre' ? null : (home ? hs : as) ?? 0,
-          line: pl == null ? '' : (pl > 0 ? '+' : '') + String(pl).replace('-', '−'), odds: ml == null ? '' : amer(ml), moved: ml != null && mlO != null && ml !== mlO };
+          line: pl == null ? '' : (pl > 0 ? '+' : '') + String(pl).replace('-', '−'), odds: ml == null ? '' : amer(ml) };
       };
       return { id: g.gameId, live,
         when: final ? (g.end && g.end !== 'REG' ? 'Final/' + g.end : 'Final') : live ? `Live${L?.detail ? ' · ' + esc(L.detail) : ''}` : `${g.type === 1 ? 'Pre · ' : ''}${gameTime(g.start)}${g.tv?.[0] ? ' · ' + esc(g.tv[0]) : ''}`,
@@ -5988,7 +5934,7 @@
       ${ROWS.map(([k, lab, hi]) => `<div class="gmx-row">${cell(A, k, hi)}<span class="gmx-k">${lab}</span>${cell(H, k, hi)}</div>`).join('')}
       <div class="gmx-row gmx-gls">${glSide(g.away)}<span class="gmx-k">Goalie</span>${glSide(g.home)}</div>
       <div class="gmx-wp"><div class="gmx-wpbar" style="--h:${(pre * 100).toFixed(1)}%"><i></i></div>
-        <div class="gmx-wpl"><span>${g.away} <b>${Math.round((1 - pre) * 100)}%</b></span><span>${lam.src === 'line' ? 'win chance, from the closing line' : 'win chance, from the clubs\' scoring rates'}</span><span><b>${Math.round(pre * 100)}%</b> ${g.home}</span></div></div>
+        <div class="gmx-wpl"><span>${g.away} <b>${Math.round((1 - pre) * 100)}%</b></span><span>${lam.src === 'line' ? 'win chance, from the betting market' : 'win chance, from the clubs\' scoring rates'}</span><span><b>${Math.round(pre * 100)}%</b> ${g.home}</span></div></div>
     </div>`;
   }
 
@@ -6040,7 +5986,7 @@
   function gmHtml(g) {
     const state = gmState(g), L = liveOf(g);
     // the standard game card: Box score, Matchup, Lines, Game
-    const tabs = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.lines ? [['lines', 'Lines']] : []).concat(D.lines?.teams?.[g.away] || D.lines?.teams?.[g.home] ? [['lineup', 'Lineup']] : []).concat(state === 'pre' ? [] : [['flow', state === 'live' ? 'Live' : 'Game']]);
+    const tabs = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.lines || g.our ? [['lines', 'Lines']] : []).concat(D.lines?.teams?.[g.away] || D.lines?.teams?.[g.home] ? [['lineup', 'Lineup']] : []).concat(state === 'pre' ? [] : [['flow', state === 'live' ? 'Live' : 'Game']]);
     if (!gm.tab || !tabs.some(([v]) => v === gm.tab)) gm.tab = 'proj';   // the box score leads, before and after
     const deck = gmDeck(), at = deck.findIndex(x => x.gameId === g.gameId);
     const as = state === 'live' ? L?.as ?? g.awayScore : g.awayScore, hs = state === 'live' ? L?.hs ?? g.homeScore : g.homeScore;
@@ -6049,7 +5995,7 @@
       <div class="sc-goal"><span class="t">${x.so ? 'SO' : x.ot ? 'OT' : gfClock(x.t)}</span><b>${esc(x.name)}</b><span>${x.home ? g.home : g.away}${x.g?.strength && x.g.strength !== 'ev' ? ` · ${x.g.strength.toUpperCase()}` : ''}${x.g?.mod === 'empty-net' ? ' · EN' : ''}</span>
         ${x.vid ? `<button class="vid-btn" style="margin-left:auto" onclick="${x.src === 'recap' ? `openGoalVideo('${g.date}',${x.at})` : `gfWatch(${g.gameId},${x.g.k})`}">▶</button>` : ''}</div>`).join('')}</div>`;
     const body = gm.tab === 'matchup' ? gmMatchup(g)
-      : gm.tab === 'lines' ? scLinesDetail(g)
+      : gm.tab === 'lines' ? nhlLinesTab(g)
       : gm.tab === 'lineup' ? gmLineup(g)
       : gm.tab === 'flow' ? gameFlow(g, state).replace('<div class="gf"', '<div class="gf flat"') + goalList + (state === 'post' ? gameVidButtons({ ...g, ...(D.recapGames?.[g.gameId] || {}) }, 'sc-vids') : '')
       : gmProjections(g, state);

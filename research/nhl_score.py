@@ -24,6 +24,9 @@ COLS = os.environ.get("COLS", "go gd xo xd home b2b ob2b gk miss omiss po").spli
 def fit(tr, cols, l=3.0):
     X = R.loc[tr, cols].astype(float); mu, sd = X.mean(), X.std().replace(0, 1); Z = np.column_stack([np.ones(len(X)), (X - mu) / sd]); b = newton(Z, R.rg[tr].values, l, np.log(R.lv[tr].values)); w = b[1:] / sd.values; return b[0] - float(mu.values @ w), w
 lam = lambda m, r, cols: r.lv.values * np.exp(m[0] + r[cols].values.astype(float) @ m[1])
+TS = float(os.environ.get("TS", .3))                  # how much of a game's own total to believe: the rest is the league's level (the ratings say little about totals)
+def lams(m, rh, ra, cols, c=None):
+    x, y = lam(m, rh, cols), lam(m, ra, cols); g = np.log(x * y) / 2 - np.log(rh.lv.values * ra.lv.values) / 2; c = g.mean() if c is None else c; k = np.exp((TS - 1) * (g - c)); return x * k, y * k, c
 def grid(lh, la, tie=None):
     M = (np.exp(-lh)[:, None] * lh[:, None] ** i / F)[:, :, None] * (np.exp(-la)[:, None] * la[:, None] ** i / F)[:, None, :]
     if tie is not None:
@@ -42,7 +45,7 @@ over = lambda T, L: (T * (np.arange(2 * N) > L[:, None])).sum(1) / (T * (np.aran
 h = R[R.hm == 1].set_index("gid"); a = R[R.hm == 0].set_index("gid").loc[h.index]; q = pd.DataFrame(dict(date=h.date, yr=h.season, type=h.type, home=h.t, away=h.o, hs=h.fin, as_=a.fin, rh=h.rg, ra=a.rg, end=h.end)); q["win"] = (q.hs > q.as_).astype(int)
 FIRST = int(R.season.min()); yrs = sorted(R.season.unique()); out = []
 for s in yrs[2:]:
-    tr = (R.season < s) & (R.season > FIRST); m = fit(tr, COLS); T = q.yr.between(FIRST + 1, s - 1).values; te = (q.yr == s).values; tie, ot = shape(lam(m, h[T], COLS), lam(m, a[T], COLS), q.rh.values[T], q.ra.values[T], q.win.values[T]); lh, la = lam(m, h[te], COLS), lam(m, a[te], COLS); k = markets(lh, la, tie, ot)
+    tr = (R.season < s) & (R.season > FIRST); m = fit(tr, COLS); T = q.yr.between(FIRST + 1, s - 1).values; te = (q.yr == s).values; x, y, c = lams(m, h[T], a[T], COLS); tie, ot = shape(x, y, q.rh.values[T], q.ra.values[T], q.win.values[T]); lh, la, _ = lams(m, h[te], a[te], COLS, c); k = markets(lh, la, tie, ot)
     e = q[te].copy(); e["lh"], e["la"], e["ph"], e["pa"], e["pw"], e["pt"], e["h15"], e["a15"] = lh, la, k["h"], k["a"], k["win"], k["tie"], k["h15"], k["a15"]; e["T"] = list(k["tot"]); out.append(e)
 E = pd.concat(out); G = E.reset_index().merge(CL, on=["date", "home", "away"], how="left"); n0 = len(G); G = G.dropna(subset=["p"]).reset_index(drop=True)
 bl = lambda p, y: -np.log(np.where(y, p, 1 - p)); rm = lambda e: float(np.sqrt((e ** 2).mean())); t = lambda d: d.mean() / d.std() * len(d) ** .5
@@ -56,10 +59,13 @@ print("winner, share ours in the blend:", {x: round(float(bl(x * G.pw + (1 - x) 
 G["lo"], G["co"] = bl(G.po, ov), bl(G.over, ov); print(G.assign(lean=pt - tot, clean=tk - tot).groupby("yr")[["lw", "cw", "lo", "co", "lean", "clean"]].mean().round(4).assign(n=G.groupby("yr").size()).to_string())
 print("ties said", round(float(G.pt.mean()), 3), "happened", round(float((G.rh == G.ra).mean()), 3), "| home -1.5 said", round(float(G.h15.mean()), 3), "happened", round(float((m > 1.5).mean()), 3), "| away -1.5", round(float(G.a15.mean()), 3), round(float((m < -1.5).mean()), 3))
 for nm, p, y in (("win", G.pw, G.win == 1), ("over", G.po[nk], ov[nk]), ("home -1.5", G.h15, m > 1.5)): b = pd.cut(p, np.arange(0, 1.01, .1)); print(nm, "said / happened / games:", " ".join(f"{p[b == c].mean():.2f}/{np.asarray(y)[b == c].mean():.2f}/{(b == c).sum()}" for c in b.cat.categories if (b == c).sum() > 40))
-tr = R.season > FIRST; mm = fit(tr, COLS); T = (q.yr > FIRST).values; tie, ot = shape(lam(mm, h[T], COLS), lam(mm, a[T], COLS), q.rh.values[T], q.ra.values[T], q.win.values[T]); X = R.loc[tr, COLS].astype(float)
+tr = R.season > FIRST; mm = fit(tr, COLS); T = (q.yr > FIRST).values; x, y, c = lams(mm, h[T], a[T], COLS); tie, ot = shape(x, y, q.rh.values[T], q.ra.values[T], q.win.values[T]); X = R.loc[tr, COLS].astype(float)
 print("weights (per sd):", {c: round(float(v * X[c].std()), 4) for c, v in zip(COLS, mm[1])}, "b0", round(mm[0], 3), "tie", tie.round(3), "ot", round(ot, 3), "| starter guessed right", round(float(R[R.season > FIRST].gkhit.mean()), 3))
 pd.DataFrame(dict(p=G.pw, y=G.win, season=G.yr)).to_parquet(os.path.join(C, "score-wf.parquet")); G.drop(columns="T").to_parquet(os.path.join(C, "wf.parquet"))
 if "--write" in sys.argv:
-    M = {"v": 1, "cols": COLS, "b0": round(mm[0], 5), "b": [round(float(x), 5) for x in mm[1]], "tie": [round(float(x), 4) for x in tie], "ot": round(float(ot), 4), "w": float(os.environ.get("W", .1)), "xg": json.load(open(os.path.join(C, "xg.json"))), "fitted": R.date.max(),
+    M = {"v": 1, "cols": COLS, "b0": round(mm[0], 5), "b": [round(float(x), 5) for x in mm[1]], "tie": [round(float(x), 4) for x in tie], "ot": round(float(ot), 4), "ts": TS, "c": round(float(c), 5), "w": float(os.environ.get("W", .1)), "xg": json.load(open(os.path.join(C, "xg.json"))), "fitted": R.date.max(),
          "wf": {"n": len(G), "win": round(float(G.lw.mean()), 4), "winClose": round(float(G.cw.mean()), 4), "margin": round(rm(m - pm), 3), "marginClose": round(rm(m - mk), 3), "total": round(rm(tot - pt), 3), "totalClose": round(rm(tot - tk), 3)}}
     json.dump(M, open(os.path.join(HERE, "nhl_score_model.json"), "w")); print(M)
+if os.environ.get("CHECK"):                           # what the last fit says about every game, unrounded: nhl_score_check.mjs runs the live code on the same rows
+    x, y, _ = lams(mm, h, a, COLS, c); K = markets(x, y, tie, ot); pd.DataFrame(dict(gid=h.index, lh=x, la=y, pw=K["win"])).to_csv(os.path.join(C, "check.csv"), index=False)
+    json.dump({"cols": COLS, "b0": float(mm[0]), "b": [float(v) for v in mm[1]], "tie": [float(v) for v in tie], "ot": float(ot), "ts": TS, "c": float(c)}, open(os.path.join(C, "check-model.json"), "w"))

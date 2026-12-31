@@ -8,7 +8,7 @@ const read = (f) => { try { return JSON.parse(fs.readFileSync(new URL(f, import.
 export const MODEL = read('../research/nhl_score_model.json');
 // STEP: how far one game moves a rating (goals, shot quality); KEEP: what a rating keeps over the summer; GK: expected goals faced before a goalie's
 // own record counts half; GF: how fast it fades (per goal faced); LV: games the league's level looks back over; REG: skaters who count as regulars
-export const K = { SG: 0.03, SX: 0.05, KEEP: 0.6, GK: 60, GF: 250, LV: 400, NREC: 10 };
+export const K = { SG: 0.02, SX: 0.1, KEEP: 0.6, GK: 60, GF: 250, LV: 400, NREC: 10 };
 
 /** One game's play-by-play as the league sends it, kept small. The shape the saved research files have. */
 const KIND = { goal: 'g', 'shot-on-goal': 's', 'missed-shot': 'm' }, sec = (t) => { const [m, s] = String(t || '0:00').split(':'); return +m * 60 + +s; };
@@ -104,6 +104,9 @@ export function chances(h, a, M = MODEL) {
   return o;
 }
 export const lambda = (f, lv, M = MODEL) => lv * Math.exp(M.b0 + M.cols.reduce((z, c, i) => z + f[c] * M.b[i], 0));
+/** Both sides together. The ratings say a lot about who wins and little about how many goals there'll be, so a game's own total counts only `ts` of the way
+ *  from the league's level (12/31: totals went from well behind the close to level with it; the winner didn't move). */
+export function pair(fh, fa, lv, M = MODEL) { const x = lambda(fh, lv, M), y = lambda(fa, lv, M), k = Math.exp(((M.ts ?? 1) - 1) * (Math.log(x * y) / 2 - Math.log(lv) - (M.c ?? 0))); return { h: x * k, a: y * k }; }
 /** The market's own expected goals: p = the home side's fair chance, R = [[line, fair over (pushes out), weight]]. The same tables as ours, run backwards.
  *  Returns { h, a (final goals, the overtime / shootout one included), lh, la (regulation) } or null. */
 export function invert(p, R, M = MODEL) {
@@ -129,7 +132,7 @@ export async function buildScores(schedule, { web, today, ahead, prev = [], say 
   for (const g of real) {
     if (!['FUT', 'PRE'].includes(g.state) || g.date < today || g.date > until) { if (was.get(g.gameId)) g.our = was.get(g.gameId); continue; }
     const y = new Date(Date.parse(g.date) - 864e5).toISOString().slice(0, 10), o = { b2b: { [g.home]: on.has(`${g.home}|${y}`) ? 1 : 0, [g.away]: on.has(`${g.away}|${y}`) ? 1 : 0 } };
-    g.our = { h: +lambda(st.feat(g.home, g.away, !g.neu, g.date, g.type === 3, o), st.lv()).toFixed(3), a: +lambda(st.feat(g.away, g.home, 0, g.date, g.type === 3, o), st.lv()).toFixed(3) }; n++;
+const v = pair(st.feat(g.home, g.away, !g.neu, g.date, g.type === 3, o), st.feat(g.away, g.home, 0, g.date, g.type === 3, o), st.lv()); g.our = { h: +v.h.toFixed(3), a: +v.a.toFixed(3) }; n++;
     const L = g.lines; if (L?.ml?.h != null && L.tot?.line != null) log[g.gameId] = [g.date, g.away, g.home, g.our.a, g.our.h, L.ml.a, L.ml.h, L.tot.line, L.tot.o, L.tot.u];
   }
   say(`  final scores: ${use.length} of ${fin.length} new finals read, ${n} games priced, league ${st.lv().toFixed(2)} goals a side`);

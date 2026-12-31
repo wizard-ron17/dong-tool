@@ -18,8 +18,8 @@ import { buildPlayersLog } from './nhl-players.js';
 import { buildSavesBoard } from './nhl-saves.js';
 import { fetchLines, impliedRates } from './nhl-lines.js';
 import { buildLines } from './nhl-combos.js';
-import { fetchEspnLines, trackLine } from './espn-lines.js';
 import { buildFun } from './nhl-fun.js';
+import { buildScores } from './nhl-score.js';
 
 const LEADERS = 300;      // skaters on the Stats board
 const GOALIES = 90;       // ~3 per club
@@ -104,7 +104,7 @@ async function main() {
           gameId: g.id, date: day.date, start: g.startTimeUTC, type: g.gameType,
           away: g.awayTeam.abbrev, home: g.homeTeam.abbrev,
           awayScore: g.awayTeam.score ?? null, homeScore: g.homeTeam.score ?? null,
-          state: g.gameState, venue: g.venue?.default || null,
+          state: g.gameState, venue: g.venue?.default || null, ...(g.neutralSite ? { neu: 1 } : {}),
           tv: (g.tvBroadcasts || []).filter(b => b.countryCode === 'US').map(b => b.network).slice(0, 2),
           end: g.gameOutcome?.lastPeriodType || null,
           rv: vidId(g.threeMinRecap), cv: vidId(g.condensedGame),
@@ -144,24 +144,13 @@ async function main() {
     if (kept) console.log(`  lines: ${kept} closing lines carried forward`);
   } catch (e) { /* first build */ }
   for (const g of schedule) { const r = g.lines && impliedRates(g.lines); if (r) g.lam = r; }
-  // Line movement (scripts/espn-lines.js): open and current moneyline, puck line
-  // and total, plus every change a build saw — g.move, beside g.lines. In hockey
-  // the puck line sits at 1.5 and the total at 5.5/6.5, so what moves is the
-  // moneyline and the price on the total. Only read before puck drop; a started
-  // game keeps what it had.
+  // Our own final score for each game (scripts/nhl-score.js): g.our, and the files its ratings and grading live in
+  let score = null;
   try {
-    const prevMove = new Map();
-    try { for (const g of JSON.parse(fs.readFileSync(new URL('../nhl/data.json', import.meta.url), 'utf8')).schedule || []) if (g.move) prevMove.set(g.gameId, g.move); } catch (e) { /* first build */ }
-    const ahead = [...new Set(schedule.filter(g => g.type === 2 && g.date >= today && ['FUT', 'PRE'].includes(g.state)).map(g => g.date))].slice(0, 8);
-    const fresh = await fetchEspnLines('nhl', ahead, { LA: 'LAK', NJ: 'NJD', SJ: 'SJS', TB: 'TBL', UTAH: 'UTA', MON: 'MTL' });
-    let n = 0;
-    for (const g of schedule) {
-      const prev = prevMove.get(g.gameId);
-      const x = ['FUT', 'PRE'].includes(g.state) ? fresh.find(f => f.date === g.date && f.away === g.away && f.home === g.home) : null;
-      if (x) { g.move = trackLine(prev, x.line); n++; } else if (prev) g.move = prev;
-    }
-    console.log(`  line movement: ${n} games tracked, ${prevMove.size} carried`);
-  } catch (e) { console.warn(`  line movement skipped: ${e.message}`); }
+    let was = []; try { was = JSON.parse(fs.readFileSync(new URL('../nhl/data.json', import.meta.url), 'utf8')).schedule || []; } catch (e) { /* first build */ }
+    const r = await buildScores(schedule, { web, today, ahead: 2, prev: was });
+    if (r) { score = r.model; for (const [f, x] of [['score-state', r.state], ['score-log', r.log]]) fs.writeFileSync(new URL(`../nhl/${f}.json`, import.meta.url), JSON.stringify(x)); }
+  } catch (e) { console.warn(`  final scores skipped: ${e.message}`); }
   console.log(`  ${schedule.length} games over ${dates.length} dates`);
 
   // ── 4) Recap: every goal, by date ──────────────────────────────────────
@@ -596,7 +585,7 @@ async function main() {
     seasonStart: ymd(UP.startDate), seasonEnd: ymd(UP.regularSeasonEndDate), seasonGames: UP.numberOfGames,
     leaderSeason, leaderSeasonLabel: label(seasons.find(s => s.id === leaderSeason)),
     standingsDate, standingsStale: !!standingsStale,
-    teams, schedule, dates,
+    teams, schedule, dates, score,
     recap, recapDates, recapGames,
     leaders: L.skaters, goalies: L.goalies,
     shots, picks, saves, points, hits, blocks, fun, lines,
