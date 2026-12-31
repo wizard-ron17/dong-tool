@@ -13,6 +13,7 @@
 <script src="/board.js"></script>
 <script src="/ladder.js"></script>
 <script src="/slate.js"></script>
+<script src="/score.js"></script>
 <script src="/futures.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
@@ -1065,6 +1066,8 @@
       note: 'What each player did, graded against our last prices before kickoff: to score, first, twice, three times, an assist, a card, and over his shots and on-target lines (green: it landed; a long price is meant to miss).',
       empty: 'No player box for this game (it\'s older than the recap\'s four weeks).' });
   }
+  let socTab = 'box';
+  window.socGmTab = (t) => { socTab = t; RonSlate.refresh(); if (socGid && document.getElementById('gm-back')) openGame(socGid); };
   function socGameHtml(g) {
     const L = g.lines, final = g.state === 'post', live = g.state === 'in';
     const side = (home) => {
@@ -1092,9 +1095,9 @@
         <div class="gm-mid">${mid}<div class="gm-wx">${esc(g.venue || '')}${g.tv ? ` · ${esc(g.tv)}` : ''}${at >= 0 ? ` · ${at + 1} / ${deck.length}` : ''}</div></div>
         <div class="gm-team end">${side(true)}<b>${esc(g.home.ab)}</b>${logoImg(g.home.ab, '')}</div>
       </header>
-      ${facts}${form}${goals}
-      <div class="sub-tabs u-tabs"><button class="sub-btn active">Box score</button></div>
-      ${socBox(g)}`;
+      ${g.our && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.ab)} ${g.our.a.toFixed(2)}</b> · <b>${esc(g.home.ab)} ${g.our.h.toFixed(2)}</b>${g.our.xi ? ' · with the lineups' : ''}</div>` : ''}${facts}${form}${goals}
+      <div class="sub-tabs u-tabs">${(g.our ? [['box', 'Box score'], ['lines', 'Lines']] : [['box', 'Box score']]).map(([v, l]) => `<button class="sub-btn${(g.our ? socTab : 'box') === v ? ' active' : ''}" onclick="socGmTab('${v}')">${l}</button>`).join('')}</div>
+      ${g.our && socTab === 'lines' ? RonScore.soccer({ away: g.away.ab, home: g.home.ab, our: g.our, line: L, model: ALL[g.lg]?.score, pre: g.state === 'pre' }) : socBox(g)}`;
   }
   let socGid = null;
   /** Open a game: in place in the split view, else as the pop-up (/modal.js). */

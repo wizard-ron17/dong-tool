@@ -3,6 +3,7 @@
 //   RonScore.game(sport, away, home, startMs)   its row, or null: { m, t, p, n, c: [home spread, total], b: [...] } (the odds branch's lines.mjs mainOf)
 //   RonScore.lines(row)                 { sp, tot, mlH, mlA }: the spread and total most books hang and the middle moneyline, for a header or a rail
 //   RonScore.card({ away, home, our, model, row, espn, pre, how })   Ours / Market / Blend, or ''
+//   RonScore.soccer({ away, home, our, line, model })   the same for soccer: goals, win / draw / win, over 2.5, both score, the likeliest score
 //   RonScore.books({ away, home, row })  every book's spread, total or moneyline, or ''
 // Everything is read off two numbers, each team's expected points. The close beats ours, so: no EV, no green on it, nothing in Ron's Plays.
 (function () {
@@ -17,7 +18,7 @@
   function style() {
     if (css) return; css = true; const s = document.createElement('style');
     s.textContent = `.fsc { margin-bottom: 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); }
-.fsc-r { display: grid; grid-template-columns: minmax(4.2rem, 1fr) repeat(var(--n), minmax(0, 1.35fr)); gap: 0.4rem; padding: 0.2rem 0; font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
+.fsc-r { display: grid; grid-template-columns: minmax(var(--c, 4.2rem), 1fr) repeat(var(--n), minmax(0, 1.35fr)); gap: 0.4rem; padding: 0.2rem 0; font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
 .fsc-r > span:first-child { color: var(--muted); }
 .fsc-r > span:not(:first-child) { text-align: right; }
 .fsc-r em { font-style: normal; color: var(--muted); }
@@ -55,7 +56,23 @@
     const L = [[A, pts((c) => f1(c.a))], [H, pts((c) => f1(c.h))], ['Spread', pts(fav)], ['Total', pts((c) => f1(c.a + c.h))], [`${A} win`, (c) => win(1 - c.p, 100 - Math.round(c.p * 100))], [`${H} win`, (c) => win(c.p, Math.round(c.p * 100))]].slice(C.some((c) => c.a != null) ? 0 : 4);
     return `<div class="fsc" style="--n:${C.length}"><div class="fsc-r fsc-h"><span>${pre ? 'Score' : 'Before'}</span>${C.map((c) => `<span>${c.k}</span>`).join('')}</div>
       ${L.map(([k, f]) => `<div class="fsc-r"><span>${k}</span>${C.map((c) => `<span>${f(c)}</span>`).join('')}</div>`).join('')}
-      <div class="fsc-note">${us ? `${how} There's no betting line in it. ` : ''}${src ? `Market is ${src.n ? `the middle of up to ${src.n} books` : `${esc(src.book)}'s line`}. ${bl ? `Blend is ${Math.round(100 * (1 - w))}% market. ` : ''}` : mk ? 'Only win prices are up at enough books so far. ' : ''}${us ? 'The closing line has been closer than ours, so read it as a second opinion, not an edge.' : 'Ours comes closer to the game.'}</div></div>`;
+      <div class="fsc-note">${us ? `${how} There's no betting line in it. ` : ''}${src ? `Market is ${src.n ? `the middle of up to ${src.n} books` : `${esc(src.book)}'s line`}. ${bl ? `Blend is ${Math.round(100 * (1 - w))}% market. ` : ''}` : mk ? 'Only win prices are up at enough books so far. ' : ''}${us ? 'The closing line has been closer than ours, so read it as a second opinion, not an edge.' : 'Our own score is added closer to the game.'}</div></div>`;
+  }
+
+  // Soccer: two scores make win / draw / win, the total and the exact scores (Poisson, with a tilt that gives draws their due)
+  function table(h, a, rho) {
+    const p = (l) => { const o = [Math.exp(-l)]; for (let i = 1; i < 11; i++) o.push(o[i - 1] * l / i); return o; }, H = p(h), A = p(a), M = []; let s = 0;
+    for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) { const t = i + j === 0 ? 1 + h * a * rho : i === 0 && j === 1 ? 1 - h * rho : i === 1 && j === 0 ? 1 - a * rho : i === 1 && j === 1 ? 1 + rho : 1, x = H[i] * A[j] * t; s += x; M.push([i, j, x]); }
+    const o = { pH: 0, pD: 0, pA: 0, o25: 0, both: 0, top: null }; for (const m of M) { const x = m[2] /= s; o[m[0] > m[1] ? 'pH' : m[0] === m[1] ? 'pD' : 'pA'] += x; if (m[0] + m[1] > 2) o.o25 += x; if (m[0] && m[1]) o.both += x; if (!o.top || x > o.top[2]) o.top = m; } return o;
+  }
+  /** our = { h, a, xi }, line = { impHome, impAway, pHome, pDraw, pAway, book } (DraftKings' via ESPN), model = { rho, w }. */
+  function soccer({ away, home, our, line, model, pre = true }) {
+    style(); if (!our || !model) return ''; const w = model.w, C = [{ k: 'Ours', a: our.a, h: our.h, ...table(our.h, our.a, model.rho) }];
+    if (line?.impHome != null && line.pHome != null) { const t = table(line.impHome, line.impAway, model.rho), m = { k: 'Market', a: line.impAway, h: line.impHome, ...t, pH: line.pHome, pD: line.pDraw, pA: line.pAway }, u = C[0], x = (k) => w * u[k] + (1 - w) * m[k], b = table(x('h'), x('a'), model.rho); C.push(m, { k: 'Blend', ...b, ...Object.fromEntries(['a', 'h', 'pH', 'pD', 'pA', 'o25', 'both'].map((k) => [k, x(k)])) }); }
+    const A = esc(away), H = esc(home), pc = (k) => (c) => `${Math.round(c[k] * 100)}% <em>${Odds.am(c[k])}</em>`, g2 = (k) => (c) => c[k].toFixed(2);
+    const L = [[A, g2('a')], [H, g2('h')], [`${A} win`, pc('pA')], ['Draw', pc('pD')], [`${H} win`, pc('pH')], ['Over 2.5', pc('o25')], ['Both score', pc('both')], ['Likeliest', (c) => `${c.top[1]}-${c.top[0]} <em>${Math.round(c.top[2] * 100)}%</em>`]];
+    return `<div class="fsc" style="--n:${C.length};--c:5rem"><div class="fsc-r fsc-h"><span>${pre ? '90 min' : 'Before'}</span>${C.map((c) => `<span>${c.k}</span>`).join('')}</div>${L.map(([k, f]) => `<div class="fsc-r"><span>${k}</span>${C.map((c) => `<span>${f(c)}</span>`).join('')}</div>`).join('')}
+      <div class="fsc-note">Ours comes from both clubs' goals and shots for and against in every competition, home field and how strong each league is${our.xi ? ', and tonight\'s lineups' : '; the lineups join about an hour before kickoff'}. There's no betting line in it. ${C.length > 1 ? `Market is ${esc(line.book || 'the book')}'s line. Blend is ${Math.round(100 * (1 - w))}% market. ` : ''}The closing line has been closer than ours, so read it as a second opinion, not an edge. Scores read ${A} first.</div></div>`;
   }
 
   // the best number for each side, then the best price at it, among the books in your list
@@ -74,5 +91,5 @@
       <div class="fsc-note">Each book's own main line, as posted. Bold is the best number for that side, then the best price at it once an exchange's fee is in.</div></div>`;
   }
   let redraw = null;
-  window.RonScore = { load, game, lines, card, books, pick: (k) => { tab = k; redraw?.(); }, onPick: (f) => { redraw = f; }, phi: Phi };
+  window.RonScore = { load, game, lines, card, books, soccer, pick: (k) => { tab = k; redraw?.(); }, onPick: (f) => { redraw = f; }, phi: Phi };
 })();

@@ -27,6 +27,7 @@ import { openLinks } from './soccer-links.js';
 import { shotLadder, muRole, levelOf } from './soccer-shots.js';
 import { goalProps, assistPrice } from './soccer-props.js';
 import { cardPrice } from './soccer-cards.js';
+import { applyScore, scoreOf, trimScore, modelAt } from './soccer-score.js';
 
 const AHEAD = 14;        // schedule days ahead (a week has a weekend and maybe a midweek round)
 const BEHIND = 4;        // ...and behind (last weekend's finals stay on the schedule)
@@ -58,6 +59,9 @@ function linesOf(o) {
   }
   return L;
 }
+
+// Our own final score (12/31, soccer-score.js): one set of ratings across every competition, so the leagues' builds share the file
+const SCORE_STATE = new URL('../soccer/score-state.json', import.meta.url), SCORE_LOG = new URL('../soccer/score-log.json', import.meta.url), SCORE_MODEL = new URL('../soccer/score-model.json', import.meta.url);
 
 async function build(L) {
   const ahead = L.ahead || AHEAD;                 // a cup's next round can be a month off
@@ -127,7 +131,7 @@ async function build(L) {
     const c = e.competitions[0], side = Object.fromEntries(c.competitors.map(x => [x.homeAway, x]));
     const team = (x) => ({ ab: abOf(x.team), score: num(x.score), rec: x.records?.[0]?.summary || null, form: x.form || null });
     return { id: e.id, start: e.date, date: etDate(new Date(e.date)), slug: slugOf(e),
-      state: c.status?.type?.state || 'pre', detail: c.status?.type?.shortDetail || '', venue: c.venue?.fullName || null,
+      state: c.status?.type?.state || 'pre', ...(c.neutralSite ? { neu: 1 } : {}), detail: c.status?.type?.shortDetail || '', venue: c.venue?.fullName || null,
       note: c.notes?.[0]?.headline || null, conf: c.group?.abbreviation || null, tv: c.broadcasts?.[0]?.names?.[0] || null,
       home: team(side.home), away: team(side.away), lines: linesOf(c.odds?.[0]) };
   }).sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
@@ -166,8 +170,14 @@ async function build(L) {
   const keyOf = (ab) => L.cup ? teams[ab]?.id : ab, abBy = Object.fromEntries(Object.values(teams).map(t => [t.id, t.ab])), abFor = (k) => L.cup ? abBy[k] : k;
   const feats = (pid, ab, date) => { const f = goalFeatures(GS, pid, keyOf(ab)); return f && L.cup ? { ...f, ...cupFeatures(GS, pid, keyOf(ab), date) } : f; };
   const LK = openLinks(fileURLToPath(new URL('../soccer/', import.meta.url)), fileOf(L, 'links.json').slice(7), today);       // who set up whom (soccer-links.js)
+  const SS = readJSON(SCORE_STATE, null); let rated = 0; if (SS) SS.warm = true;
+  // a final joins the team ratings, whichever league's build reads it first (a club goes by its ESPN id in all of them)
+  const rate = (r) => {
+    if (!SS) return; const id = (ab) => L.cup ? ab : teams[ab]?.id, H = r.home.ab, A = r.away.ab;
+    if (applyScore(SS, L.cup ? r.slug : L.key, id(H), id(A), { ...r, players: r.players.map(p => ({ ...p, side: p.team === H ? 'h' : 'a' })), box: { h: r.box?.[H], a: r.box?.[A] } })) rated++;
+  };
   const rollIn = (r) => {
-    LK.note(r.id, r.date, r.goals);
+    LK.note(r.id, r.date, r.goals); rate(r);
     if (SM?.sh.level && (!L.cup || r.slug === L.espn) && !GS.teams[r.home.ab]?.games.some(g => g.id === r.id)) {
       const fit = SM.meta.fitted + SM.sh.level.to;
       if (GS.level?.fit !== fit) GS.level = { fit, sh: { ...SM.sh.level.days }, sot: { ...SM.sot.level.days } };
@@ -280,7 +290,7 @@ async function build(L) {
   // matchday squad drops off, and goals, shots and on target re-price off the
   // known role (XI, or a named sub, who comes on about 56% of the time).
   const GM = readJSON(GOAL_MODEL, null), PM = readJSON(new URL('../soccer/props-model.json', import.meta.url), null), CM = readJSON(new URL('../soccer/cards-model.json', import.meta.url), null);     // research/soccer_props.py
-  let goals = null;
+  let goals = null; const posted = new Map();             // game -> both elevens, once they're out
   if (GM) {
     const src = GS.level || (SM?.sh.level && { sh: SM.sh.level.days, sot: SM.sot.level.days });
     const level = src ? { sh: levelOf(src.sh, today), sot: levelOf(src.sot, today) } : undefined;
@@ -301,6 +311,7 @@ async function build(L) {
           const s = await get(`${SITE}/summary?event=${g.id}`);
           const R = (s.rosters || []).filter(r => r.roster?.length);
           if (R.length === 2) squads = Object.fromEntries(R.map(r => [abOf(r.team), new Map(r.roster.map(x => [x.athlete?.id, x.starter ? 'XI' : 'bench']))]));
+          if (squads) posted.set(g.id, squads);
         } catch (e) { /* no lineups yet */ }
       }
       for (const [ab, opp, home] of [[g.home.ab, g.away.ab, true], [g.away.ab, g.home.ab, false]]) {
@@ -377,8 +388,30 @@ async function build(L) {
   const inTop = new Set(leaders.map(l => l.pid));
   leaders.push(...src.filter(([pid, p]) => p.min > 0 && !inTop.has(pid) && (p.sh >= 10 || p.a >= 2 || p.min >= 900)).map(row));
 
+  // a final the ratings missed (a failed build, an older copy of the file) joins off the recap, which keeps four weeks
+  if (SS) for (const [gid, g] of Object.entries(recapGames).filter(([k]) => !SS.done[k]).sort((a, b) => a[1].date < b[1].date ? -1 : 1)) {
+    const pk = {}; for (const x of g.goals) if (x.kind === 'Penalty' && x.pid) pk[x.pid] = (pk[x.pid] || 0) + 1;
+    if (applyScore(SS, L.cup ? L.espn : L.key, teams[g.home.ab]?.id, teams[g.away.ab]?.id, { id: gid, date: g.date, home: g.home, away: g.away, goals: g.goals, box: { h: g.box?.[g.home.ab], a: g.box?.[g.away.ab] },
+      players: g.players.map(x => ({ pid: x[0], side: x[2] === g.home.ab ? 'h' : 'a', gpos: x[3], starter: !!x[4], min: x[5], g: x[6], a: x[7], sh: x[8], sot: x[9], pk: pk[x[0]] || 0 })) })) rated++;
+  }
+  // ── 7b) Final scores, ours: no betting line in it. A started game keeps the last one from before kickoff; score-log.json is for grading.
+  const SC = modelAt(SCORE_MODEL); let score = null;
+  if (SS && SC) try {
+    const was = new Map((readJSON(OUT, {}).schedule || []).filter(g => g.our).map(g => [g.id, g.our])), log = readJSON(SCORE_LOG, { games: {} }); let n = 0, nx = 0;
+    log.cols = ['date', 'league', 'away', 'home', 'awayGoals', 'homeGoals', 'lineupsKnown', 'mktAwayGoals', 'mktHomeGoals', 'mktAway', 'mktDraw', 'mktHome', 'total'];
+    for (const g of schedule) {
+      if (g.state !== 'pre' || Date.parse(g.start) <= Date.now()) { if (was.has(g.id)) g.our = was.get(g.id); continue; }
+      const sq = posted.get(g.id), xi = (ab) => sq?.[ab] ? [...sq[ab]].filter(x => x[1] === 'XI').map(x => ({ pid: x[0], gpos: squad[x[0]]?.pos })) : null;
+      const p = scoreOf(SS, SC, L.cup ? L.espn : L.key, teams[g.home.ab]?.id, teams[g.away.ab]?.id, xi(g.home.ab), xi(g.away.ab), !!g.neu); if (!p) continue;
+      g.our = { h: +p.h.toFixed(2), a: +p.a.toFixed(2), ...(p.xi ? { xi: 1 } : {}) }; n++; nx += p.xi;
+      const l = g.lines || {}; log.games[g.id] = [g.date, L.key, g.away.ab, g.home.ab, g.our.a, g.our.h, p.xi, l.impAway ?? null, l.impHome ?? null, l.pAway ?? null, l.pDraw ?? null, l.pHome ?? null, l.total ?? null];
+    }
+    score = { rho: SC.rho, w: SC.w }; delete SS.warm; fs.writeFileSync(SCORE_STATE, JSON.stringify(trimScore(SS, today))); fs.writeFileSync(SCORE_LOG, JSON.stringify(log));
+    console.log(`Final scores: ${n} games (${nx} with both lineups), ${rated} new finals rated`);
+  } catch (e) { console.warn(`Final scores not built: ${e.message}`); }
+
   const data = { generated: new Date().toISOString(), today, league: L.name, lg: L.key, season, seasonStart, calendar: L.cup ? [...new Set(schedule.map(g => g.date))] : calendar, nextDay,
-    leadersFrom: fromPrev ? state.prev.season : season, teams, schedule, recap, leaders, goals };
+    leadersFrom: fromPrev ? state.prev.season : season, teams, schedule, recap, leaders, goals, score };
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));
   fs.writeFileSync(GOAL_STATE, JSON.stringify(GS));
