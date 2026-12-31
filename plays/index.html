@@ -1203,6 +1203,9 @@
   .ab-legs { display: grid; gap: 0.3rem; width: 21rem; }
   .ab-legs > div { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
   .ab-legs .rp-side { justify-self: start; }
+  .ab-liq { margin-left: 0.3rem; color: var(--muted); font-size: 0.72rem; font-weight: 600; white-space: nowrap; } .ab-pl { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; } .ab-pl .ab-liq { line-height: 1.2; }
+  .ab-2r { display: inline-block; text-align: right; } .ab-2r span { display: block; }
+  .ab-op { margin-left: 0.2rem; } .ab-gm b { color: var(--text-strong); } .ab-our i { font-style: normal; opacity: 0.8; }
   .ab-st { font-family: var(--font-m); color: var(--text-strong); font-variant-numeric: tabular-nums; }
   .ab-tbl b.ab-pc.pr-pc { font-size: 1.2rem; font-weight: 800; }
   .ab-win span.pr-of { color: var(--green); font-size: 0.86rem; font-weight: 700; } .ab-win span.pr-of b { display: inline; font-size: 1.2rem; font-weight: 800; }
@@ -1253,7 +1256,7 @@
   .pr-f { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.72rem; font-weight: 600; color: var(--muted); } .pr-f .rf-seg { align-self: flex-start; }
   .pr-terms .pr-hand { margin: 0.7rem 0 0; padding: 0; }
   .ab-role { font: 700 0.62rem var(--font-b); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); border: 1px solid var(--border2); border-radius: 5px; padding: 0.08rem 0.32rem; } .ab-role.on, .ab-bet.pro .ab-role { color: var(--accent); border-color: var(--accent); }
-  .ab-2 .ab-role { width: 3.5rem; text-align: center; margin-right: 0.5rem; box-sizing: border-box; } .pr-bst { color: var(--accent); font-weight: 700; margin-left: 0.3rem; }
+  .ab-2 .ab-role { width: 3.2rem; text-align: center; margin-right: 0.35rem; box-sizing: border-box; } .pr-bst { color: var(--accent); font-weight: 700; margin-left: 0.3rem; }
   .pr-legs { width: 25rem; } .pr-legs > div { grid-template-columns: 3.4rem 3.6rem minmax(0, 1fr) auto; } .pr-legs .ab-role { text-align: center; }
   .pr-more { display: block; margin: 0.8rem auto; background: var(--surface1); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font: 700 0.8rem var(--font-b); padding: 0.5rem 1.1rem; cursor: pointer; }
   @media (max-width: 760px) { .pr-kinds { display: flex; overflow-x: auto; flex-wrap: nowrap; } .pr-kinds button { white-space: nowrap; flex: 0 0 auto; padding: 0.5rem 0.7rem; font-size: 0.78rem; } .pr-legs { width: 100%; } }
@@ -1583,7 +1586,7 @@
   }
 
   // ── Picks: the gate's survivors at your books ──
-  const bookName = (b) => D?.books?.[b]?.n || A?.books?.[b]?.n || b;
+  const bookName = (b) => D?.books?.[b]?.n || A?.books?.[b]?.n || HD?.books?.[b]?.n || b;
   function bookLogo(b, cls = '') {
     const d = (D?.books?.[b] || A?.books?.[b])?.d;
     if (window.RON_BOOK_LOGO?.[b]) return `<img class="${cls}" src="${RON_BOOK_LOGO[b]}" alt="">`;
@@ -2911,12 +2914,12 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       const d = await res.json(); if (d.error) throw new Error(d.error);
       if (d.pub && !(Date.now() - d.at < 30 * 60e3)) throw new Error('stale');
       const G = d.g.map(([id, start, home, away, ha, aa, sp]) => ({ id, start, home, away, ha, aa, sp }));
-      d.list = d.rows.filter(r => Date.parse(G[r[0]].start) > Date.now()).map(([gi, pid, n, t, mkt, f, bk]) => {
+      d.list = d.rows.filter(r => Date.parse(G[r[0]].start) > Date.now()).map(([gi, pid, n, t, mkt, f, bk, ro, pj]) => {
         const g = G[gi], sp = g.sp, at = mkt.indexOf('@'), [vk, vl] = d.mk[`${sp}|${mkt}`] || [], px = [], un = {}, bf = {};
         const all = bk.map(([b, o, u, xo, xu, fr, w]) => { if (w) un[b] = w; if (fr > 0) bf[b] = fr;
           for (const [s, v, x] of [[1, o, xo], [0, u, xu]]) if (v != null && !((w || 0) & (s ? 1 : 2))) px.push({ b, s, o: v, d: 1 / RonLive.cost(b, v, sp), x: x ?? null });
           return [b, o ?? null, u ?? null, xo ?? null, xu ?? null, null, null]; });
-        return { hx: 1, ...(/^line/.test(pid) ? { ln: 1 } : {}), sp, mkt, vk, vl, fam: at < 0 ? mkt : mkt.slice(0, at), L: at < 0 ? null : +mkt.slice(at + 1), pid, n, t, g, f, bf, un, all, px: px.sort((a, b) => b.d - a.d) }; });
+        return { hx: 1, ...(/^line/.test(pid) ? { ln: 1 } : {}), sp, mkt, vk, vl, fam: at < 0 ? mkt : mkt.slice(0, at), L: at < 0 ? null : +mkt.slice(at + 1), pid, n, t, g, f, r: ro ?? null, pj: pj ?? null, bf, un, all, px: px.sort((a, b) => b.d - a.d) }; });
       delete d.rows; HD = d; hdErr = null;
     } catch (e) { HD = null; hdErr = HX_ERR(e); }
     if (activeNav === 'promos' || (activeNav === 'arbs' && abLow())) render();
@@ -2956,6 +2959,16 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   const LNM = { ml: 'Moneyline', sp: 'Spread', to: 'Total points', tt: 'Team points' }, LNS = { ml: ' moneyline', sp: '', to: ' points', tt: ' points' }, sgnL = (x) => x > 0 ? `+${x}` : x < 0 ? `−${-x}` : 'PK';
   const sdL = (r, yes, L, long) => r.ln && r.fam === 'ml' ? (yes ? r.g.ha : r.g.aa) : r.ln && r.fam === 'sp' ? (yes ? `${r.g.ha} ${sgnL(-L)}` : `${r.g.aa} ${sgnL(L)}`) : L == null ? (yes ? 'Yes' : 'No') : `${yes ? (long ? 'Over' : 'O') : long ? 'Under' : 'U'} ${L}`;
   const abChip = (a, x) => `<span class="rp-side ${a.ln && (a.fam === 'ml' || a.fam === 'sp') ? '' : x.s ? 'o' : 'u'}">${esc(sdL(a, x.s, a.mid ? a.ls[x.s ? 0 : 1] : a.yn ? null : a.L))}</span>`;
+  // What an exchange has up at a price, wherever the price is shown (12/30, Ron: "the liq it has should be shown even from the preview")
+  const liqD = (v) => usd(v >= 10 ? Math.floor(v) : Math.floor(v * 100) / 100);
+  const exLiq = (x) => x.x > 0 && (SIZED.has(x.b) || x.b === 'polymarket_us') ? `<small class="ab-liq" title="What this exchange has up at this price">${liqD(x.x)} up</small>` : '';
+  // Our own price and projection where we have a model for it (12/30, Ron). For reading only: nothing here sorts, filters or tags by it
+  const ourP = (r, i) => { const p = i && r.mid ? r.r2 : r.r; return p > 0 && p < 1 ? (i ? 1 - p : p) : null; };
+  const projS = (a) => a.pj == null ? '' : `${+a.pj.toFixed(a.pj >= 20 ? 0 : a.pj >= 1 ? 1 : 2)}`;
+  const oursS = (a) => { const p = [ourP(a, 0), ourP(a, 1)]; if (p[0] == null && p[1] == null) return ''; const l = (i) => p[i] == null ? '' : ` · ${a.yn ? (i ? 'No' : 'Yes') : i ? 'U' : 'O'} ${Odds.am(p[i])} <i>${Odds.pct(p[i])}</i>`;
+    return `<div class="ab-gm ab-our" title="Our model's projection and fair price"><b>Ours</b>${projS(a) ? ` ${projS(a)}` : ''}${l(0)}${l(1)}</div>`; };
+  const ourC = (a, i) => { const p = ourP(a, i); return p == null ? '<span class="ab-no">—</span>' : `${Odds.am(p)}<small class="dim ab-op">${Odds.pct(p)}</small>`; };
+  const OUR_TIP = "Our model's fair price, no margin, where we have a model for it";
   const abWhat = (a) => `${esc(arbStat(a))} · ${LBL.sp[a.sp]}${a.ln && a.fam !== 'tt' ? '' : ` · ${esc(gameLbl(a))}`}`;
   const arbStat = (r) => r.ln ? LNM[r.fam] : r.mid && ['any', 'g2', 'g3', 'td2'].includes(r.fam) ? (r.sp === 'nfl' ? 'Touchdowns' : 'Goals') : LBL[r.sp][r.fam] || r.fam;
   const arbSp = (r) => { const a = Math.floor(r.ls[0]) + 1, b = Math.ceil(r.ls[1]) - 1; if (r.ln && r.fam === 'sp' && a <= b) { const by = (t, x, y) => `${t} by ${x === y ? x : `${x} to ${y}`}`; return a > 0 ? by(r.g.ha, a, b) : b < 0 ? by(r.g.aa, -b, -a) : a === b ? 'a tie' : `${a ? `${r.g.aa} by ${-a}` : 'a tie'} to ${b ? `${r.g.ha} by ${b}` : 'a tie'}`; } return a > b ? '' : a === b ? `${a}` : b === a + 1 ? `${a} or ${b}` : `${a} to ${b}`; };   // the numbers that win both
@@ -3164,6 +3177,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const fc = (x) => `<td class="num">${x ? `${Odds.am(x.p)}<small class="dim">${Odds.pct(x.p)}</small>` : '<span class="ab-no">—</span>'}</td>`;
     return `${arbOff()}<div class="rp-books-t"><div class="rp-scroll"><table class="ab-mk"><thead><tr><th>Every book</th><th class="num">${esc(arbSide(0))}</th><th class="num">${esc(arbSide(1))}</th></tr></thead><tbody>
       ${f[0] || f[1] ? `<tr class="ab-fair" title="Each book holding both sides with its margin taken out, the middle one"><td><b>Market's fair</b><small class="dim"> ${r.mid && f[0]?.n !== f[1]?.n ? '' : nb(f[0])}</small></td>${fc(f[0])}${fc(f[1])}</tr>` : ''}
+      ${ourP(r, 0) != null || ourP(r, 1) != null ? `<tr class="ab-fair ab-ourr" title="${OUR_TIP}"><td><b>Our fair</b>${projS(r) ? `<small class="dim"> projection ${projS(r)}</small>` : ''}</td>${[0, 1].map(i => fc(ourP(r, i) == null ? null : { p: ourP(r, i) })).join('')}</tr>` : ''}
       ${rows.map(({ x, dim }) => `<tr class="${dim ? 'rp-notmine' : ''}"><td><span class="rp-bk">${bookLogo(x[0])}<span>${esc(bookName(x[0]))}</span></span><small class="dim ab-ck">${!on1(x[0]) ? 'not one of your books' : rdAt(x[0]) ? `checked ${agoS(rdAt(x[0])).replace(/^(?!just)(.*)$/, '$1 ago')}` : ''}</small></td>${cell(x, 0)}${cell(x, 1)}</tr>`).join('')}</tbody></table></div></div>
       <div class="rp-foot">Tap a price to use it above, or ↗ to open it at that book. Green is the best at your books after fees.</div>`;
   }
@@ -3306,17 +3320,17 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const two = (a, f) => `<div class="ab-2"><span>${f(a.y, 0)}</span><span>${f(a.n0, 1)}</span></div>`;
     let body;
     if (F.view === 'table') {
-      const G = [['', 1], ['Both bets', 3, 'price'], [bo ? 'You net' : lo ? 'It costs' : 'You make', 2, 'sit'], ['Timing', lo ? 2 : 3, 'game']];
+      const G = [['', 1], ['Both bets', 4, 'price'], [bo ? 'You net' : lo ? 'It costs' : 'You make', 2, 'sit'], ['Timing', lo ? 2 : 3, 'game']];
       const th = (k, l, tip, cls = 'num') => `<th class="${cls}${F.asort === k ? ' on' : ''}" onclick="arbSort('${k}')" title="${esc(tip)}">${l}${F.asort === k ? (F.asd < 0 ? ' ▴' : ' ▾') : ''}</th>`;
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th><th class="num">Stake</th>${th('m', bo ? 'Net' : lo ? 'Hold' : 'Profit', `What you ${bo ? 'make or lose' : lo ? 'lose' : 'make'} per dollar bet, after fees, whichever side wins`)}${th('win', 'In dollars', 'At your total, or as much of it as an exchange has room for')}
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th><th class="num" title="${OUR_TIP}">Ours</th><th class="num">Stake</th>${th('m', bo ? 'Net' : lo ? 'Hold' : 'Profit', `What you ${bo ? 'make or lose' : lo ? 'lose' : 'make'} per dollar bet, after fees, whichever side wins`)}${th('win', 'In dollars', 'At your total, or as much of it as an exchange has room for')}
           ${lo ? '' : th('new', 'Open', 'How long both prices have been up together', '')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${show.map((a, i) => { const S = arbStakes(a); return `<tr${a.mid ? ' class="ab-mid"' : ''} onclick="openArb(arbShown[${i}])">
-          <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)}</div>${midS(a)}</td>
-          <td>${two(a, x => side(a, x))}</td><td>${two(a, x => bookHtml(x.b, x.o))}</td><td class="num">${two(a, (x, k) => `<b>${usd(S.s[k])}</b>`)}</td>
-          <td class="num"><b class="ab-pc${isLow(a) ? ' low' : ''}">${pct1(a.m)}</b></td><td class="num">${make(S, a)}${S.capped ? `<small class="dim ab-room" title="An exchange has only this much up at the price">room for ${usd(Math.floor(a.room))}</small>` : ''}</td>
+          <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)}${projS(a) ? ` · <span title="Our model's projection">ours <b>${projS(a)}</b></span>` : ''}</div>${midS(a)}</td>
+          <td>${two(a, x => side(a, x))}</td><td>${two(a, x => bookHtml(x.b, x.o) + exLiq(x))}</td><td class="num">${two(a, (x, k) => ourC(a, k))}</td><td class="num">${two(a, (x, k) => `<b>${usd(S.s[k])}</b>`)}</td>
+          <td class="num"><b class="ab-pc${isLow(a) ? ' low' : ''}">${pct1(a.m)}</b></td><td class="num">${make(S, a).includes(' to ') ? `<span class="ab-2r"><span>${make(S, a).replace(' to ', '</span><span>to ')}</span></span>` : make(S, a)}${S.capped ? `<small class="dim ab-room" title="An exchange has only this much up at the price">room for ${usd(Math.floor(a.room))}</small>` : ''}</td>
           ${lo ? '' : `<td>${a.up ? agoS(a.up) : ''}</td>`}<td class="dim">${seen(a) === 'just now' ? 'just now' : seen(a) + ' ago'}</td><td class="dim">${when(a)}</td></tr>`; }).join('')}</tbody></table></div>`;
     } else body = `<div class="pb-list">${show.map((a, i) => { const S = arbStakes(a); return `<div class="pb-card ab-card${a.mid ? ' ab-mid' : ''}" onclick="openArb(arbShown[${i}])">
-        <div class="ab-who"><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)} · ${when(a)}</div><div class="ab-gm">${a.up ? `open ${agoS(a.up)} · ` : ''}checked ${seen(a) === 'just now' ? 'just now' : seen(a) + ' ago'}</div>${midS(a)}</div>
-        <div class="ab-legs">${[a.y, a.n0].map((x, k) => `<div>${side(a, x)}${bookHtml(x.b, x.o)}<b class="ab-st">${usd(S.s[k])}</b></div>`).join('')}</div>
+        <div class="ab-who"><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)} · ${when(a)}</div><div class="ab-gm">${a.up ? `open ${agoS(a.up)} · ` : ''}checked ${seen(a) === 'just now' ? 'just now' : seen(a) + ' ago'}</div>${oursS(a)}${midS(a)}</div>
+        <div class="ab-legs">${[a.y, a.n0].map((x, k) => `<div>${side(a, x)}<span class="ab-pl">${bookHtml(x.b, x.o)}${exLiq(x)}</span><b class="ab-st">${usd(S.s[k])}</b></div>`).join('')}</div>
         <div class="ab-win"><b${isLow(a) ? ' class="low"' : ''}>${pct1(a.m)}</b><span>${make(S, a)}</span>${S.capped ? `<span>room for ${usd(Math.floor(a.room))}</span>` : ''}</div></div>`; }).join('')}</div>`;
     const how = lo ? `<div class="t3-note">A low-hold is both sides of one bet at two books for the same as they pay, or a little more: you break even or lose a little whichever side wins, never more than Costs at most under Filters. People use them to clear a bonus's playthrough or to move money between books. Tap one to see every book on both sides, change the stakes and track both bets. Pick a book under Filters, One bet at, to see only pairs with a bet there. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move. All puts them in one list with the pairs that make money. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books. '}Soccer isn't here because books sell only the Over, and hockey game lines aren't here yet, because books settle overtime differently.</div>` : `<div class="t3-note">An arb is both sides of one bet at two books, priced so far apart that together they cost less than they pay. A <b>Middle</b> is an arb across two lines, the Over at the lower number and the Under at the higher: one bet always wins, and both win if it lands between. The opposite, where landing between loses both, is never shown. ${bo ? 'A <b>low-hold</b>, further down the list, is both sides of one bet for a little more than they pay: people use them to clear a bonus or move money between books. ' : ''}Tap one to see every book on both sides, change the stakes and track both bets. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move, and check that both prices are still there before you bet either. If he's ruled out, most books refund the bet, and Kalshi, Polymarket and Novig pay a fair price instead, which can leave a small win or loss. Books limit people who bet a lot of these. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books, and many gaps close sooner. '}First and last scorer aren't here, because books settle them differently, and neither is soccer, where books sell only the Over.</div>`;
     el.innerHTML = tabs + controls + tot + (rows.length ? body + (rows.length > arbN ? `<div class="ab-more"><button onclick="arbMore()">Show ${Math.min(100, rows.length - arbN)} more of ${rows.length}</button></div>` : '') : `<div class="empty">${dayS() && !all.length ? `Nothing${dayS()} yet. Try Any day.` : all.length ? `Nothing${F.amin && !hy && !mi ? ` at ${F.amin}% or more` : ''} right now. ${low ? `${low} smaller ${low === 1 ? 'one is' : 'ones are'} open: lower the profit filter to see ${low === 1 ? 'it' : 'them'}.` : ''}` : hy ? `No ${bo ? 'arbs, and no ' : ''}low-holds at ${F.ahold}% or less, at your books right now.` : `No ${mi ? 'middles' : 'arbs'} at your books right now.`}${F.alq > 3 && !got.length ? ` Min liquidity is $${F.alq}: lower it under Filters to see more.` : ''}</div>`) + how;
@@ -3397,7 +3411,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const rows = all.slice(0, proN); arbShown = rows.map(arbKey);
     const side = abChip;
     const chips = (a) => (a.chk ? ' ' + badge('check', 'Check', 'One price is far off the market: usually a mistake the book will cancel, or news. Confirm both prices first.') : '') + (arbNotes(a, a.y, a.n0, true).length ? ' ' + badge('rules', 'Rules', arbNotes(a, a.y, a.n0, true).join(' ')) : '') + (arbDone(proDk(a)) ? ' ' + badge('held', 'Tracked', 'You tracked this one') : '');
-    const px = (a, x) => bookHtml(x.b, x.o) + (T.k === 'boost' && x === P(a) ? ` <small class="pr-bst" title="With the boost">→ ${Odds.px(+boosted(x.o, T))}</small>` : '');
+    const px = (a, x) => bookHtml(x.b, x.o) + (T.k === 'boost' && x === P(a) ? ` <small class="pr-bst" title="With the boost">→ ${Odds.px(+boosted(x.o, T))}</small>` : '') + exLiq(x);
     const two = (f) => `<div class="ab-2"><span>${f[0]}</span><span>${f[1]}</span></div>`, ck = (a) => { const t = agoS(Math.min(...[a.y, a.n0].map(x => rdAt(x.b) || HD.at))); return t === 'just now' ? t : t + ' ago'; };
     const role = ['<i class="ab-role on">Promo</i>', '<i class="ab-role">Hedge</i>'], kept = (a) => a.kp, keepS = (a) => usdF(kept(a)), pc = (a) => `${Math.round(kept(a) / of * 100)}%`;
     const head = `<div class="ab-tot"><div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']].map(([v, l]) => `<button class="view-btn${(F.view === 'table' ? 'table' : 'cards') === v ? ' active' : ''}" onclick="setF('view','${v}')">${l}</button>`).join('')}</div>${F.view === 'table' ? uiZoomBtn() : ''}${window.RonShare ? RonShare.button('promos', 'The first 10 as an image to share') : ''}
@@ -3406,14 +3420,14 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       rows: rows.slice(0, 10).map(a => { const legs = [{ ...shLeg(a, P(a), usd(S0), 'Promo'), ...(T.k === 'boost' ? { price: Odds.px(+boosted(P(a).o, T)), note: ' boosted' } : {}) }, shLeg(a, Q(a), usd(stake(a)), 'Hedge')]; return { ...shWho(a), bet: arbStat(a), legs, ...(a.chk ? { flag: 'Check' } : arbNotes(a, a.y, a.n0, true).length ? { flag: 'Rules' } : {}), big: keepS(a), small: `${pc(a)} ${ofT}`, txt: `${a.n} ${arbStat(a)}: ${legs.map(shLegT).join(', hedge ')} · keep ${keepS(a)}` }; }) }; });
     let body;
     if (F.view === 'table') {
-      const G = [['', 1], ['Both bets', 3, 'price'], ['You keep', 2, 'sit'], ['Timing', 2, 'game']], th = (k, l, tip, cls = 'num') => `<th class="${cls}${proS[0] === k ? ' on' : ''}" onclick="proSort('${k}')" title="${esc(tip)}">${l}${proS[0] === k ? (proS[1] < 0 ? ' ▴' : ' ▾') : ''}</th>`;
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th>${th('hedge', 'Stake', 'Sort by the smallest hedge')}${th('keep', 'In dollars', 'Whichever side wins, after fees')}${th('pct', T.k === 'free' ? 'Of the free bet' : T.k === 'bg' || T.k === 'wg' ? 'Of the bonus' : 'Of your bet', 'The share of it you keep, whichever side wins')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => `<tr onclick="openArb(arbShown[${i}])">
-        <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)}</div></td>
-        <td>${two([side(a, P(a)), side(a, Q(a))])}</td><td>${two([role[0] + px(a, P(a)), role[1] + px(a, Q(a))])}</td><td class="num">${two([`<b>${usd(S0)}</b>`, `<b>${usd(stake(a))}</b>`])}</td>
+      const G = [['', 1], ['Both bets', 4, 'price'], ['You keep', 2, 'sit'], ['Timing', 2, 'game']], th = (k, l, tip, cls = 'num') => `<th class="${cls}${proS[0] === k ? ' on' : ''}" onclick="proSort('${k}')" title="${esc(tip)}">${l}${proS[0] === k ? (proS[1] < 0 ? ' ▴' : ' ▾') : ''}</th>`;
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th><th class="num" title="${OUR_TIP}">Ours</th>${th('hedge', 'Stake', 'Sort by the smallest hedge')}${th('keep', 'In dollars', 'Whichever side wins, after fees')}${th('pct', T.k === 'free' ? 'Of the free bet' : T.k === 'bg' || T.k === 'wg' ? 'Of the bonus' : 'Of your bet', 'The share of it you keep, whichever side wins')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => `<tr onclick="openArb(arbShown[${i}])">
+        <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)}${projS(a) ? ` · <span title="Our model's projection">ours <b>${projS(a)}</b></span>` : ''}</div></td>
+        <td>${two([side(a, P(a)), side(a, Q(a))])}</td><td>${two([role[0] + px(a, P(a)), role[1] + px(a, Q(a))])}</td><td class="num">${two([ourC(a, a.p ? 1 : 0), ourC(a, a.p ? 0 : 1)])}</td><td class="num">${two([`<b>${usd(S0)}</b>`, `<b>${usd(stake(a))}</b>`])}</td>
         <td class="num"><b class="ab-pc">${keepS(a)}</b></td><td class="num"><b class="ab-pc pr-pc">${pc(a)}</b></td><td class="dim">${ck(a)}</td><td class="dim">${when(a)}</td></tr>`).join('')}</tbody></table></div>`;
     } else body = `<div class="pb-list">${rows.map((a, i) => `<div class="pb-card ab-card" onclick="openArb(arbShown[${i}])">
-        <div class="ab-who"><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)} · ${when(a)}</div><div class="ab-gm">checked ${ck(a)}</div></div>
-        <div class="ab-legs pr-legs">${[P(a), Q(a)].map((x, k) => `<div>${role[k]}${side(a, x)}<span>${px(a, x)}</span><b class="ab-st">${usd(k ? stake(a) : S0)}</b></div>`).join('')}</div>
+        <div class="ab-who"><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)} · ${when(a)}</div><div class="ab-gm">checked ${ck(a)}</div>${oursS(a)}</div>
+        <div class="ab-legs pr-legs">${[P(a), Q(a)].map((x, k) => `<div>${role[k]}${side(a, x)}<span class="ab-pl">${px(a, x)}</span><b class="ab-st">${usd(k ? stake(a) : S0)}</b></div>`).join('')}</div>
         <div class="ab-win"><b>${keepS(a)}</b><span class="pr-of"><b>${pc(a)}</b> ${ofT}</span></div></div>`).join('')}</div>`;
     el.innerHTML = bands + head + (rows.length ? body + (all.length > proN ? `<button class="pr-more" onclick="proMore()">Show 50 more</button>` : '') : `<div class="empty">Nothing fits${dayS() ? dayS() + ',' : ''}${F.prb ? ` at ${esc(FULL[bookName(F.prb)] || bookName(F.prb))}` : ''} right now. Try a bigger hedge, shorter odds or fewer filters.</div>`);
   }
