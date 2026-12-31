@@ -13,6 +13,7 @@
 <script src="/board.js"></script>
 <script src="/ladder.js"></script>
 <script src="/slate.js"></script>
+<script src="/score.js"></script>
 <script src="/futures.js"></script>
 <script src="/trend.js"></script>
 <meta name="theme-color" content="#05080f">
@@ -5183,8 +5184,9 @@
       const w = nflData.wind?.[g.gameId], k = (nflData.kickers || []).find(x => x.gameId === g.gameId);
       return [k?.f?.temp != null ? `${k.f.temp}°F` : null, w != null ? `${Math.round(w)} mph` : null].filter(Boolean).join(' · ') || g.roof;
     })();
-    const tabs = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.lines?.cur ? [['lines', 'Lines']] : []).concat(played ? [['flow', 'Game']] : []);
-    const body = gm.tab === 'lines' ? lnPanel(g.lines, g.away, g.home)
+    const L0 = g.lines0 === undefined ? g.lines : g.lines0;
+    const tabs = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.lines?.cur || g.our ? [['lines', 'Lines']] : []).concat(played ? [['flow', 'Game']] : []);
+    const body = gm.tab === 'lines' ? nflScoreCard(g) + RonScore.books({ away: g.away, home: g.home, row: nflRow(g) }) + (L0?.cur || !g.our ? lnPanel(L0, g.away, g.home) : '')
       : gm.tab === 'matchup' ? matchupPanel(g).replace('<div class="mx"', '<div class="mx flat"')
       : gm.tab === 'flow' ? (gameFlow(g) || '<div class="empty">No win-probability line for this game.</div>').replace('<div class="gf"', '<div class="gf flat"')
       : gmProjections(g, ge, state);
@@ -5199,6 +5201,7 @@
         </div>
         <div class="gm-team end">${played ? '' : lnSide(g.lines, true)}<b>${g.home}</b><img src="${teamLogo(g.home)}" alt="" loading="lazy"></div>
       </header>
+      ${g.our && nflData.score && !played ? `<div class="sl-facts">Our score <b>${g.away} ${g.our.a.toFixed(1)}</b> · <b>${g.home} ${g.our.h.toFixed(1)}</b></div>` : ''}
       <div class="sub-tabs u-tabs gm-tabs">${tabs.map(([v, l]) => `<button class="sub-btn${gm.tab === v ? ' active' : ''}" onclick="setGmTab('${v}')">${l}</button>`).join('')}</div>
       ${body}`;
   }
@@ -5340,6 +5343,24 @@
     const X = (i) => (i / (pts.length - 1) * W).toFixed(1), Y = (v) => (hi === lo ? H / 2 : H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
     return `<svg class="ln-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${pts.map((v, i) => `${i ? 'L' : 'M'}${X(i)},${Y(v)}`).join('')}"/>
       <circle cx="${X(pts.length - 1)}" cy="${Y(pts[pts.length - 1])}" r="2.4"/></svg>`;
+  }
+  // ── Final score and every book's lines: /score.js ──
+  const nflStart = (g) => { const d = `${g.gameday}T${g.gametime || '13:00'}:00`, o = new Date(d + 'Z').toLocaleString('en-US', { timeZone: 'America/New_York', timeZoneName: 'shortOffset' }).match(/GMT-(\d+)/)?.[1] || 5; return Date.parse(`${d}-0${o}:00`); };
+  const nflRow = (g) => g.homeScore == null && g.gameday ? RonScore.game('nfl', g.away, g.home, nflStart(g)) : null;
+  // the header, the rail and the sorts read what most books hang; DraftKings' (ESPN) stays in lines0 for its open and moves
+  function nflMktLines() {
+    for (const g of nflData?.schedule || []) {
+      const L = RonScore.lines(nflRow(g)); if (!L || L.sp == null || L.tot == null) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
+      if (g.lines0 === undefined) g.lines0 = g.lines;
+      g.lines = { ...(g.lines0 || {}), book: `${nflRow(g).n} books`, all: 1, cur: { ...(g.lines0?.cur || {}), sp: L.sp, tot: L.tot, mlH: L.mlH, mlA: L.mlA } };
+    }
+  }
+  const nflLinesUp = () => { nflMktLines(); if (document.getElementById('schedule-content')?.offsetParent) renderSchedule(); if (gm.gid) gmRender(); };
+  setTimeout(() => { RonScore.onPick(() => gmRender()); RonScore.load('nfl', () => { if (nflData?.schedule) nflLinesUp(); }); }, 0);
+  function nflScoreCard(g) {
+    const L = g.lines0 === undefined ? g.lines : g.lines0, c = L?.cur, x = c?.sp != null && c?.tot != null ? lnImpliedAt(c.sp, c.tot) : null;
+    return RonScore.card({ away: g.away, home: g.home, our: g.our, model: nflData.score, row: nflRow(g), pre: g.homeScore == null, espn: x ? { a: x.a, h: x.h, p: null, book: L.book || 'DraftKings' } : null,
+      how: `Ours comes from both teams' scoring and defense, the starting quarterbacks${g.our?.q ? ` (${g.our.q.join(' and ')})` : ''}, who's ruled out, rest and weather.` });
   }
   /** The full panel: open vs now for every market, then each move a build saw. */
   function lnPanel(L, away, home) {
@@ -8734,6 +8755,7 @@ let pairStacks = false;
   }
   function renderSchedule() {
     const el = dataGate('schedule-content'); if (!el) return;
+    nflMktLines();
     const { byWeek, wks } = scheduleWeeks();
     if (scheduleWeek == null || !wks.includes(scheduleWeek)) scheduleWeek = firstUpcomingWeek();
     const i = wks.indexOf(scheduleWeek), atFirst = i <= 0, atLast = i >= wks.length - 1;
@@ -8757,7 +8779,7 @@ let pairStacks = false;
         </div>
         <button class="rc-jump" onclick="setScheduleWeek(${firstUpcomingWeek()})" title="Jump to this week">This week</button>
       </div>
-      <div class="result-meta"><b>${WK_LABEL(scheduleWeek)}</b> · ${games.length} games · every game's projected box score, graded once it's played${games.some(g => g.lines?.cur) ? ' · DK lines via ESPN · a number in blue has moved' : ''}</div>
+      <div class="result-meta"><b>${WK_LABEL(scheduleWeek)}</b> · ${games.length} games · every game's projected box score, graded once it's played${games.some(g => g.lines?.cur) ? ' · lines are what most books hang · a number in blue has moved' : ''}</div>
       ${sortBar}`;
     // /slate.js: the week's games down the left, the picked one's box score on the right (a pop-up on a phone)
     const next = games.find(g => g.homeScore == null) || games[0];
