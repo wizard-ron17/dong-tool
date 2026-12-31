@@ -57,7 +57,7 @@
   // an edge this big is usually a slow or odd price, not a gift (Arbs hides them): shown, never green
   const FAR = 0.25;
   const evH = (v) => v == null ? '<span class="fu-no">·</span>' : v > FAR ? `<b class="fu-ev far" title="Far off the other books: check it before you bet">+${Math.round(v * 100)}%?</b>` : `<b class="fu-ev ${v > 0 ? 'up' : ''}">${v > 0 ? '+' : ''}${(v * 100).toFixed(1)}%</b>`;
-  const who = (r, m) => { const src = r.ab && cur.opt.logo ? cur.opt.logo(r.ab, m.lg) : '', L = r.L != null ? ` <span class="fu-ln">${F.side === 'n' ? 'U' : 'O'} ${r.L}</span>` : ''; return `${src ? `<img class="fu-tm" src="${esc(src)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="fu-tm"></span>'}<span>${esc(r.w)}${L}</span>`; };
+  const who = (r, m) => { const src = r.ab && cur.opt.logo ? cur.opt.logo(r.ab, m.lg) : '', L = r.L != null ? ` <span class="fu-ln">${F.side === 'n' ? 'U' : 'O'} ${r.L}</span>` : ''; return `${src ? `<img class="fu-tm" src="${esc(src)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="fu-tm"></span>'}<span class="fu-nm">${esc(r.w)}${L}</span>`; };
 
   function pick(D) {          // the league(s) on show, their markets, the button picked
     const L = cur.opt.lg, M = D.m.filter((m) => !m.lg || !L || L === 'all' || m.lg === L), tabs = [...new Set(M.map((m) => TAB(m.k)))].sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b));
@@ -121,7 +121,7 @@
     .fu-card .fu-px { justify-self: end; } .fu-card .fu-px b { font-size: 1.05rem; color: var(--text-strong); } .fu-sub { font-size: 0.76rem; color: var(--muted); } .fu-sub.r { justify-self: end; }
     .pm.fu-m { max-width: 520px; padding: 1.1rem 1.15rem 1.15rem; } .fu-mh { display: flex; flex-direction: column; gap: 0.15rem; padding-right: 2.2rem; } .fu-mh .fu-who { font-size: 1.15rem; } .fu-mh small { color: var(--muted); } .fu-ms h4 { font: 700 0.9rem var(--font-d); color: var(--text-strong); margin: 0.95rem 0 0.35rem; } .fu-ms h4 small { font: 500 0.78rem var(--font-b); color: var(--muted); }
     .fu-mr { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 3.9rem; align-items: center; gap: 0.6rem; padding: 0.45rem 0.55rem; border-top: 1px solid var(--border); } .fu-mr.top { background: color-mix(in srgb, var(--accent) 10%, transparent); } .fu-mr small { color: var(--muted); font-size: 0.74rem; margin-left: 0.45rem; display: inline-block; } .fu-mr > b, .fu-mr > :last-child { text-align: right; } .fu-alt { margin-top: 1rem; } .fu-alt summary { cursor: pointer; color: var(--accent); font-weight: 700; }
-    @media (max-width: 760px) { .fu-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .fu-tabs::-webkit-scrollbar { display: none; } .fu-tabs button { flex: 0 0 auto; } .fu-bn { display: none; } .fu-cards { grid-template-columns: 1fr; } }`;
+    @media (max-width: 760px) { .fu-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 1px 0 2px; } .fu-t.u-tbl.u-tbl td .fu-nm { white-space: normal; overflow-wrap: anywhere; min-width: 0; line-height: 1.2; } .fu-t.u-tbl.u-tbl td:first-child { min-width: 9.5rem; } .fu-t.u-tbl.u-tbl .u-pin-wrap { max-width: 10.5rem; } html.u-zoom-60 .fu-t.u-tbl.u-tbl .u-pin-wrap { max-width: 12.5rem; } .fu-t .fu-who { gap: 0.4rem; } .fu-t .fu-tm { width: 20px; height: 20px; flex-basis: 20px; } .fu-tabs::-webkit-scrollbar { display: none; } .fu-tabs button { flex: 0 0 auto; } .fu-bn { display: none; } .fu-cards { grid-template-columns: 1fr; } }`;
     document.head.appendChild(st);
   }
   window.RonFutures = {
