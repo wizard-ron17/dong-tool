@@ -2010,10 +2010,10 @@ ${g.our && D.score && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.
   // the books' line on the header, the rail and the win chance: what most books hang, DraftKings' (ESPN) kept in lines0 for its open and moves
   function nbaMktLines() {
     for (const g of D?.schedule || []) {
-      const L = RonScore.lines(nbaRow(g)); if (!L || L.sp == null || L.tot == null) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
+      const L = RonScore.lines(nbaRow(g)), full = L?.sp != null && L.tot != null; if (!L || (!full && (g.lines0 ?? (g.lines?.all ? null : g.lines)))) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
       if (g.lines0 === undefined) g.lines0 = g.lines;
-      const r = nbaRow(g), m = r.m ?? -L.sp, t = r.t ?? L.tot;
-      g.lines = { ...(g.lines0 || {}), book: `${r.n} books`, all: 1, spread: L.sp, total: L.tot, mlHome: L.mlH, mlAway: L.mlA, impHome: +((t + m) / 2).toFixed(1), impAway: +((t - m) / 2).toFixed(1) };
+      const r = nbaRow(g), m = r.m ?? (full ? -L.sp : null), t = r.t ?? L.tot;
+      g.lines = { book: `${r.n} books`, all: 1, spread: L.sp, total: L.tot, mlHome: L.mlH, mlAway: L.mlA, detail: !full ? null : L.sp === 0 ? 'PK' : `${L.sp < 0 ? g.home.ab : g.away.ab} -${Math.abs(L.sp)}`, impHome: full ? +((t + m) / 2).toFixed(1) : null, impAway: full ? +((t - m) / 2).toFixed(1) : null };
     }
   }
   const nbaLinesUp = () => { nbaMktLines(); if (activeNav === 'schedule') renderSchedule(); nbaGmRedraw(); };
@@ -2026,14 +2026,16 @@ ${g.our && D.score && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.
 
   // ── Lines: DraftKings' via ESPN, open and now ──
   function nbaLines(g) {
-    const L = g.lines0 === undefined ? g.lines : g.lines0, bk = RonScore.books({ away: g.away.ab, home: g.home.ab, row: nbaRow(g) }); if (!L) return nbaScoreCard(g) + bk || '<div class="empty" style="padding:2rem 0">No lines posted yet.</div>';
+    const L = g.lines0 === undefined ? g.lines : g.lines0, bk = RonScore.books({ away: g.away.ab, home: g.home.ab, row: nbaRow(g), sport: 'nba' }); if (!L) return nbaScoreCard(g) + bk || '<div class="empty" style="padding:2rem 0">No lines posted yet.</div>';
     const O = L.open || {}, ab = g.away.ab, hb = g.home.ab;
     const row = (t, ml, sp, spo) => `<div class="scl-row"><span class="scl-team">${logoImg(t, 'scl-logo')}${esc(t)}</span>
       <span class="scl-v">${ml != null ? odds(ml) : '—'}</span><span class="scl-v">${sp != null ? sgn(sp) : '—'} <em>${spo != null ? odds(spo) : ''}</em></span></div>`;
     const mv = (lab, a, b) => { const moved = a != null && b != null && a !== b;
       return `<div class="scm-row"><span>${lab}</span><span class="scm-o">${a ?? '—'}</span><span>${moved ? '→' : ''}</span><span class="scm-c${moved ? ' moved' : ''}">${b ?? '—'}</span></div>`; };
     const w = nbaPreWp({ lines: L });
-    return `${nbaScoreCard(g)}${bk}<div class="scl">
+    // every book is listed above: DraftKings' box is only where its line opened and is now
+    if (bk) return nbaScoreCard(g) + bk + (O.spread != null || O.total != null || O.mlHome != null ? `<div class="scl"><div class="scl-title">DraftKings, open and now</div><div class="scm" style="margin-top:0;border-top:0;padding-top:0"><div class="scm-row scm-head"><span></span><span class="scm-o">Open</span><span></span><span>Now</span></div>${mv(`${esc(hb)} spread`, O.spread != null ? sgn(O.spread) : null, L.spread != null ? sgn(L.spread) : null)}${mv('Total', O.total, L.total)}${mv(`${esc(ab)} ML`, O.mlAway != null ? odds(O.mlAway) : null, L.mlAway != null ? odds(L.mlAway) : null)}${mv(`${esc(hb)} ML`, O.mlHome != null ? odds(O.mlHome) : null, L.mlHome != null ? odds(L.mlHome) : null)}</div><div class="scl-src">Via ESPN.</div></div>` : '');
+    return `${nbaScoreCard(g)}<div class="scl">
       <div class="scl-title"><span class="sc-ln sc-book">${L.book === 'DraftKings' ? 'DK' : esc(L.book || 'Book')}</span>${esc(L.book || 'Sportsbook')} lines — the book's prices, not ours</div>
       <div class="scl-grid">
         <div class="scl-row scl-head"><span></span><span>Moneyline</span><span>Spread</span></div>

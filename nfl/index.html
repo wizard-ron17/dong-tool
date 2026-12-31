@@ -5186,7 +5186,7 @@
     })();
     const L0 = g.lines0 === undefined ? g.lines : g.lines0;
     const tabs = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.lines?.cur || g.our ? [['lines', 'Lines']] : []).concat(played ? [['flow', 'Game']] : []);
-    const body = gm.tab === 'lines' ? nflScoreCard(g) + RonScore.books({ away: g.away, home: g.home, row: nflRow(g) }) + (L0?.cur || !g.our ? lnPanel(L0, g.away, g.home) : '')
+    const body = gm.tab === 'lines' ? nflScoreCard(g) + RonScore.books({ away: g.away, home: g.home, row: nflRow(g), sport: 'nfl' }) + (L0?.cur || !(g.our || nflRow(g)) ? lnPanel(L0, g.away, g.home) : '')
       : gm.tab === 'matchup' ? matchupPanel(g).replace('<div class="mx"', '<div class="mx flat"')
       : gm.tab === 'flow' ? (gameFlow(g) || '<div class="empty">No win-probability line for this game.</div>').replace('<div class="gf"', '<div class="gf flat"')
       : gmProjections(g, ge, state);
@@ -5295,7 +5295,9 @@
   const lnNum = (v) => v == null ? '—' : String(v).replace('-', '−');
   /** "DET −6.5" / "PK" off a home-side spread */
   const lnFav = (sp, away, home) => sp == null ? null : sp === 0 ? 'PK' : sp < 0 ? `${home} ${lnNum(sp)}` : `${away} ${lnNum(-sp)}`;
+  // an all-book line (score.js) keeps DraftKings' own under .dk: a move is always one book's open against its own line now
   function lnMove(L) {
+    L = L?.dk || L;
     const o = L?.open || {}, c = L?.cur || {};
     const dSp = o.sp != null && c.sp != null ? +(c.sp - o.sp).toFixed(1) : 0;
     const dTot = o.tot != null && c.tot != null ? +(c.tot - o.tot).toFixed(1) : 0;
@@ -5320,20 +5322,20 @@
    *  numbers take the neutral move hue, stronger the bigger the move. */
   function lnSide(L, home) {
     if (!L?.cur) return '';
-    const c = L.cur, o = L.open || {};
+    const c = L.cur, d = (L.all ? L.dk?.cur : c) || {}, o = (L.all ? L.dk : L)?.open || {};
     const imp = (a) => a == null ? null : a > 0 ? 100 / (a + 100) : -a / (-a + 100);
     const mv = (t) => t ? `mv${t}` : '';
     const sp = c.sp == null ? null : home ? c.sp : -c.sp;
-    const spT = o.sp != null && c.sp != null && o.sp !== c.sp ? lnTier(c.sp - o.sp, 'sp') : 0;
-    const ml = home ? c.mlH : c.mlA, mlO = home ? o.mlH : o.mlA;
-    const mlT = ml != null && mlO != null && ml !== mlO ? lnTierMl(100 * (imp(ml) - imp(mlO))) : 0;
-    return `<span class="sc-odds" title="${L.book || 'DraftKings'} via ESPN"><b class="${mv(spT)}">${sp == null ? '—' : sp === 0 ? 'PK' : (sp > 0 ? '+' : '') + lnNum(sp)}</b><span class="${mv(mlT)}">${lnAm(ml)}</span></span>`;
+    const spT = o.sp != null && d.sp != null && o.sp !== d.sp ? lnTier(d.sp - o.sp, 'sp') : 0;
+    const ml = home ? c.mlH : c.mlA, mlD = home ? d.mlH : d.mlA, mlO = home ? o.mlH : o.mlA;
+    const mlT = mlD != null && mlO != null && mlD !== mlO ? lnTierMl(100 * (imp(mlD) - imp(mlO))) : 0;
+    return `<span class="sc-odds" title="${L.all ? `what most of ${L.book} hang` : `${L.book || 'DraftKings'} via ESPN`}"><b class="${mv(spT)}">${sp == null ? '—' : sp === 0 ? 'PK' : (sp > 0 ? '+' : '') + lnNum(sp)}</b><span class="${mv(mlT)}">${lnAm(ml)}</span></span>`;
   }
   /** The total for the middle of a row: "O/U 42.5", moved in the move hue. */
   function lnOU(L) {
-    const c = L?.cur, o = L?.open || {}; if (c?.tot == null) return '';
-    const t = o.tot != null && o.tot !== c.tot ? lnTier(c.tot - o.tot, 'tot') : 0;
-    return `<div class="sc-ou" title="Over ${lnAm(c.oO)} · Under ${lnAm(c.uO)}">O/U <b class="${t ? 'mv' + t : ''}">${c.tot}</b></div>`;
+    const c = L?.cur, d = (L?.all ? L.dk?.cur : c) || {}, o = (L?.all ? L.dk : L)?.open || {}; if (c?.tot == null) return '';
+    const t = o.tot != null && d.tot != null && o.tot !== d.tot ? lnTier(d.tot - o.tot, 'tot') : 0;
+    return `<div class="sc-ou"${L.all ? '' : ` title="Over ${lnAm(c.oO)} · Under ${lnAm(c.uO)}"`}>O/U <b class="${t ? 'mv' + t : ''}">${c.tot}</b></div>`;
   }
   /** Tiny line of one market through its moves. */
   function lnSpark(moves, k, fmt) {
@@ -5350,9 +5352,9 @@
   // the header, the rail and the sorts read what most books hang; DraftKings' (ESPN) stays in lines0 for its open and moves
   function nflMktLines() {
     for (const g of nflData?.schedule || []) {
-      const L = RonScore.lines(nflRow(g)); if (!L || L.sp == null || L.tot == null) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
+      const L = RonScore.lines(nflRow(g)), full = L?.sp != null && L.tot != null; if (!L || (!full && (g.lines0 ?? (g.lines?.all ? null : g.lines)))) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
       if (g.lines0 === undefined) g.lines0 = g.lines;
-      g.lines = { ...(g.lines0 || {}), book: `${nflRow(g).n} books`, all: 1, cur: { ...(g.lines0?.cur || {}), sp: L.sp, tot: L.tot, mlH: L.mlH, mlA: L.mlA } };
+      g.lines = { book: `${nflRow(g).n} books`, all: 1, dk: g.lines0 || null, cur: { sp: L.sp, tot: L.tot, mlH: L.mlH, mlA: L.mlA } };
     }
   }
   const nflLinesUp = () => { nflMktLines(); if (document.getElementById('schedule-content')?.offsetParent) renderSchedule(); if (gm.gid) gmRender(); };
@@ -8779,7 +8781,7 @@ let pairStacks = false;
         </div>
         <button class="rc-jump" onclick="setScheduleWeek(${firstUpcomingWeek()})" title="Jump to this week">This week</button>
       </div>
-      <div class="result-meta"><b>${WK_LABEL(scheduleWeek)}</b> · ${games.length} games · every game's projected box score, graded once it's played${games.some(g => g.lines?.cur) ? ' · lines are what most books hang · a number in blue has moved' : ''}</div>
+      <div class="result-meta"><b>${WK_LABEL(scheduleWeek)}</b> · ${games.length} games · every game's projected box score, graded once it's played${games.some(g => g.lines?.cur) ? ' · lines are what most books hang · a number in blue has moved at DraftKings' : ''}</div>
       ${sortBar}`;
     // /slate.js: the week's games down the left, the picked one's box score on the right (a pop-up on a phone)
     const next = games.find(g => g.homeScore == null) || games[0];
@@ -8792,13 +8794,13 @@ let pairStacks = false;
     const win = (g) => { const x = hm(g.gametime); return x < 12 * 60 ? 'morning' : x < 16 * 60 ? 'early' : x < 19 * 60 ? 'late' : 'night'; };
     const item = (g) => {
       const played = g.homeScore != null && g.awayScore != null, live = !played && gameStarted(g.gameId);
-      const c = g.lines?.cur || {}, o = g.lines?.open || {}, T = nflTop(g);
+      const c = g.lines?.cur || {}, dk = (g.lines?.all ? g.lines.dk : g.lines) || {}, d = dk.cur || {}, o = dk.open || {}, T = nflTop(g);
       const team = (ab, home) => {
         const r = nflRecOf(ab), sp = c.sp == null ? (g.spread != null ? (home ? -g.spread : g.spread) : null) : home ? c.sp : -c.sp;
-        const ml = home ? c.mlH : c.mlA, mlO = home ? o.mlH : o.mlA;
+        const ml = home ? c.mlH : c.mlA, mlD = home ? d.mlH : d.mlA, mlO = home ? o.mlH : o.mlA;
         return { abbr: ab, logo: `<img src="${teamLogo(ab)}" alt="" loading="lazy">`, rec: r ? r.txt : '',
           score: played ? (home ? g.homeScore : g.awayScore) : null, lost: played && (home ? g.homeScore < g.awayScore : g.awayScore < g.homeScore),
-          line: sp == null ? '' : sp === 0 ? 'PK' : (sp > 0 ? '+' : '') + lnNum(sp), odds: ml == null ? '' : lnAm(ml), moved: ml != null && mlO != null && ml !== mlO };
+          line: sp == null ? '' : sp === 0 ? 'PK' : (sp > 0 ? '+' : '') + lnNum(sp), odds: ml == null ? '' : lnAm(ml), moved: mlD != null && mlO != null && mlD !== mlO };
       };
       const res = T?.res ? `<span class="${T.res.cls === 'hit' ? 'hit' : T.res.cls === 'miss' ? 'miss' : ''}">${T.res.cls === 'hit' ? '✓' : T.res.cls === 'miss' ? (T.res.txt === 'DNP' ? 'DNP' : '✗') : ''}</span>` : '';
       const tot = c.tot ?? g.total;

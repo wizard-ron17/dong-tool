@@ -351,6 +351,14 @@ def soccer():
     for k in (1, 2): score("Soccer", f"On target {k}+", f"{k}+", D[f"sot{k - .5}"], D.sots >= k, ns, tool="Shots", note=note)
 
 
+# ── Final scores (12/31): the home side's win chance, read off our two expected scores. Run nba_score.py / nfl_score.py first (they save wf.parquet).
+def finals():
+    for sp, note in (("NFL", "every game since 2021, playoffs included, ties left out; no betting line in it"), ("NBA", "regular season and playoffs, each season priced on earlier ones; no betting line in it")):
+        W = pd.read_parquet(os.path.join(HERE, f".cache/{sp.lower()}_score/wf.parquet")); score(sp, "Final score", "home team wins", W.p, W.y, W.season.nunique(), tool="Schedule", note=note)
+
+
+if __name__ == "__main__" and _ARGV[1:] == ["finals"]:
+    print("Final scores"); guard("finals", finals); merge_report(); sys.exit(0)
 if __name__ == "__main__" and _ARGV[1:] == ["soccer"]:
     print("Soccer"); guard("soccer", soccer); merge_report(); sys.exit(0)
 if __name__ == "__main__" and _ARGV[1:] == ["nhl-goals"]:
@@ -377,6 +385,7 @@ if __name__ == "__main__":
                                             ("interceptions", nfl_interceptions), ("kickers", nfl_kickers),
                                             ("completions", nfl_completions), ("yards", nfl_yards))]
     print("NBA"); [guard(n, f) for n, f in (("threes", nba_threes), ("points", nba_points), ("ddtd", nba_ddtd), ("first", nba_first))]
+    print("Final scores"); guard("finals", finals)
     print("Soccer"); guard("soccer", soccer)
     print("MLB"); guard("mlb", mlb_live)
     json.dump(RESULTS, open(os.path.join(HERE, "model_audit.json"), "w"), indent=1, default=float)

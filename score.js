@@ -46,32 +46,32 @@
   function lines(r) { return r?.b ? { sp: r.c[0], tot: r.c[1], mlH: mid(r.b.map((x) => x[7])), mlA: mid(r.b.map((x) => x[8])) } : null; }
 
   function card({ away, home, our, model, row, espn, pre = true, how }) {
-    style(); if (!our || !model) return '';
+    style(); if (!model || (!our && row?.p == null && !(row?.m != null && row?.t != null))) return '';
     const R = (k, a, h, p) => ({ k, a, h, p: p ?? Phi((h - a) / model.sdW) }), w = model.w;
     const src = row && row.m != null && row.t != null ? { a: (row.t - row.m) / 2, h: (row.t + row.m) / 2, p: row.p, n: row.n } : espn;
-    const us = R('Ours', our.a, our.h), mk = src ? R('Market', src.a, src.h, src.p) : row?.p != null ? { k: 'Market', p: row.p } : null;
-    const bl = src ? R('Blend', w * us.a + (1 - w) * mk.a, w * us.h + (1 - w) * mk.h, w * us.p + (1 - w) * mk.p) : null, C = [us, mk, bl].filter(Boolean), A = esc(away), H = esc(home);
-    const pts = (f) => (c) => c.a == null ? '—' : f(c), fav = (c) => { const m = c.h - c.a; return Math.abs(m) < 0.05 ? 'Even' : `${m > 0 ? H : A} −${f1(Math.abs(m))}`; }, win = (p) => `${Math.round(p * 100)}% <em>${Odds.am(p)}</em>`;
-    const L = [[A, pts((c) => f1(c.a))], [H, pts((c) => f1(c.h))], ['Spread', pts(fav)], ['Total', pts((c) => f1(c.a + c.h))], [`${A} win`, (c) => win(1 - c.p)], [`${H} win`, (c) => win(c.p)]];
+    const us = our ? R('Ours', our.a, our.h) : null, mk = src ? R('Market', src.a, src.h, src.p) : row?.p != null ? { k: 'Market', p: row.p } : null;
+    const bl = src && us ? R('Blend', w * us.a + (1 - w) * mk.a, w * us.h + (1 - w) * mk.h, w * us.p + (1 - w) * mk.p) : null, C = [us, mk, bl].filter(Boolean), A = esc(away), H = esc(home);
+    const pts = (f) => (c) => c.a == null ? '—' : f(c), fav = (c) => { const m = c.h - c.a; return Math.abs(m) < 0.05 ? 'Even' : `${m > 0 ? H : A} −${f1(Math.abs(m))}`; }, win = (p, n) => `${n}% <em>${Odds.am(p)}</em>`;
+    const L = [[A, pts((c) => f1(c.a))], [H, pts((c) => f1(c.h))], ['Spread', pts(fav)], ['Total', pts((c) => f1(c.a + c.h))], [`${A} win`, (c) => win(1 - c.p, 100 - Math.round(c.p * 100))], [`${H} win`, (c) => win(c.p, Math.round(c.p * 100))]].slice(C.some((c) => c.a != null) ? 0 : 4);
     return `<div class="fsc" style="--n:${C.length}"><div class="fsc-r fsc-h"><span>${pre ? 'Score' : 'Before'}</span>${C.map((c) => `<span>${c.k}</span>`).join('')}</div>
       ${L.map(([k, f]) => `<div class="fsc-r"><span>${k}</span>${C.map((c) => `<span>${f(c)}</span>`).join('')}</div>`).join('')}
-      <div class="fsc-note">${how} There's no betting line in it. ${src ? `Market is ${src.n ? `the middle of up to ${src.n} books` : `${esc(src.book)}'s line`}. Blend is ${Math.round(100 * (1 - w))}% market. ` : mk ? 'Only win prices are up at enough books so far. ' : ''}The closing line has been closer than ours, so read it as a second opinion, not an edge.</div></div>`;
+      <div class="fsc-note">${us ? `${how} There's no betting line in it. ` : ''}${src ? `Market is ${src.n ? `the middle of up to ${src.n} books` : `${esc(src.book)}'s line`}. ${bl ? `Blend is ${Math.round(100 * (1 - w))}% market. ` : ''}` : mk ? 'Only win prices are up at enough books so far. ' : ''}${us ? 'The closing line has been closer than ours, so read it as a second opinion, not an edge.' : 'Ours comes closer to the game.'}</div></div>`;
   }
 
   // the best number for each side, then the best price at it, among the books in your list
-  function books({ away, home, row }) {
+  function books({ away, home, row, sport }) {
     style(); if (!row?.b?.length) return '';
     const mine = (b) => window.RonLive?.useBook?.(b) ?? true, B = row.b.filter((x) => mine(x[0])), has = { sp: B.some((x) => x[1] != null), to: B.some((x) => x[4] != null), ml: B.some((x) => x[7] != null) }, T = has[tab] ? tab : Object.keys(has).find((k) => has[k]);
     if (!T) return '';
     const cut = { sp: (x) => x[1] == null ? null : [[-x[1], x[3]], [x[1], x[2]]], to: (x) => x[4] == null ? null : [[x[4], x[5]], [x[4], x[6]]], ml: (x) => x[7] == null ? null : [[null, x[8]], [null, x[7]]] }[T];
-    const L = B.map((x) => [x[0], cut(x)]).filter((x) => x[1]), up = (i) => T === 'to' && i === 0 ? -1 : 1, better = (i, p, q) => ((p[0] ?? 0) - (q[0] ?? 0)) * up(i) || imp(q[1]) - imp(p[1]);
+    const cost = (b, o) => window.RonLive?.cost?.(b, o, sport) ?? imp(o), L = B.map((x) => [x[0], cut(x)?.map((p) => [...p, cost(x[0], p[1])])]).filter((x) => x[1]), up = (i) => T === 'to' && i === 0 ? -1 : 1, better = (i, p, q) => ((p[0] ?? 0) - (q[0] ?? 0)) * up(i) || q[2] - p[2];
     const best = [0, 1].map((i) => L.reduce((a, x) => !a || better(i, x[1][i], a) > 0 ? x[1][i] : a, null)), top = (i, p) => Math.abs(better(i, p, best[i])) < 1e-9;
     L.sort((x, y) => (top(0, y[1][0]) + top(1, y[1][1])) - (top(0, x[1][0]) + top(1, x[1][1])) || nm(x[0]).localeCompare(nm(y[0])));
     const cell = (i, p) => { const v = `${T === 'ml' ? '' : T === 'to' ? p[0] + ' ' : sgn(p[0]) + ' '}<em style="font-style:normal">${Odds.px(p[1])}</em>`; return `<span>${top(i, p) ? `<b title="Best">${v}</b>` : v}</span>`; };
     return `<div class="fsb"><div class="fsb-t">${[['sp', 'Spread'], ['to', 'Total'], ['ml', 'Moneyline']].filter(([k]) => has[k]).map(([k, n]) => `<button class="${k === T ? 'on' : ''}" onclick="RonScore.pick('${k}')">${n}</button>`).join('')}</div>
       <div class="fsb-r fsb-h"><span>Book</span><span>${T === 'to' ? 'Over' : esc(away)}</span><span>${T === 'to' ? 'Under' : esc(home)}</span></div>
       ${L.map(([b, c]) => `<div class="fsb-r"><span>${window.RonLive?.logo?.(b) || ''}<i>${esc(nm(b))}</i></span>${c.map((p, i) => cell(i, p)).join('')}</div>`).join('')}
-      <div class="fsc-note">Each book's own main line, as posted (an exchange's fee isn't in it). Bold is the best number for that side, then the best price at it.</div></div>`;
+      <div class="fsc-note">Each book's own main line, as posted. Bold is the best number for that side, then the best price at it once an exchange's fee is in.</div></div>`;
   }
   let redraw = null;
   window.RonScore = { load, game, lines, card, books, pick: (k) => { tab = k; redraw?.(); }, onPick: (f) => { redraw = f; }, phi: Phi };

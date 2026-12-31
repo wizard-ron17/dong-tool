@@ -108,6 +108,7 @@ def fit(q):                                          # the spread that turns our
     return min(np.arange(8, 18.01, .1), key=lambda sd: -np.mean(np.where(q.m > 0, np.log(won(q.pm, sd)), np.log(1 - won(q.pm, sd)))))
 pw = pd.Series(np.nan, G.index); by = {}
 for s_ in range(4, len(SS)): by[SS[s_]] = round(float(fit(G[G.si < s_])), 1); pw[G.si == s_] = won(G.pm[G.si == s_], by[SS[s_]])
+os.makedirs(os.path.join(HERE, ".cache", "nba_score"), exist_ok=True); pd.DataFrame(dict(p=pw, y=win, season=G.si)).dropna().to_parquet(os.path.join(HERE, ".cache", "nba_score", "wf.parquet"))      # model_audit.py scores these
 sw = float(fit(G)); k = pw.notna(); ll = lambda p, w_: float(-np.mean(np.where(w_ > 0, np.log(p), np.log(1 - p))))
 print(f"win chance spread {sw:.1f} (walk-forward {by}); log loss {ll(pw[k], win[k]):.4f} against {ll(won(G.pm[k], sm), win[k]):.4f} off the margin's miss")
 print(f"off by {G.pm.sub(G.m).mean():+.2f} margin, {G.pt.sub(G.t).mean():+.2f} total; win chance by tenth (said / happened / games):", " ".join(f"{pw[q].mean():.2f}/{win[q].mean():.2f}/{q.sum()}" for i in range(10) for q in [(pw >= i / 10) & (pw < (i + 1) / 10)] if q.sum() > 40))

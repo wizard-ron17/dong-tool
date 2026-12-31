@@ -90,11 +90,12 @@ won = lambda v, sd: np.array([.5 * (1 + erf(x / sd / 2 ** .5)) for x in v]).clip
 def wfit(q): return min(np.arange(8, 18.01, .1), key=lambda s: -np.mean(np.where(q.m > 0, np.log(won(q.pm, s)), np.log(1 - won(q.pm, s)))))
 pw = pd.Series(np.nan, N.index)
 for s in YS:
-    if s >= 2022: pw[N.season == s] = won(N.pm[N.season == s], wfit(N[N.season < s]))
+    if s >= 2021: pw[N.season == s] = won(N.pm[N.season == s], wfit(N[N.season < s]))
 sw = float(wfit(N)); k = pw.notna(); w_ = (N.m > 0).astype(float); print(f"win chance spread {sw:.1f}; said / happened / games:", " ".join(f"{pw[q].mean():.2f}/{w_[q].mean():.2f}/{q.sum()}" for i in range(10) for q in [(pw >= i / 10) & (pw < (i + 1) / 10)] if q.sum() > 25))
+pd.DataFrame(dict(p=pw[k], y=w_[k], season=N.season[k])).to_parquet(D + "wf.parquet")      # model_audit.py scores these
 b0, w = fit(FEATS, (R.season > 2015).values); print("weights:", {"base": round(float(b0), 2), **{f: round(float(x), 3) for f, x in zip(FEATS, w)}})
 if "--write" in sys.argv:
     rr = lambda o: {a: rr(v) for a, v in o.items()} if isinstance(o, dict) else [rr(v) for v in o] if isinstance(o, (list, tuple)) else round(o, 5) if isinstance(o, float) else o
-    snap["qb"] = {p: v for p, v in snap["qb"].items() if v[1] >= 3}; f = os.path.join(HERE, "nfl_score_model.json")
+    snap["qb"] = {p: v for p, v in snap["qb"].items() if v[1] > 0}; f = os.path.join(HERE, "nfl_score_model.json")
     json.dump({"v": 1, "b0": round(float(b0), 5), "b": [round(float(x), 6) for x in w], "feats": FEATS, "sdM": round(rm(G.m - G.pm), 2), "sdT": round(rm(G.t - G.pt), 2), "sdW": round(sw, 1), "k": K, "unit": UNIT, "start": rr(snap)}, open(f, "w"), separators=(",", ":")); print("wrote", os.path.getsize(f) // 1024, "KB")
     c = R[R.season == YS[-1]]; p = c.lg + b0 + c[FEATS].values.astype(float) @ w; json.dump({f"{x.gid}|{x.hm}": [round(float(v), 4), [round(float(z), 4) for z in q]] for x, v, q in zip(c.itertuples(), p, c[FEATS].values)}, open(D + "parity.json", "w"))

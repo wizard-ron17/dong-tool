@@ -669,7 +669,8 @@ async function main() {
     const was = new Map((read('data.json', {}).schedule || []).filter(g => g.our).map(g => [g.gameId, g.our])), log = read('score-log.json', { games: {} }), news = read('news.json', {}).injuries || {};
     log.cols = ['day', 'away', 'home', 'awayPts', 'homePts', 'spread (home)', 'total', 'mktMargin', 'mktTotal', 'mktHomeWin', 'books', 'awayQB', 'homeQB'];
     let ML = []; try { const r = await fetch('https://raw.githubusercontent.com/wizard-ron17/ron-odds/main/nfl-lines.json', { signal: AbortSignal.timeout(8000) }), j = r.ok ? await r.json() : null; if (j && Date.now() - j.at < 30 * 60e3) ML = j.rows; } catch (e) { /* no snapshot */ }
-    const G = gamesOf(grows.filter(r => +r[gi.season] === UPCOMING_SEASON), gi), D = await loadInputs(UPCOMING_SEASON), S = scoreState(D).replay(G), st = S.last(G);
+    const G = gamesOf(grows.filter(r => +r[gi.season] === UPCOMING_SEASON), gi), D = await loadInputs(UPCOMING_SEASON), S = scoreState(D).replay(G);
+    let st = null; try { st = S.last(G); } catch (e) { console.warn(`  last week's stakes not read: ${e.message}`); }
     const isOut = (id) => /^(out|doubtful|injured reserve|suspen|physically|non-football)/i.test(news[id]?.st || ''), qbs = new Map((picks?.completions || []).map(c => [`${c.gameId}|${c.team}`, c]));
     const temps = new Map((picks?.kickers || []).map(k => [k.gameId, k.f?.temp])), now = Date.now(), soon = new Date(now + 8 * 864e5).toISOString().slice(0, 10), day = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), hm = new Date(now).toLocaleTimeString('en-GB', { timeZone: 'America/New_York' }).slice(0, 5);
     const names = Object.fromEntries(grows.flatMap(r => [[r[gi.home_qb_id], r[gi.home_qb_name]], [r[gi.away_qb_id], r[gi.away_qb_name]]])); let n = 0;
@@ -678,7 +679,8 @@ async function main() {
       if (g.homeScore != null || g.gameday < day || (g.gameday === day && (g.gametime || '13:00') <= hm)) { if (was.has(g.gameId)) g.our = was.get(g.gameId); continue; }
       if (g.gameday > soon) continue;
       // tonight's passer: the one our own boards start (depth chart, injuries, overrides), else the schedule file's
-      const qh = qbs.get(`${g.gameId}|${g.home}`), qa = qbs.get(`${g.gameId}|${g.away}`), q = { qh: qh?.pid || x.qh, qa: qa?.pid || x.qa };
+      const qh = qbs.get(`${g.gameId}|${g.home}`), qa = qbs.get(`${g.gameId}|${g.away}`), q = { qh: qh?.pid || x.qh || S.passer(g.home, isOut), qa: qa?.pid || x.qa || S.passer(g.away, isOut) };
+      if (!q.qh || !q.qa) { console.log(`  no starting quarterback known yet: ${g.gameId}`); continue; }
       const p = S.price({ ...x, ...q, wind: picks?.wind?.[g.gameId] ?? x.wind, temp: temps.get(g.gameId) ?? x.temp }, x.type === 'REG' && x.week === 18 ? st : null, isOut); if (!(p.h > 3 && p.a > 3)) continue;
       const nm = [qa?.name || names[q.qa], qh?.name || names[q.qh]]; g.our = { h: +p.h.toFixed(1), a: +p.a.toFixed(1), ...(nm[0] && nm[1] ? { q: nm.map(s => s.split(' ').slice(1).join(' ')) } : {}) }; n++;
       const c = g.lines?.cur || {}, m = ML.find(r => r.h === g.home && r.a === g.away), old = log.games[g.gameId];

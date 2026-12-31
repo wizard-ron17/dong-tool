@@ -52,6 +52,7 @@ export function scoreState(D) {
       if (n > 20) { const e = 60 * E / n - (S.le + z(S.eo, t) + z(S.ed, op)); S.le += .005 * e; S.eo[t] = z(S.eo, t) + K.KE * e; S.ed[op] = z(S.ed, op) + K.KE * e; }
       const Q = D.QB[k] || [], N = Q.reduce((x, q) => x + q[2], 0);
       if (N) { const m = Q.reduce((x, q) => x + q[2] * rate(q[0]), 0) / N; S.mix[t] = t in S.mix ? (1 - K.MIX) * S.mix[t] + K.MIX * m : m; }
+      if (Q.length) (S.qbLast ||= {})[t] = Q.reduce((x, q) => q[2] > x[2] ? q : x)[0];
       for (const [p, e, n] of Q) { const w = .5 ** (n / K.QHL), b = S.qb[p] || [0, 0]; S.qb[p] = [b[0] * w + e, b[1] * w + n]; }
       if (D.SN[k]) (S.h[t] ||= []).push(D.SN[k]);
     }
@@ -61,7 +62,9 @@ export function scoreState(D) {
     const R = games.filter((g) => g.type === 'REG'), T = new Tally(); if (R.some((g) => g.week < lw && g.hs == null)) return null;
     for (const g of R) if (g.week < lw) T.add(IX[g.h], IX[g.a], g.hs, g.as); return stakes(T, R.filter((g) => g.week === lw).map((g) => ({ h: IX[g.h], a: IX[g.a] })), nP, rng(SCORE.start.season), 50);
   };
-  return { price, after, last, S, replay(games, say) { for (const g of games.filter((x) => x.hs != null).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.id < b.id ? -1 : 1)) { say?.(g, price(g)); after(g); } return this; } };
+  /** The man who started the team's last game (most plays), or null if isOut says he can't go. */
+  const passer = (t, isOut) => { const p = S.qbLast?.[t]; return p && !isOut?.(p) ? p : null; };
+  return { price, after, last, passer, S, replay(games, say) { for (const g of games.filter((x) => x.hs != null).sort((a, b) => a.day < b.day ? -1 : a.day > b.day ? 1 : a.id < b.id ? -1 : 1)) { say?.(g, price(g)); after(g); } return this; } };
 }
 export function gamesOf(rows, idx) {
   const v = (r, k) => { const x = r[idx[k]]; return x === '' || x === 'NA' ? null : x; };
