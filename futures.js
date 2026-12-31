@@ -6,12 +6,13 @@
 // hourly. Each book carries its own time and one read over 6 hours ago is already gone, so the boards' 30-minute rule doesn't apply here.
 // Prices and the market's fair only: we have no futures model yet, and nothing here is tracked, logged or paired (the venues settle ties and
 // awards differently). The fees are below. Polymarket is 0.11, what an app user under $10,000 a month pays (docs.polymarket.us/fees).
+// Novig charges futures 0.06, twice its game lines (docs.novig.com fees, and each market's own field). ProphetX is 0.025 (its 12/09 fee sheet).
 (function () {
   const local = !/[?&]pub\b/.test(location.search) && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|[\w-]+\.local$)/.test(location.hostname);
   const url = (sp) => local ? `/api/futures/${sp}` : `https://raw.githubusercontent.com/wizard-ron17/ron-odds/main/${sp}-futures.json`;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const BK = { fanduel: 'FanDuel', betrivers: 'BetRivers', kalshi: 'Kalshi', polymarket_us: 'Polymarket', pinnacle: 'Pinnacle' }, ORDER = Object.keys(BK);
-  const FEE = { kalshi: 0.07, polymarket_us: 0.11 }, SIZED = new Set(['kalshi', 'polymarket_us']), MINUSD = 3;
+  const BK = { fanduel: 'FanDuel', betrivers: 'BetRivers', kalshi: 'Kalshi', polymarket_us: 'Polymarket', novig: 'Novig', prophetx: 'ProphetX', cdna: 'Crypto.com', bovada: 'Bovada', pinnacle: 'Pinnacle', circa: 'Circa' }, ORDER = Object.keys(BK);
+  const FEE = { kalshi: 0.07, polymarket_us: 0.11, novig: 0.06, prophetx: 0.025, cdna: 0.07 }, SIZED = new Set(['kalshi', 'polymarket_us', 'novig', 'prophetx', 'cdna']), MINUSD = 3;
   const imp = (o) => o > 0 ? 100 / (o + 100) : -o / (-o + 100), net = (b, o) => { const p = imp(o), f = FEE[b] || 0; return 1 / (p + f * p * (1 - p)); };
   // an exchange price counts as the best only with real money behind it (Polymarket: only once its order book has been read)
   const real = (b, q) => !SIZED.has(b) || (q[1] != null && q[1] >= MINUSD);
