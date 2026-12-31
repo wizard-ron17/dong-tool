@@ -149,7 +149,9 @@
   // Novig: pre-game takers pay 0.03 x P(1-P) from 12/01/2026 (docs.novig.com fees), so a point from then on is fee-in; older
   // points stay as quoted
   const NOVIG_FROM = Date.parse('2026-12-01T05:00:00Z');
+  const PX_FROM = Date.parse('2026-12-09T05:00:00Z');        // ProphetX's 12/09 fee sheet: 0.025 x P(1-P) in every sport (odds-core PX_FROM); older points keep the old fee
   const feeP = (b, q, sp, t) => {
+    if (b === 'prophetx' && t >= PX_FROM) return q + 0.025 * q * (1 - q);
     if (b === 'prophetx') return /nhl|hockey/.test(sp || '') ? q + 0.035 * q * (1 - q) : 1 / (1 + (1 / q - 1) * 0.98);
     if (b === 'novig') return t >= NOVIG_FROM ? q + 0.03 * q * (1 - q) : q;
     const f = b === 'polymarket_us' && t >= POLY_FROM ? 0.11 : FEEX[b]; return f ? q + f * q * (1 - q) : q;
