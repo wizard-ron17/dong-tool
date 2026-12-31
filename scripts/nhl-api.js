@@ -10,7 +10,7 @@ const REST = 'https://api.nhle.com/stats/rest/en';
 async function getJson(url, tries = 3) {
   for (let i = 1; i <= tries; i++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'dong-tool/1.0' } });
+      const r = await fetch(url);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return renameApi(await r.json());
     } catch (e) {

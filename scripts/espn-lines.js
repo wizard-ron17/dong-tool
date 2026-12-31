@@ -22,7 +22,7 @@ const num = (x) => { const v = parseFloat(String(x ?? '').replace(/^[ou]/, ''));
 async function scoreboard(sport, date) {
   for (let i = 1; i <= 3; i++) {
     try {
-      const r = await fetch(SB[sport] + date.replace(/-/g, ''), { headers: { 'User-Agent': 'dong-tool/1.0' } });
+      const r = await fetch(SB[sport] + date.replace(/-/g, ''));
       if (r.ok) return await r.json();
     } catch (e) { /* retry */ }
     await new Promise(res => setTimeout(res, 500 * i));

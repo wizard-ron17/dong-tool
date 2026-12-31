@@ -29,7 +29,7 @@ export const normName = (s) => String(oneName(s) || '').normalize('NFD').replace
 
 async function getJson(url) {
   for (let i = 1; i <= 3; i++) {
-    try { const r = await fetch(url, { headers: { 'User-Agent': 'dong-tool/1.0' } }); if (r.ok) return await r.json(); } catch (e) { /* retry */ }
+    try { const r = await fetch(url); if (r.ok) return await r.json(); } catch (e) { /* retry */ }
     await new Promise(res => setTimeout(res, 400 * i));
   }
   return null;
