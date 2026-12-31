@@ -142,7 +142,7 @@
     return { out, end, startMs, yes };
   }
 
-  const FEEX = { kalshi: 0.07, polymarket_us: 0.0695, cdna: 0.07 };
+  const FEEX = { kalshi: 0.07, polymarket_us: 0.0695, cdna: 0.07 }, POLY_FROM = Date.parse('2026-12-31T00:30:00Z');      // Polymarket 0.11 from here (odds-core polyFee); older points stay as the board had them
   // an exchange's price after its taker fee (odds-core feeDec, keep the two the same): Kalshi / Poly / Crypto.com f x P(1-P);
   // ProphetX 0.035 x P(1-P) on NHL, else 2% of net winnings; Novig none on pre-game straights (Ron 11/17). Ron 11/17: the
   // chart showed Poly's raw +526 beside the board's Best of FD +500 (Poly is +500-ish after its fee)
@@ -152,7 +152,7 @@
   const feeP = (b, q, sp, t) => {
     if (b === 'prophetx') return /nhl|hockey/.test(sp || '') ? q + 0.035 * q * (1 - q) : 1 / (1 + (1 / q - 1) * 0.98);
     if (b === 'novig') return t >= NOVIG_FROM ? q + 0.03 * q * (1 - q) : q;
-    const f = FEEX[b]; return f ? q + f * q * (1 - q) : q;
+    const f = b === 'polymarket_us' && t >= POLY_FROM ? 0.11 : FEEX[b]; return f ? q + f * q * (1 - q) : q;
   };
   const FEED = new Set([...Object.keys(FEEX), 'prophetx', 'novig']);
   // the sharp shown by default: the first of these still up at the end

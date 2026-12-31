@@ -433,7 +433,7 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntr
     nba: { pts: 'Points', reb: 'Rebounds', ast: 'Assists', '3pm': 'Threes', pra: 'PRA', stl: 'Steals', blk: 'Blocks', stk: 'Steals + blocks' },
   };
   const label = (mkt, sp = sport) => { const [f, L] = mkt.split('@'); return L == null ? LABEL[sp]?.[mkt] || mkt : `${FAM[sp]?.[f] || f} ${L}`; };
-  const FEE = { kalshi: 0.07, polymarket_us: 0.0695, polymarket: 0.0695 };
+  const FEE = { kalshi: 0.07, polymarket_us: 0.11, polymarket: 0.11 };          // Polymarket: 0.11 is an app user under $10,000 a month (docs.polymarket.us/fees, 12/30); 0.0695 is API traders' (odds-core polyFee)
   // Novig's pre-game taker fee from 12/01/2026, 0.03 x P(1-P) a contract (docs.novig.com fees; odds-core novigFee)
   const NOVIG_FROM = Date.parse('2026-12-01T05:00:00Z');
   const feeOf = (b) => FEE[b] ?? (b === 'novig' && Date.now() >= NOVIG_FROM ? 0.03 : 0);
