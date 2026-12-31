@@ -7,10 +7,17 @@ import { renameApi } from './same-name.js';
 const WEB = 'https://api-web.nhle.com/v1';
 const REST = 'https://api.nhle.com/stats/rest/en';
 
+// Too many requests in a burst gets a 429 that names its wait (Retry-After, 20 seconds on 12/31), longer than our own retries last. Wait what it asks,
+// up to 8 minutes in a whole run; past that a 429 fails like any other error.
+let patience = 480;
 async function getJson(url, tries = 3) {
   for (let i = 1; i <= tries; i++) {
     try {
       const r = await fetch(url);
+      if (r.status === 429) {
+        const s = Math.min(120, Math.max(1, +r.headers.get('retry-after') || 20)) + 1;
+        if (patience >= s) { patience -= s; i--; console.log(`  the league asked for a ${s - 1}s wait`); await r.body?.cancel(); await new Promise(res => setTimeout(res, s * 1000)); continue; }
+      }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return renameApi(await r.json());
     } catch (e) {

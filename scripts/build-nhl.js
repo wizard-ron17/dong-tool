@@ -295,6 +295,7 @@ async function main() {
   const ppUnit = Object.fromEntries(Object.entries(lines?.teams || {}).map(([team, t]) =>
     [team, Object.fromEntries(t.pp.flatMap((grp, i) => grp.map(p => [p, i + 1])))]));
   let points = { board: [], model: null, date: upcoming || null };
+  const lost = [];   // boards whose read failed
   let hits = { board: [], model: null, date: upcoming || null };
   let blocks = { board: [], model: null, date: upcoming || null };
   try {
@@ -309,7 +310,7 @@ async function main() {
     blocks = { board: r.phys.bks, model: r.physModel.bks, date: upcoming || null };
     console.log(`  ${r.board.length} skaters priced for ${upcoming} (${slate.length} games), ${r.picks.length} goal prices`);
   } catch (e) {
-    console.error('  shots board failed:', e.message);
+    lost.push('shots'); console.error('  shots board failed:', e.message);
   }
 
   // ── 6b) Saves and goals allowed ────────────────────────────────────────
@@ -320,7 +321,14 @@ async function main() {
     saves = { board: r.board, model: r.model, date: upcoming || null };
     console.log(`  ${r.board.length} projected starters priced for ${upcoming}`);
   } catch (e) {
-    console.error('  saves board failed:', e.message);
+    lost.push('saves'); console.error('  saves board failed:', e.message);
+  }
+  // A board that couldn't be read never replaces a good one: while the live file already has this night's, stop here (nothing gets committed, the build
+  // alert opens). With nothing good to protect, the schedule and the rest still update. 12/31: the league's rate limit emptied six boards in a test build.
+  if (lost.length) {
+    let old = {}; try { old = JSON.parse(fs.readFileSync(new URL('../nhl/data.json', import.meta.url), 'utf8')); } catch (e) { /* first build */ }
+    const hurt = lost.filter((k) => old[k]?.board?.length && old[k].date === upcoming);
+    if (hurt.length) throw new Error(`${hurt.join(' and ')} not read, and the live file has them for ${upcoming}: keeping it`);
   }
 
   // ── 7) Freeze and grade the Picks board ────────────────────────────────
