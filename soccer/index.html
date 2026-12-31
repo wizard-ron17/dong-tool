@@ -1067,6 +1067,17 @@
       empty: 'No player box for this game (it\'s older than the recap\'s four weeks).' });
   }
   let socTab = 'box';
+  // the list and the header read the market we read ourselves; the build's one posted line waits in lines0 for when no books are up
+  function socLinesUp() {
+    if (!D) return;
+    for (const g of D.schedule) {
+      const r = g.state === 'pre' ? RonScore.row('soccer', g.id) : null; if (!r?.l) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
+      if (g.lines0 === undefined) g.lines0 = g.lines || null; const m = (i) => RonScore.mid(r.b.map((x) => x[i]));
+      g.lines = { ...(g.lines0 || {}), mlHome: m(1), mlDraw: m(2), mlAway: m(3), total: r.b[0][4], over: m(5), under: m(6), pHome: r.r[0], pDraw: r.r[1], pAway: r.r[2], impHome: r.l[0], impAway: r.l[1] };
+    }
+  }
+  const socGmRedraw = () => { RonSlate.refresh(); if (socGid && document.getElementById('gm-back')) openGame(socGid); };
+  setTimeout(() => { RonScore.onPick(socGmRedraw); RonScore.load('soccer', () => { socLinesUp(); socGmRedraw(); }); }, 0);
   window.socGmTab = (t) => { socTab = t; RonSlate.refresh(); if (socGid && document.getElementById('gm-back')) openGame(socGid); };
   function socGameHtml(g) {
     const L = g.lines, final = g.state === 'post', live = g.state === 'in';
@@ -1082,9 +1093,11 @@
       : `${L ? `<div class="gm-lines">${L.mlDraw != null ? `<span>Draw ${odds(L.mlDraw)}</span>` : ''}${L.total != null ? `<span>O/U ${L.total}</span>` : ''}</div>` : ''}<div class="gm-when">${slugTag(g.slug)} ${dayLabel(g.date)} · ${gameTime(g.start)}</div>`;
     const deck = D.schedule.filter(x => x.date === g.date), at = deck.findIndex(x => x.id === g.id);
     const pct = (p) => p == null ? '—' : Math.round(p * 100) + '%';
-    const facts = !final && !live && L?.impHome != null
-      ? `<div class="sl-facts">Expected goals off the line <b>${esc(g.away.ab)} ${L.impAway.toFixed(2)}</b> · <b>${esc(g.home.ab)} ${L.impHome.toFixed(2)}</b>
-          · ${esc(g.away.ab)} <b>${pct(L.pAway)}</b> · draw <b>${pct(L.pDraw)}</b> · ${esc(g.home.ab)} <b>${pct(L.pHome)}</b>${L.over != null ? ` · o${L.total} ${odds(L.over)} / u${L.total} ${odds(L.under)}` : ''}${L.book ? ` · ${esc(L.book)}` : ''}</div>`
+    // the market off every book we read; the build's one posted line only when none is up
+    const M = g.state === 'pre' ? RonScore.row('soccer', g.id) : null, X = M?.l ? { a: M.l[1], h: M.l[0], p: M.r } : L?.impHome != null ? { a: L.impAway, h: L.impHome, p: [L.pHome, L.pDraw, L.pAway] } : null;
+    const facts = !final && !live && X
+      ? `<div class="sl-facts">Market's expected goals <b>${esc(g.away.ab)} ${X.a.toFixed(2)}</b> · <b>${esc(g.home.ab)} ${X.h.toFixed(2)}</b>
+          · ${esc(g.away.ab)} <b>${pct(X.p[2])}</b> · draw <b>${pct(X.p[1])}</b> · ${esc(g.home.ab)} <b>${pct(X.p[0])}</b></div>`
       : '';
     const form = !final && (g.away.form || g.home.form) ? `<div class="sl-facts">Form <b>${esc(g.away.ab)}</b> ${formHtml(g.away.form)} · <b>${esc(g.home.ab)}</b> ${formHtml(g.home.form)}</div>` : '';
     const R = final ? (D.recap || []).find(x => x.id === g.id) : null;
@@ -1097,7 +1110,7 @@
       </header>
       ${g.our && !final && socTab !== 'lines' ? `<div class="sl-facts">Our score <b>${esc(g.away.ab)} ${g.our.a.toFixed(2)}</b> · <b>${esc(g.home.ab)} ${g.our.h.toFixed(2)}</b>${g.our.xi ? ' · with the lineups' : ''}</div>` : ''}${g.our && socTab === 'lines' ? '' : facts}${form}${goals}
       <div class="sub-tabs u-tabs">${(g.our ? [['box', 'Box score'], ['lines', 'Lines']] : [['box', 'Box score']]).map(([v, l]) => `<button class="sub-btn${(g.our ? socTab : 'box') === v ? ' active' : ''}" onclick="socGmTab('${v}')">${l}</button>`).join('')}</div>
-      ${g.our && socTab === 'lines' ? RonScore.soccer({ away: g.away.ab, home: g.home.ab, our: g.our, line: L, logo: (ab) => logoImg(ab, ''), model: ALL[g.lg]?.score, pre: g.state === 'pre' }) : socBox(g)}`;
+      ${g.our && socTab === 'lines' ? RonScore.soccer({ away: g.away.ab, home: g.home.ab, our: g.our, row: M, line: L, logo: (ab) => logoImg(ab, ''), model: ALL[g.lg]?.score, pre: g.state === 'pre' }) + RonScore.soccerBooks({ away: g.away.ab, home: g.home.ab, our: g.our, row: M, model: ALL[g.lg]?.score }) : socBox(g)}`;
   }
   let socGid = null;
   /** Open a game: in place in the split view, else as the pop-up (/modal.js). */
