@@ -437,16 +437,16 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntr
   // Novig's pre-game taker fee from 12/01/2026, 0.03 x P(1-P) a contract (docs.novig.com fees; odds-core novigFee)
   const NOVIG_FROM = Date.parse('2026-12-01T05:00:00Z');
   const feeOf = (b) => FEE[b] ?? (b === 'novig' && Date.now() >= NOVIG_FROM ? 0.03 : 0);
-  const FEE2 = { prophetx: 'NHL: a taker fee of 0.035 × P(1−P) a contract. Other sports: 2% of winnings', betopenly: '1% of winnings', cdna: 'Taker fee 0.07 × P(1−P) a contract' };
+  const FEE2 = { prophetx: 'Taker fee 0.025 × P(1−P) a contract', betopenly: '1% of winnings', cdna: 'Taker fee 0.07 × P(1−P) a contract' };
   // the fee tag beside a book's name: Kalshi / Polymarket always, Novig too (its pre-game taker fee starts 12/01, Ron 11/25: show it like the others)
   const feeTag = (b) => FEE2[b] ? `<small title="${FEE2[b]}; the price is before it, the EV after">&nbsp;fee</small>` : feeOf(b) || b === 'novig' ? `<small title="${b === 'novig' ? (Date.now() >= NOVIG_FROM ? 'Taker fee 0.03 × P(1−P) a contract pre-game (0.06 live); the price is before it, the EV after' : 'Taker fee from 12/1: 0.03 × P(1−P) a contract pre-game (0.06 live). Free until then') : 'Taker fee on the price paid; the price is before it, the EV after'}">&nbsp;fee</small>` : '';
   // what $1 of payout costs at this price, fees in: the same rules as the board's own best (odds-core feeDec, where each fee's
   // source is). 12/27: ProphetX, BetOpenly and Crypto.com were missing here, so The Market's EV ran high for them
   const cost = (b, o, sp) => {
     const q = imp(o);
-    if (b === 'prophetx') return sp === 'nhl' ? q + 0.035 * q * (1 - q) : 1 / (1 + (1 / q - 1) * 0.98);
     if (b === 'betopenly') return 1 / (1 + (1 / q - 1) * 0.99);
-    const f = b === 'cdna' ? 0.07 : feeOf(b); return f ? q + f * q * (1 - q) : q;
+    const f = b === 'cdna' ? 0.07 : b === 'prophetx' ? 0.025 : feeOf(b);      // ProphetX: every sport since 12/09 (its fee sheet 1.1)
+    return f ? q + f * q * (1 - q) : q;
   };
   // every book's row for the open market, fetched when it opens and on each poll after
   let openArgs = null, rowsOf = null, showOff = false;   // showOff: The Market lists the books you don't have too
