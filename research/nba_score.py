@@ -102,7 +102,14 @@ for x in (.1, .2, .3): print(f"blend {int(x * 100)}% ours: margin {rm(G.m - (1 -
 for lab, q in (("players against no players, all", G), ("  lineups most unusual (top fifth)", G[G.tm >= G.tm.quantile(.8)]), ("  the rest", G[G.tm < G.tm.quantile(.8)])):
     e = (q.m - q.rm) ** 2 - (q.m - q.pm) ** 2; print(f"{lab}: margin {rm(q.m - q.rm):.2f} -> {rm(q.m - q.pm):.2f} (t {e.mean() / e.std() * len(e) ** .5:.1f}), {len(q)} games")
 from math import erf
-sm, stt = rm(G.m - G.pm), rm(G.t - G.pt); pw = G.pm.map(lambda v: .5 * (1 + erf(v / sm / 2 ** .5))); win = (G.m > 0).astype(float)
+sm, stt = rm(G.m - G.pm), rm(G.t - G.pt); win = (G.m > 0).astype(float)
+def won(v, sd): return np.array([.5 * (1 + erf(x / sd / 2 ** .5)) for x in v]).clip(1e-4, 1 - 1e-4)
+def fit(q):                                          # the spread that turns our margin into a win chance, fit on who won (the margin's own miss is too wide)
+    return min(np.arange(8, 18.01, .1), key=lambda sd: -np.mean(np.where(q.m > 0, np.log(won(q.pm, sd)), np.log(1 - won(q.pm, sd)))))
+pw = pd.Series(np.nan, G.index); by = {}
+for s_ in range(4, len(SS)): by[SS[s_]] = round(float(fit(G[G.si < s_])), 1); pw[G.si == s_] = won(G.pm[G.si == s_], by[SS[s_]])
+sw = float(fit(G)); k = pw.notna(); ll = lambda p, w_: float(-np.mean(np.where(w_ > 0, np.log(p), np.log(1 - p))))
+print(f"win chance spread {sw:.1f} (walk-forward {by}); log loss {ll(pw[k], win[k]):.4f} against {ll(won(G.pm[k], sm), win[k]):.4f} off the margin's miss")
 print(f"off by {G.pm.sub(G.m).mean():+.2f} margin, {G.pt.sub(G.t).mean():+.2f} total; win chance by tenth (said / happened / games):", " ".join(f"{pw[q].mean():.2f}/{win[q].mean():.2f}/{q.sum()}" for i in range(10) for q in [(pw >= i / 10) & (pw < (i + 1) / 10)] if q.sum() > 40))
 print("close's own total lean by season:", {SS[x]: round(float((q.ct - q.t).mean()), 1) for x, q in G.groupby("si")}); sl = np.polyfit(G.pm, G.m, 1); print("margin slope", sl.round(3), "total slope", np.polyfit(G.pt - 2 * h.lg.reindex(G.index), G.t - 2 * h.lg.reindex(G.index), 1).round(3))
 print("by season, total miss and lean:", {SS[s]: (round(rm(q.t - q.pt), 1), round((q.pt - q.t).mean(), 1), round((q.pm - q.m).mean(), 1)) for s, q in G.groupby("si")})
@@ -114,7 +121,7 @@ if "--write" in sys.argv:
     now = R[R.si == cur]; full = rolled(R.z, LV)[0][now.index]
     rd = lambda o, k=5: {a: rd(v, k) for a, v in o.items()} if isinstance(o, dict) else [rd(v, k) for v in o] if isinstance(o, (list, tuple)) else round(o, k) if isinstance(o, float) else o
     snap.pop("dn", 0); snap.pop("dd", 0); snap["P"] = {p: v for p, v in snap["P"].items() if v[0] >= 5}; snap["L"] = [n, dd]
-    M = {"v": 1, "b": [round(float(x), 5) for x in b[1:]], "feats": FEATS, "sdM": round(sm, 2), "sdT": round(stt, 2), "k": {"K": K, "HL": HL, "STEP": STEP, "HOME": HOME, "FADE": FADE, "NROT": NROT, "HU": HU, "LV": LV}, "start": rd(snap)}
+    M = {"v": 1, "b": [round(float(x), 5) for x in b[1:]], "feats": FEATS, "sdM": round(sm, 2), "sdT": round(stt, 2), "sdW": round(sw, 1), "k": {"K": K, "HL": HL, "STEP": STEP, "HOME": HOME, "FADE": FADE, "NROT": NROT, "HU": HU, "LV": LV}, "start": rd(snap)}
     json.dump(M, open(os.path.join(HERE, "nba_score_model.json"), "w"), separators=(",", ":")); print("wrote", os.path.getsize(os.path.join(HERE, "nba_score_model.json")) // 1024, "KB")
     # for research/nba_score_parity.mjs: this season's box scores, and what this file says before each game
     json.dump({"games": [{"gid": gid, "date": d, "po": g["po"], **{k: {"t": g[k]["t"], "pts": g[k]["pts"], "m": g[k]["m"]} for k in "ha"}} for (d, gid), g in games.items() if g["si"] == cur],

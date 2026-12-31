@@ -631,15 +631,17 @@ async function main() {
     // a day-to-day man counts for 60% of his minutes; one no longer on the roster for none
     const play = (id, t) => { const r = rosters.get(t); if (r?.length && !r.some(a => String(a.id) === id)) return 0;
       const st = injuries[id]?.status || ''; return OUT_STATUS.test(st) ? 0 : /day-to-day|questionable/i.test(st) ? 0.6 : 1; };
+    if (label !== SCORE.start.season) throw new Error(`the model starts from ${SCORE.start.season}: refit research/nba_score.py --write`);
+    const played = (t, d) => schedule.some(x => x.date === d && [2, 3, 5].includes(x.type) && (x.home.ab === t || x.away.ab === t) && !/postpon|cancel/i.test(x.detail));
     let n = 0;
     for (const g of schedule) {
       if (g.state !== 'pre') { if (was[g.id]) g.our = was[g.id]; continue; }
       if (![2, 3, 5].includes(g.type) || g.date > last || !teams[g.home.ab] || !teams[g.away.ab]) continue;
-      const p = S.price({ home: g.home.ab, away: g.away.ab, date: g.date, po: g.type === 3 ? 1 : 0 }, play); if (!(p.h > 70 && p.a > 70)) continue;
+      const p = S.price({ home: g.home.ab, away: g.away.ab, date: g.date, po: g.type === 3 ? 1 : 0, b2bH: played(g.home.ab, shiftDate(g.date, -1)), b2bA: played(g.away.ab, shiftDate(g.date, -1)) }, play); if (!(p.h > 70 && p.a > 70)) continue;
       g.our = { h: +p.h.toFixed(1), a: +p.a.toFixed(1) }; n++;
       log.games[g.id] = [g.date, g.away.ab, g.home.ab, g.our.a, g.our.h, g.lines?.spread ?? null, g.lines?.total ?? null];
     }
-    score = { sdM: SCORE.sdM, sdT: SCORE.sdT, w: 0.1 }; fs.writeFileSync(LOG, JSON.stringify(log));
+    score = { sdM: SCORE.sdM, sdT: SCORE.sdT, sdW: SCORE.sdW, w: 0.1 }; fs.writeFileSync(LOG, JSON.stringify(log));
     console.log(`Final scores: ${n} games, league level ${S.level().toFixed(1)}`);
   } catch (e) { console.warn(`  final scores not built: ${e.message}`); }
 

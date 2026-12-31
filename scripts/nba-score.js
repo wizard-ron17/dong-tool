@@ -32,13 +32,14 @@ export function scoreState() {
     const M = L.map(([p, v]) => [p, 240 * v[0] / z * play(p), v[1]]).filter(x => x[1] > 0), s = M.reduce((x, v) => x + v[1], 0), c = s ? Math.min(240 / s, 1.6) : 0;
     return M.map(([p, m, f]) => [p, m * c, f]);
   };
-  const feat = (me, opp, home, date, po, play) => {
+  const feat = (me, opp, home, date, po, play, b2b) => {
     const A = team(me), B = team(opp), q = rot(me, play).reduce((x, [p, m, f]) => x + m * rate(p, f), 0);
-    return [q - mid('q'), B.d - mid('d'), A.o - mid('o'), home ? 1 : -1, A.ud ? q - A.un / A.ud : 0, A.last && Math.round((Date.parse(date) - Date.parse(A.last)) / 864e5) === 1 ? 1 : 0, po];
+    return [q - mid('q'), B.d - mid('d'), A.o - mid('o'), home ? 1 : -1, A.ud ? q - A.un / A.ud : 0, b2b ?? (A.last && Math.round((Date.parse(date) - Date.parse(A.last)) / 864e5) === 1) ? 1 : 0, po];
   };
   const dot = (F) => F.reduce((x, v, i) => x + v * SCORE.b[i], 0), level = () => S.L[1] ? S.L[0] / S.L[1] : 112;
-  /** Both sides' expected points: { h, a }. play(id, team) = his chance to play for that team tonight. */
-  const price = (g, play = () => 1) => ({ h: level() + dot(feat(g.home, g.away, 1, g.date, g.po || 0, (id) => play(id, g.home))), a: level() + dot(feat(g.away, g.home, 0, g.date, g.po || 0, (id) => play(id, g.away))) });
+  /** Both sides' expected points: { h, a }. play(id, team) = his chance to play for that team tonight;
+   *  b2bH / b2bA: played the night before, when the log can't know yet (tonight's games, for tomorrow's). */
+  const price = (g, play = () => 1) => ({ h: level() + dot(feat(g.home, g.away, 1, g.date, g.po || 0, (id) => play(id, g.home), g.b2bH)), a: level() + dot(feat(g.away, g.home, 0, g.date, g.po || 0, (id) => play(id, g.away), g.b2bA)) });
   /** One night's finals, all at once; say(gid, price) hears what we had before each. */
   const night = (date, day, say) => {
     day.sort((a, b) => a.gid < b.gid ? -1 : 1);
