@@ -2,8 +2,8 @@
 // (RonChrome.settings()). Everything is kept in this browser's localStorage, as the rest of the site's choices are; nothing is sent.
 // Copy link carries them to another device (#set=b:draftkings.novig;o:dec;e:blend;t:dark): that side asks first (offer), because
 // anyone can send one. Read only through readLink(), which keeps known values and drops the rest.
-//   Your books   which books you have. odds-live.js holds the list (ronBooks) and does the work: every best price, EV, +EV list
-//                and the parlay slip use only those. The market's fair still counts every book. Ron's Plays has its own filter.
+//   My books     which books you have. odds-live.js holds the list (ronBooks) and does the work: every best price, EV, +EV list
+//                and the parlay slip use only those. The market's fair still counts every book. Ron's Plays uses it too (12/31); its Show only narrows it.
 //   +EV against  which fair the "+EV only" filter uses (the same choice as the select beside that filter)
 //   Odds         American or decimal, site-wide (odds.js, ronOdds). The page reloads on closing, so nothing is left in the old one
 //   Theme        this is its only switch; a new theme is one more entry in THEMES
@@ -67,8 +67,6 @@
   const every = () => books().filter(b => !b.opt).map(b => b.id);
   // every book but the opt-in ones is the site's default, so it's saved as no list at all (a book added later is then on)
   const listOf = () => { const d = every(); return sel.size === d.length && d.every(b => sel.has(b)) ? null : [...sel]; };
-  const playsBooks = () => { try { const F = JSON.parse(localStorage.getItem('rpF') || '{}'); return Array.isArray(F.books) && F.books.length ? F.books : null; } catch (e) { return null; } };
-  const same = (a) => a && a.length === sel.size && a.every(b => sel.has(b));
 
   // ── Copy link ──
   const FMTS = [['us', 'American'], ['dec', 'Decimal']], EVS = [['blend', 'Blend'], ['ron', 'Ron'], ['mkt', 'Market'], ['all', 'All 3']];
@@ -132,11 +130,11 @@
   }
   function draw() {
     const dlg = document.querySelector('#rs-back [role="dialog"]'); if (!dlg) return;
-    const y = dlg.scrollTop, B = books(), P = playsBooks(), ev = evNow(), th = currentTheme();
+    const y = dlg.scrollTop, B = books(), ev = evNow(), th = currentTheme();
     const seg = (fn, cur, opts) => `<div class="rs-seg">${opts.map(([v, l]) => `<button class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}" onclick="RonSettings.${fn}('${v}')">${l}</button>`).join('')}</div>`;
     dlg.innerHTML = `<button class="pm-x" onclick="RonModal.close('rs-back')" aria-label="Close">×</button><div class="model-help-title">Settings</div>
-      <section class="rs-sec"><div class="rs-h"><h3>Your books<small>${sel.size} of ${B.length}</small></h3><span>${P && !same(P) ? `<button class="rs-lnk" onclick="RonSettings.plays()">Copy from Ron's Plays</button>` : ''}<button class="rs-lnk" onclick="RonSettings.all()">Reset</button></span></div>
-        ${sel.size ? `<p class="rs-p">Turn off the ones you don't have. Best prices, EV and the parlay slip then use only yours. The market's fair price still counts every book. Ron's Plays has its own book filter.</p>` : '<p class="rs-p warn">Pick at least one book, or every book will be used.</p>'}
+      <section class="rs-sec"><div class="rs-h"><h3>My books<small>${sel.size} of ${B.length}</small></h3><span><button class="rs-lnk" onclick="RonSettings.all()">Reset</button></span></div>
+        ${sel.size ? `<p class="rs-p">Turn off the ones you don't have. The whole site then uses only yours: best prices, EV, the parlay slip and Ron's Plays. The market's fair price still counts every book.</p>` : '<p class="rs-p warn">Pick at least one book, or every book will be used.</p>'}
         ${GROUPS.map(([g, l]) => { const bs = B.filter(b => b.g === g), on = bs.every(b => b.opt || sel.has(b.id)); return !bs.length ? '' : `<div class="rs-g"><span>${l}</span>${bs.length > 1 ? `<button class="rs-lnk" onclick="RonSettings.group('${g}',${!on})">${on ? 'None' : 'All'}</button>` : ''}</div>
           <div class="rs-grid">${bs.map(b => `<button class="rs-b${sel.has(b.id) ? ' on' : ''}" role="switch" aria-checked="${sel.has(b.id)}" onclick="RonSettings.toggle('${esc(b.id)}')">${logo(b)}<span>${esc(b.n)}</span></button>`).join('')}</div>`; }).join('')}</section>
       <section class="rs-sec"><div class="rs-h"><h3>Odds format</h3>${seg('fmt', Odds.fmt, FMTS)}</div><p class="rs-p">${Odds.fmt === 'dec' ? '2.50 pays $2.50 back on a $1 bet, stake included.' : '+150 pays $150 profit on a $100 bet.'}</p></section>
@@ -150,7 +148,6 @@
     toggle: act((b) => { sel.has(b) ? sel.delete(b) : sel.add(b); }),
     group: act((g, on) => { for (const b of books()) if (b.g === g) { if (!on) sel.delete(b.id); else if (!b.opt) sel.add(b.id); } }),
     all: act(() => { sel = new Set(every()); }),
-    plays: act(() => { const ids = new Set(books().map(b => b.id)); sel = new Set(playsBooks().filter(b => ids.has(b))); }),
     ev: act((v) => window.RonLive?.setEv(v)),
     fmt: act((v) => Odds.setFmt(v)),
     theme: act((v) => { if (v !== currentTheme()) RonChrome.setTheme(v); }) };

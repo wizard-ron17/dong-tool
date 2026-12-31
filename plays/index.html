@@ -920,7 +920,7 @@
   .rp-bt img, .rp-bt .rp-ini { width: 16px; height: 16px; border-radius: 4px; flex: none; }
   .rp-bt .rp-ini { display: inline-grid; place-items: center; background: var(--surface2); color: var(--muted); font-size: 0.6rem; font-weight: 800; }
   .rp-bt.on { opacity: 1; color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 9%, transparent); }
-  .rp-bt:hover { opacity: 1; }
+  .rp-bt:hover, .rp-books2.any .rp-bt { opacity: 1; }
   .rp-books .pbf-chip img { width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 0.25rem; }
   .rp-books .pbf-chip .rp-ini { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 3px; margin-right: 0.25rem; vertical-align: -2px; background: var(--surface2); color: var(--muted); font-size: 0.58rem; font-weight: 800; }
   .rp-card { cursor: pointer; }
@@ -1017,6 +1017,7 @@
   .rf-books summary { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) auto; gap: 0.8rem; align-items: center; cursor: pointer; list-style: none; font-size: 0.8rem; }
   .rf-books summary::-webkit-details-marker { display: none; }
   .rf-books summary .rf-l { padding-top: 0; }
+  .rf-my { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.8rem; }
   .rf-more { font-size: 0.72rem; font-weight: 700; color: var(--accent); }
   .rf-books[open] .rf-more::after { content: ' ▴'; } .rf-books:not([open]) .rf-more::after { content: ' ▾'; }
   .rf-books .rp-books2 { margin-top: 0.6rem; }
@@ -1339,7 +1340,7 @@
     <nav id="main-nav"></nav>
     </div>
     <div class="tb-right">
-      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: your books, odds format, theme"></button>
+      <button id="settings-btn" class="set-btn" onclick="RonChrome.settings()" aria-label="Settings" title="Settings: my books, odds format, theme"></button>
     </div>
   </header>
 <script>
@@ -1626,7 +1627,7 @@
   const liqS = (v) => v == null ? '' : v < 1 ? '$' + v.toFixed(2) : '$' + Math.round(v);
   const listOff = new Set();   // listed plays hidden because their book is off in your books
   function compute(noList) {
-    const mine = new Set(F.books || defaultBooks()), best = new Map();
+    const mine = new Set(onBooks()), cut = booksCut(), best = new Map();
     if (!noList) listOff.clear();
     for (const r of D.rows) {
       if (F.sport !== 'all' && r.sp !== F.sport) continue;
@@ -1642,7 +1643,7 @@
       if (LM && r.list?.l !== F.lane) continue;
       // 12/24: a listed play at a book you've turned off is hidden (a user's books "didn't save": the lists showed his
       // off books). The list itself is unchanged; the line under the board counts what your books leave out.
-      if (LM && F.books && !mine.has(r.list.b)) { listOff.add(`${r.g.id}|${r.vk}|${r.n}|${r.side}|${r.L ?? ''}`); continue; }
+      if (LM && cut && !mine.has(r.list.b)) { listOff.add(`${r.g.id}|${r.vk}|${r.n}|${r.side}|${r.L ?? ''}`); continue; }
       const at = LM ? r.px.filter(x => x.b === r.list.b) : at0(lane);
       if (!at.length) continue;
       const top = at[0];                                         // px comes longest first
@@ -1653,7 +1654,7 @@
       // the longest price anywhere, when it isn't the one shown: a book or an odds range your filters leave out
       // the longest price that could be the pick, if your book or odds filters hide it (a stale exchange quote or one under
       // the gate never counts: 11/11, Poly +456 an hour and a half old showed as "Better at", blamed on the odds range)
-      const lng = r.px.find(x => x.ok && (bookOn(x.b) || !D.books[x.b]?.opt)), better = lng && lng.d > top.d * 1.0001 ? { b: lng.b, o: lng.o, why: mine && !mine.has(lng.b) ? 'books' : 'odds range' } : null;
+      const lng = r.px.find(x => x.ok && myOn(x.b)), better = lng && lng.d > top.d * 1.0001 ? { b: lng.b, o: lng.o, why: !mine.has(lng.b) ? 'Show only' : 'odds range' } : null;
       const gap = next ? (top.d - 1) / (next.d - 1) - 1 : null;
       const fishy = [];
       const outlier = alone && next && gap >= OUTLIER;
@@ -1836,18 +1837,13 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   }
   const SORT = { ev: r => r.ev, evo: r => r.evO, evc: r => r.evC, odds: r => r.top.d, ron: r => r.p, mkt: r => r.cons, blend: r => r.blend, time: r => Date.parse(r.g.start), player: r => r.n.toLowerCase() };
   let shown = [];
-  // the book picker, the same in both tabs' filters
-  function booksBlock(books) {
-    const booksOn = books.filter(bookOn).length;
-    return `<details class="rf-books${F.books ? ' chg' : ''}"${F.books ? ' open' : ''}><summary><span class="rf-l">Books</span><span><b>${F.books ? `${booksOn} of ${books.length}` : 'Every book'}</b> <span class="dim">${F.books ? '' : `· ${books.length}`}</span></span><span class="rf-more">Choose</span></summary>${(() => {
-        const on = bookOn, nOn = books.filter(on).length;
-        const G = [['us', 'US books'], ['sharp', 'Sharps & exchanges'], ['off', 'Offshore & international']].map(([g, lab]) => {
-          const bs = books.filter(b => bookGroup(b) === g); if (!bs.length) return '';
-          return `<div class="rp-bg"><div class="rp-bg-h"><span>${lab} <small>${bs.filter(on).length}/${bs.length}</small></span><span><button onclick="setBooks('${g}',true)">All</button><button onclick="setBooks('${g}',false)">None</button></span></div>
-            <div class="rp-bg-grid">${bs.map(b => `<button class="rp-bt${on(b) ? ' on' : ''}" onclick="toggleBook('${b}')" title="${on(b) ? 'Tap to leave this book out' : 'Tap to add this book'}">${bookLogo(b)}<span>${esc(bookName(b))}</span></button>`).join('')}</div></div>`;
-        }).join('');
-        return `<div class="rp-books2"><div class="rp-bg-top"><span><b>${nOn} of ${books.length}</b> books${F.books ? '' : ' (every book)'}</span><span>${uiChip('setF', 'books', 'all', 'Every book', F.books ? 'x' : 'all')}${uiChip('setF', 'books', 'none', 'Clear', F.books && !F.books.length ? 'none' : 'x')}</span></div>${G}</div>`;
-      })()}</details>`;
+  // Books, the same on every tab's filters: My books is the site's one list (the gear), Show only narrows it for now
+  function booksBlock() {
+    const my = shownBooks().filter(myOn).sort((a, b) => bookName(a).localeCompare(bookName(b))), only = onlySet(), n = only ? my.filter(bookOn).length : 0;
+    return `<div class="rf-row"><div class="rf-l">My books</div><div class="rf-c rf-my"><span><b>${MY ? `${MY.size} book${MY.size === 1 ? '' : 's'}` : 'Every book'}</b>${MY ? '' : ` <span class="dim">· ${my.length}</span>`}</span><button class="rf-link" onclick="RonChrome.settings()" title="The books you have, for the whole site">Edit</button></div></div>
+      <details class="rf-books${only ? ' chg' : ''}"${only ? ' open' : ''}><summary><span class="rf-l">Show only</span><span>${only ? `<b>${n} of ${myN()}</b>` : '<b>All my books</b>'}</span><span class="rf-more">Choose</span></summary>
+        <div class="rp-books2${only ? '' : ' any'}"><div class="rp-bg-top"><span>Tap the ones to look at for now. My books stays as it is.</span>${only ? `<button class="rf-link" onclick="setF('books','all')">All my books</button>` : ''}</div>
+          <div class="rp-bg-grid">${my.map(b => { const on = !!only && bookOn(b); return `<button class="rp-bt${on ? ' on' : ''}" aria-pressed="${on}" onclick="toggleOnly('${b}')">${bookLogo(b)}<span>${esc(bookName(b))}</span></button>`; }).join('')}</div></div></details>`;
   }
   // ── Share cards (share.js, 12/30): the board as you have it filtered and sorted, one pick, or the arbs / promos on screen ──
   // Times and "as of" are Eastern, since the picture goes to people anywhere. Nothing about your own bets is on one.
@@ -1893,7 +1889,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const nb = !LIST_L[F.lane] ? base : compute(true).filter(r => (!F.out || r.outlier) && r.nf >= F.depth && heldOk(r)
       && (!F.stl || F.stl === 'all' || !stlOf(r).length || (F.stl === 'long' && !(r.top?.o >= 300))) && qOk(r));
     const n = { grind: nb.filter(r => r.lane === 'grind').length, fun: nb.filter(r => r.lane === 'fun').length };
-    for (const l of Object.keys(LIST_L)) n[l] = D.rows.filter(r => r.list?.l === l && (!F.books || F.books.includes(r.list.b)) && (F.sport === 'all' || r.sp === F.sport) && inWindow(r.g.start) && qOk(r) && heldOk(r)).length;
+    for (const l of Object.keys(LIST_L)) n[l] = D.rows.filter(r => r.list?.l === l && (!booksCut() || bookOn(r.list.b)) && (F.sport === 'all' || r.sp === F.sport) && inWindow(r.g.start) && qOk(r) && heldOk(r)).length;
     let rows = base.filter(r => F.lane === 'all' || LIST_L[F.lane] || r.lane === F.lane);
     const k = SORT[F.sk] || SORT.ev;
     rows.sort((a, b) => { const x = k(a), y = k(b); return x < y ? -F.sd : x > y ? F.sd : b.ev - a.ev; });
@@ -1907,7 +1903,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     // what's off its default (11/13, Ron: "says 3 filters on but I can't tell which"): named, with the other lane's odds
     // said to be out of view, so the count always adds up; the sheet lists them with Reset all, and dots each changed row
     const chg = [['Sport', F.sport !== 'all'], ...['grind', 'fun'].map(l => [`${l === 'grind' ? 'Grind' : 'Fun'} odds${(F.lane !== 'all' && F.lane !== l) || LIST_L[F.lane] ? ' (not shown)' : ''}`, F.lo[l].odds !== ODDS_DEF[l]]),
-      ['Starting', F.when !== 'today'], ['Market depth', F.depth > 3], ['Old quote', !!F.stl && F.stl !== 'all'], ['Liquidity', (F.lqmin ?? 3) !== 3 || !!F.lqmax], ['Outliers only', !!F.out], ['Your bets', F.held !== 'all'], ['Books', !!F.books],
+      ['Starting', F.when !== 'today'], ['Market depth', F.depth > 3], ['Old quote', !!F.stl && F.stl !== 'all'], ['Liquidity', (F.lqmin ?? 3) !== 3 || !!F.lqmax], ['Outliers only', !!F.out], ['Your bets', F.held !== 'all'], ['Show only', !!onlySet()],
       ['Parlay settings', F.bet === 'parlay' && (F.games !== 'diff' || F.boost > 0 || (F.rep ?? PAR_PER_LEG) !== PAR_PER_LEG)]].filter(x => x[1]).map(x => x[0]);
     const changed = chg.length;
     // 11/13 (Ron: "too many pills, monotonous"): three short sections, each choice one connected bar (seg), depth a
@@ -1921,7 +1917,6 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       + (F.lo[l].odds === 'custom' ? `<span class="rf-custom"><input id="rp-omin-${l}" type="text" inputmode="text" placeholder="${Odds.txt('−400')}" value="${esc(oBox('omin', l))}" oninput="setF('omin:${l}',this.value,true)" aria-label="Shortest price"> to
           <input id="rp-omax-${l}" type="text" inputmode="text" placeholder="${Odds.txt('+600')}" value="${esc(oBox('omax', l))}" oninput="setF('omax:${l}',this.value,true)" aria-label="Longest price"></span>` : ''));
     const DEPTH = [3, 5, 10, 20], di = Math.max(0, DEPTH.indexOf(+F.depth));
-    const booksOn = books.filter(bookOn).length;
     const fbody = [
       changed ? `<div class="rf-chg"><span><b>${changed} changed:</b> ${chg.map(esc).join(' · ')}</span><button onclick="setF('reset')">Reset all</button></div>` : '',
       `<div class="rf-chg rf-lk"><span>Keep these filters: bookmark this link, or open it on another device.</span><button onclick="copyLink(this)">Copy link</button></div>`,
@@ -1959,11 +1954,11 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const kinds = `<div class="view-switch rpp-kind" role="group" aria-label="Straights or parlays">${[['single', 'Straights'], ['parlay', 'Parlays']].map(([v, l]) =>
       `<button class="view-btn${F.bet === v ? ' active' : ''}" onclick="setF('bet','${v}')">${l}</button>`).join('')}</div>`;
     if (F.bet === 'parlay') { el.innerHTML = kinds + lanes + controls + parlaysHtml(rows); return; }
-    const meta = `<div class="result-meta"><b>${rows.length} picks</b> · EV over 3% against our fair and ${F.depth}+ books' · ${LIST_L[F.lane] ? `${(() => { const t = etDay(new Date().toISOString()), c = D.lists?.[F.lane]?.[t] || 0; return `${c} listed today, ${rows.filter(r => etDay(r.g.start) === t).length} still up`; })()}${listOff.size ? ` · ${listOff.size} at books you've turned off` : ''} · edge 10%+ on both fairs, up 30m+` : F.lane === 'all' ? `Grind ${oddsLbl('grind')}, Fun ${oddsLbl('fun')}` : oddsLbl(F.lane)} · ${LIST_L[F.lane] ? (LOCAL ? 'your books' : (F.books ? "Ron's books that are also yours" : "Ron's books")) : F.books ? `your ${F.books.length} book${F.books.length > 1 ? 's' : ''}` : 'every book'}${Object.keys(LBL.sp).filter(modelOld).map(sp => ` · ${LBL.sp[sp]} model ${ageS(modelMin(sp))} old`).join('')}</div>` + uiView('setF', F.view);
+    const meta = `<div class="result-meta"><b>${rows.length} picks</b> · EV over 3% against our fair and ${F.depth}+ books' · ${LIST_L[F.lane] ? `${(() => { const t = etDay(new Date().toISOString()), c = D.lists?.[F.lane]?.[t] || 0; return `${c} listed today, ${rows.filter(r => etDay(r.g.start) === t).length} still up`; })()}${listOff.size ? ` · ${listOff.size} at books you don't show` : ''} · edge 10%+ on both fairs, up 30m+` : F.lane === 'all' ? `Grind ${oddsLbl('grind')}, Fun ${oddsLbl('fun')}` : oddsLbl(F.lane)} · ${LIST_L[F.lane] ? (LOCAL ? 'your books' : (booksCut() ? "Ron's books that are also yours" : "Ron's books")) : booksTxt()}${Object.keys(LBL.sp).filter(modelOld).map(sp => ` · ${LBL.sp[sp]} model ${ageS(modelMin(sp))} old`).join('')}</div>` + uiView('setF', F.view);
     // touchdowns later in the week, while the Starting filter hides them
     let later = 0; if (['fun', 'all'].includes(F.lane) && F.when !== 'all' && ['all', 'nfl'].includes(F.sport)) { const w = F.when; F.when = 'all'; later = compute().filter(r => r.far && r.nf >= F.depth && (!F.out || r.outlier) && qOk(r) && heldOk(r)).length; F.when = w; }
     const ahead = later ? `<div class="rp-later"><button onclick="setF('when','all')"><b>${later}</b> NFL touchdown pick${later === 1 ? '' : 's'} later this week <span>Show</span></button></div>` : '';
-    if (!rows.length) { el.innerHTML = kinds + lanes + controls + meta + ahead + `<div class="empty">${LIST_L[F.lane] ? `Nothing on ${LIST_L[F.lane][0]} right now: a play joins once its edge clears 10% on both fairs at a price up 30 minutes at one of ${LOCAL ? 'your' : "Ron's"} books${!LOCAL && listOff.size ? `; ${listOff.size} listed today ${listOff.size > 1 ? 'are' : 'is'} at books you've turned off` : ''}.` : `Nothing clears both fairs ${F.lane === 'all' ? '' : 'in this lane '}right now${F.books ? ' at your books' : ''}.`}</div>`; return; }
+    if (!rows.length) { el.innerHTML = kinds + lanes + controls + meta + ahead + `<div class="empty">${LIST_L[F.lane] ? `Nothing on ${LIST_L[F.lane][0]} right now: a play joins once its edge clears 10% on both fairs at a price up 30 minutes at one of ${LOCAL ? 'your' : "Ron's"} books${!LOCAL && listOff.size ? `; ${listOff.size} listed today ${listOff.size > 1 ? 'are' : 'is'} at books you don't show` : ''}.` : `Nothing clears both fairs ${F.lane === 'all' ? '' : 'in this lane '}right now${booksCut() ? ' at the books you show' : ''}.`}</div>`; return; }
     const th = (key, label, tip, cls = 'num') => `<th class="${cls}" onclick="sortBy('${key}')" style="cursor:pointer" title="${esc(tip)}">${label}${F.sk === key ? (F.sd < 0 ? ' ▾' : ' ▴') : ''}</th>`;
     let body;
     if (F.view === 'table') {
@@ -2064,7 +2059,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   const nbaUnders = (b, cs) => !NBA_FREE.has(b) && cs.some(c => c.r.sp === 'nba' && c.r.side === 'no' && cs.some(d => d !== c && d.r.pid === c.r.pid && d.r.side === 'no'));
   const nests = (a, b) => (NEST[a.sp] || []).some(([x, y]) => (a.fam === x && b.fam === y) || (a.fam === y && b.fam === x));
   function buildParlays(rows) {
-    const n = F.legs, books = (F.books || defaultBooks()), byLegs = new Map(), hid = new Set(F.hide || []);
+    const n = F.legs, books = onBooks(), byLegs = new Map(), hid = new Set(F.hide || []);
     // two lines of one player's market can't share a slip; different games, or one game, as the setting says
     const fits = (a, b) => !(a.r.pid === b.r.pid && (a.r.fam === b.r.fam || nests(a.r, b.r))) && (F.games === 'any' || (F.games === 'sgp') === (a.r.g.id === b.r.g.id));
     for (const b of books) {
@@ -2098,7 +2093,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       P.alt.sort((x, y) => y.pay - x.pay);
       // the same legs at every other book that prices them all, gate or no gate: a parlay is shopped on its total, so
       // "Better at" names a book paying more for this set even where a leg alone wouldn't clear 3% there
-      const lift = P.lift, pool = (F.books || defaultBooks()).filter(b => b !== P.b && !NO_PARLAY.has(b));
+      const lift = P.lift, pool = onBooks().filter(b => b !== P.b && !NO_PARLAY.has(b));
       P.shop = pool.map(b => {
         const xs = P.legs.map(c => c.r.px.find(y => y.b === b));
         if (xs.some(x => !x) || nbaUnders(b, P.legs)) return null;
@@ -2124,7 +2119,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     setTimeout(() => nvFetch(list), 0); window.RonShare?.set('setF', () => shParlays(list));
     const hidden = (F.hide || []).filter(h => rows.some(r => leg(r).k === h)).length;
     const gm = { diff: 'different games', sgp: 'one game each', any: 'any games' }[F.games];
-    const meta = `<div class="result-meta"><b>${all.length} parlays</b> · ${F.legs} legs, ${gm}${F.boost ? `, ${Math.round(F.boost * 100)}% boost` : ''} · from the ${rows.length} picks on screen, each leg +EV on both fairs at that book · ${F.books ? `your ${F.books.length} book${F.books.length > 1 ? 's' : ''}` : 'every book'}${hidden ? ` · ${hidden} leg${hidden > 1 ? 's' : ''} hidden <button class="rpp-unhide" onclick="unhideLegs()">Show</button>` : ''}</div>` + uiView('setF', F.view);
+    const meta = `<div class="result-meta"><b>${all.length} parlays</b> · ${F.legs} legs, ${gm}${F.boost ? `, ${Math.round(F.boost * 100)}% boost` : ''} · from the ${rows.length} picks on screen, each leg +EV on both fairs at that book · ${booksTxt()}${hidden ? ` · ${hidden} leg${hidden > 1 ? 's' : ''} hidden <button class="rpp-unhide" onclick="unhideLegs()">Show</button>` : ''}</div>` + uiView('setF', F.view);
     if (!all.length) return meta + `<div class="empty">${rows.length < F.legs ? `Only ${rows.length} pick${rows.length === 1 ? '' : 's'} on screen: not enough for ${F.legs} legs.` : `No ${F.legs}-leg parlay${F.games === 'sgp' ? ' in one game' : ''} at one book clears +EV with these filters. Try fewer legs${F.games === 'diff' ? ', Either for games,' : ''} or more books.`}</div>`;
     const worth = (p) => 1 + (1 / p - 1) / (1 + F.boost);
     const pxTip = (P) => esc(`${P.sgp && Math.abs(P.lift - 1) > 0.005 ? `The legs multiply to ${decAmS(P.mult)}; a book prices the correlation into a same-game parlay, and like ours that's about ${decAmS(P.est)}. Check its own quote` : 'The legs at this book, multiplied'}${F.boost ? `, boosted ${Math.round(F.boost * 100)}%` : ''}`);
@@ -2224,7 +2219,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   }
   // the book rows: EV Blend leads (what Model EV ranks by); the selected book is the one Track uses
   function pickRows() {
-    const { r, b: sel } = cur, mine = new Set(F.books || defaultBooks());
+    const { r, b: sel } = cur, mine = new Set(shownBooks().filter(myOn));
     const decAm = (d) => Odds.dec(d);
     const ev = (q, d) => { const e = q * d - 1; return `<span class="rp-ev ${evCls(e)}">${pctS(e)}</span>`; };
     // "Every book": the books not shown (other regions, offshore skins, the ones off your list) after the shown ones
@@ -3185,7 +3180,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     return `<div class="rp-books-t"><div class="rp-scroll"><table class="ab-mk"><thead><tr><th>Every book</th><th class="num">${esc(arbSide(0))}</th><th class="num">${esc(arbSide(1))}</th></tr></thead><tbody>
       ${f[0] || f[1] ? `<tr class="ab-fair" title="Each book holding both sides with its margin taken out, the middle one${f[0]?.out ? '; the two books above are left out' : ''}"><td><b>Market's fair</b><small class="dim"> ${r.mid && f[0]?.n !== f[1]?.n ? '' : nb(f[0])}</small></td>${fc(f[0])}${fc(f[1])}</tr>` : ''}
       ${ourP(r, 0) != null || ourP(r, 1) != null ? `<tr class="ab-fair ab-ourr" title="${OUR_TIP}"><td><b>Our fair</b>${projS(r) ? `<small class="dim"> projection ${projS(r)}</small>` : ''}</td>${[0, 1].map(i => fc(ourP(r, i) == null ? null : { p: ourP(r, i) })).join('')}</tr>` : ''}
-      ${rows.map(({ x, dim }) => `<tr class="${dim ? 'rp-notmine' : ''}"><td><span class="rp-bk">${bookLogo(x[0])}<span>${esc(bookName(x[0]))}</span></span><small class="dim ab-ck">${!on1(x[0]) ? 'not yours' : rdAt(x[0]) ? `<span title="When we last read this book">${agoS(rdAt(x[0])).replace(' min', 'm').replace('just now', 'now')}</span>` : ''}</small></td>${cell(x, 0)}${cell(x, 1)}</tr>`).join('')}</tbody></table></div></div>
+      ${rows.map(({ x, dim }) => `<tr class="${dim ? 'rp-notmine' : ''}"><td><span class="rp-bk">${bookLogo(x[0])}<span>${esc(bookName(x[0]))}</span></span><small class="dim ab-ck">${!on1(x[0]) ? myOn(x[0]) ? 'not shown' : 'not yours' : rdAt(x[0]) ? `<span title="When we last read this book">${agoS(rdAt(x[0])).replace(' min', 'm').replace('just now', 'now')}</span>` : ''}</small></td>${cell(x, 0)}${cell(x, 1)}</tr>`).join('')}</tbody></table></div></div>
       <div class="rp-foot ab-foot"><span>Tap a price to use it. Green is the best at your books after fees.</span>${r.ln ? '' : `<span class="ab-hs">History ${[0, 1].map(i => `<button class="rp-hist" onclick="arbHist(${i})">${i ? (r.yn ? 'No' : 'Under') : (r.yn ? 'Yes' : 'Over')}</button>`).join(' ')}</span>`}</div>`;
   }
   function drawArb() {
@@ -3299,7 +3294,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const books = D ? shownBooks().sort((a, b) => bookName(a).localeCompare(bookName(b))) : [];
     const seg = (k, opts, cur) => `<div class="rf-seg" role="group">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" onclick="setF('${k}',${uiArg(v)})">${l}</button>`).join('')}</div>`;
     const row = (l, c, hint, on) => `<div class="rf-row${on ? ' chg' : ''}"><div class="rf-l">${l}</div><div class="rf-c">${c}${hint ? `<div class="rf-hint">${hint}</div>` : ''}</div></div>`;
-    const chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', hy ? F.ahold !== 1 : !mi && F.amin !== 1, !!F.abk, !!F.abk && F.amn != null, !!F.achk, F.alq !== 3, F.arnd !== 1, F.asort !== 'm', !!F.books].filter(Boolean).length;
+    const chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', hy ? F.ahold !== 1 : !mi && F.amin !== 1, !!F.abk, !!F.abk && F.amn != null, !!F.achk, F.alq !== 3, F.arnd !== 1, F.asort !== 'm', !!onlySet()].filter(Boolean).length;
     const fb = `<div class="rf">${chg ? `<div class="rf-chg"><span>${chg} changed</span><button onclick="setF('reset')">Reset all</button></div>` : ''}<div class="rf-sec">${[
       row('Sport', seg('sport', [['all', 'All'], ['nhl', 'NHL'], ['nba', 'NBA'], ['nfl', 'NFL']], F.sport), '', F.sport !== 'all'),
       row('Bets', seg('kind', [['all', 'All'], ['prop', 'Player props'], ['line', 'Game lines']], F.kind), 'Game lines are the NFL and NBA for now.', F.kind !== 'all'),
@@ -3377,7 +3372,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     if (document.activeElement?.closest?.('.pr-terms input') && document.getElementById('pro-out')) return proDraw();
     const seg = (k, opts, cur, fn = 'setF') => `<div class="rf-seg" role="group">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" onclick="${fn}('${k}',${uiArg(v)})">${l}</button>`).join('')}</div>`;
     const row = (l, c, hint, on) => `<div class="rf-row${on ? ' chg' : ''}"><div class="rf-l">${l}</div><div class="rf-c">${c}${hint ? `<div class="rf-hint">${hint}</div>` : ''}</div></div>`;
-    const books = D ? shownBooks().sort((a, b) => bookName(a).localeCompare(bookName(b))) : [], chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', !!F.achk, F.arnd !== 1, F.prmax != null, !!F.books].filter(Boolean).length;
+    const books = D ? shownBooks().sort((a, b) => bookName(a).localeCompare(bookName(b))) : [], chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', !!F.achk, F.arnd !== 1, F.prmax != null, !!onlySet()].filter(Boolean).length;
     const fb = `<div class="rf">${chg ? `<div class="rf-chg"><span>${chg} changed</span><button onclick="setF('reset')">Reset all</button></div>` : ''}<div class="rf-sec">${[
       row('Sport', seg('sport', [['all', 'All'], ['nhl', 'NHL'], ['nba', 'NBA'], ['nfl', 'NFL']], F.sport), '', F.sport !== 'all'),
       row('Bets', seg('kind', [['all', 'All'], ['prop', 'Player props'], ['line', 'Game lines']], F.kind), 'Game lines are the NFL and NBA for now.', F.kind !== 'all'),
@@ -3456,7 +3451,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const lk = k.match(/^(odds|omin|omax):(grind|fun)$/);
     if (lk && lk[1] !== 'odds') { oTyped[lk[1] + lk[2]] = v; const o = Odds.parse(v); F.lo[lk[2]][lk[1]] = o == null ? '' : Odds.usO(o); }
     else if (lk) F.lo[lk[2]][lk[1]] = v;
-    else if (k === 'books') F.books = v === 'all' ? null : v === 'none' ? [] : F.books;
+    else if (k === 'books') F.books = null;
     else F[k] = v;
     if (k !== 'pg') F.pg = 0;
     if (k === 'lane' && activeNav === 'picks') try { history.replaceState(null, '', lanePath()); } catch (e) {}
@@ -3464,26 +3459,23 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   }
   // the books you can pick (D.books also names the books a pick card's "every book" lists: h = hidden)
   const shownBooks = () => Object.keys(D?.books || {}).filter(b => !D.books[b].h);
-  // opt-in books (the board's opt flag, 11/16: Hard Rock, which Ron bets only in VA) are off until he turns them on: the
-  // default ("every book") is every shown book but those
-  const defaultBooks = () => shownBooks().filter(b => !D.books[b].opt);
-  const bookOn = (b) => F.books ? F.books.includes(b) : !(D?.books?.[b] || A?.books?.[b] || HD?.books?.[b])?.opt;
-  const sameAsDefault = (s) => { const d = defaultBooks(); return s.size === d.length && d.every(b => s.has(b)); };
-  // the Your books groups: sharps and exchanges (the board's sharp tag), the offshore books, the rest are US books
-  const OFFSHORE = new Set(['pinnacle', 'betonline', 'propbuilder', 'betus', 'mybookie', 'bovada', 'bodog', 'jazzsports', 'heritage', 'bet105']);
-  const bookGroup = (b) => OFFSHORE.has(b) ? 'off' : D.books[b]?.s && b !== 'circa' ? 'sharp' : 'us';
-  function setBooks(group, on) {
-    const all = shownBooks(), s = new Set(F.books || defaultBooks());
-    for (const b of all) if (bookGroup(b) === group) on ? s.add(b) : s.delete(b);
-    F.books = sameAsDefault(s) ? null : [...s]; save(); render();
+  // My books: the site's one list (ronBooks, set in Settings; odds-live.js holds it), null = every shown book but the opt-in ones (the
+  // board's opt flag, 11/16: Hard Rock). F.books is the Show only filter: it narrows My books and never adds to it, and one with
+  // none of your books in it (a shared link) counts as no filter
+  let MY = null, onlyC = null; const readMy = () => { const l = window.RonLive?.bookPref?.(); MY = l ? new Set(l) : null; };
+  readMy(); window.addEventListener('ronbooks', () => { readMy(); if (D || A || HD) render(); });
+  const myOn = (b) => MY ? MY.has(b) : !(D?.books?.[b] || A?.books?.[b] || HD?.books?.[b])?.opt;
+  function onlySet() {
+    if (!F.books?.length) return null;
+    if (onlyC && onlyC.f === F.books && onlyC.my === MY && onlyC.d === D) return onlyC.s;
+    const l = F.books.filter(myOn), all = shownBooks().filter(myOn), s = l.length && !(all.length && all.every(b => l.includes(b))) ? new Set(l) : null;
+    onlyC = { f: F.books, my: MY, d: D, s }; return s;
   }
-  function toggleBook(b) {
-    const all = shownBooks();
-    const s = new Set(F.books || defaultBooks());   // from your default books, a tap toggles that one
-    if (s.has(b)) s.delete(b); else s.add(b);
-    F.books = sameAsDefault(s) ? null : [...s];
-    save(); render();
-  }
+  const bookOn = (b) => { const o = onlySet(); return o ? o.has(b) : myOn(b); };
+  const myN = () => MY ? MY.size : shownBooks().filter(myOn).length;      // as the gear counts them, a book with no odds up today included
+  const onBooks = () => shownBooks().filter(bookOn), booksCut = () => !!(MY || onlySet());
+  const booksTxt = () => { const o = onlySet(), n = myN(); return o ? `showing ${onBooks().length} of your ${n} books` : MY ? `your ${n} book${n === 1 ? '' : 's'}` : 'every book'; };
+  function toggleOnly(b) { const s = new Set(onlySet() || []); s.has(b) ? s.delete(b) : s.add(b); F.books = s.size ? [...s] : null; save(); render(); }
   function sortBy(k) { F.sd = F.sk === k ? -F.sd : (k === 'time' || k === 'player' ? 1 : -1); F.sk = k; save(); render(); }
   function render() { activeNav === 'arbs' ? renderArbs() : activeNav === 'promos' ? renderPromos() : activeNav === 'record' ? renderRecord() : activeNav === 'tracker' ? window.RonBets?.panel(document.getElementById('tracker-content')) : renderPicks(); }
 

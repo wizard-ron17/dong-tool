@@ -147,9 +147,8 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntr
   const voidsSub = (b, mkt, sp) => (sp || sport) === 'soccer' && !!info(b)?.vs?.split(' ').includes(String(mkt).split('@')[0]);
   const costM = (b, o, sp, m, mkt, yes) => cost(b, o, sp || sport) / (m?.sk && voidsSub(b, mkt, sp) ? m.sk[yes ? 0 : 1] : 1);
   const info = (b) => B?.books?.[b] || Object.values(S).map(x => x.B.books?.[b]).find(Boolean) || null;
-  // an opt-in book (the board's opt flag, 11/16: Hard Rock, which Ron bets only in VA) is hidden until he turns it on in
-  // Ron's Plays' Books chooser (its saved filter, rpF.books, is the one switch for every page)
-  const optOff = (bk) => { if (!info(bk)?.opt) return false; try { const F = JSON.parse(localStorage.getItem('rpF') || '{}'); return !(Array.isArray(F.books) && F.books.includes(bk)); } catch (e) { return true; } };
+  // an opt-in book (the board's opt flag, 11/16: Hard Rock, which Ron bets only in VA) is hidden until he turns it on in My books
+  const optOff = (bk) => !!info(bk)?.opt;
   // ── Your books (12/27, a user's ask: "you have no way of turning ones off that you don't have"). Settings (settings.js, the gear
   // by the light/dark button) keeps the books a visitor has in localStorage (ronBooks, a list of ids; none = every book). Every
   // best price, EV and +EV list, a card's main line and the parlay slip then use only those. The market's fair still counts every
@@ -158,6 +157,15 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntr
   const BKEY = 'ronBooks';
   let mine = null;
   const readBooks = () => { try { const v = JSON.parse(localStorage.getItem(BKEY) || 'null'); mine = Array.isArray(v) ? new Set(v.filter(b => /^[a-z0-9_]{2,30}$/.test(b))) : null; } catch (e) { mine = null; } };
+  // One list for every page (12/31, Ron: "we have book settings/filters in multiple places"). Ron's Plays kept its own until then: it
+  // moves here once. With no list here it becomes the list; with one, this list wins and that one stays on Plays as its Show only.
+  try {
+    if (!localStorage.getItem('ronBooks1')) {
+      const F = JSON.parse(localStorage.getItem('rpF') || 'null'), l = Array.isArray(F?.books) ? F.books.filter(b => /^[a-z0-9_]{2,30}$/.test(b)) : [];
+      if (F?.books && !(l.length && localStorage.getItem(BKEY))) { if (l.length) localStorage.setItem(BKEY, JSON.stringify(l)); F.books = null; localStorage.setItem('rpF', JSON.stringify(F)); }
+      localStorage.setItem('ronBooks1', '1');
+    }
+  } catch (e) {}
   readBooks();
   const bookOff = (b) => mine ? !mine.has(b) : optOff(b);
   // the best price among your books: the board's own when it's at one of them, else the cheapest of theirs, fees in
@@ -178,10 +186,10 @@ window.RON_BOOK_LOGO = Object.assign(window.RON_BOOK_LOGO || {}, Object.fromEntr
   const loadPx = async (sp) => {
     try { const r = await fetch(src.px(sp), fopt), j = r.ok ? await r.json() : null; return j && Date.now() - j.at < 30 * 60e3 ? j : null; } catch (e) { return null; }
   };
-  const booksBtn = () => `<button class="pbf-chip ol-books${mine ? ' set' : ''}" onclick="event.stopPropagation();RonChrome.settings()" title="Pick the books you have: best prices, EV and the parlay slip then use only those">${mine ? `${mine.size} book${mine.size === 1 ? '' : 's'}` : 'All books'}</button>`;
+  const booksBtn = () => `<button class="pbf-chip ol-books${mine ? ' set' : ''}" onclick="event.stopPropagation();RonChrome.settings()" title="Pick the books you have: best prices, EV and the parlay slip then use only those">My books${mine ? ` · ${mine.size}` : ''}</button>`;
   // Settings closed with a new list (or another tab saved one): fetch what it needs, then redraw every board drawn so far
   async function booksChanged() {
-    readBooks();
+    readBooks(); window.dispatchEvent(new Event('ronbooks'));       // Ron's Plays redraws on it
     if (mine) await Promise.all(Object.keys(S).map(async (sp) => { S[sp].px = await loadPx(sp) || S[sp].px; }));
     for (const f of views.values()) try { f(); } catch (e) { console.error(e); }
     window.RonSlate?.redraw?.();
