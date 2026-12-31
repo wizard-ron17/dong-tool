@@ -7,22 +7,37 @@ import { renameApi } from './same-name.js';
 const WEB = 'https://api-web.nhle.com/v1';
 const REST = 'https://api.nhle.com/stats/rest/en';
 
-// Too many requests in a burst gets a 429 that names its wait (Retry-After, 20 seconds on 12/31), longer than our own retries last. Wait what it asks,
-// up to 8 minutes in a whole run; past that a 429 fails like any other error.
-let patience = 480;
+// The league limits how many requests it takes in a minute (since 12/31, GitHub's builds too): a 429 names its wait in Retry-After, 20 to 60 seconds.
+// The builds ask for many things at once, so each host has ONE line: requests leave it GAP ms apart, a 429 holds everybody for the time it asked, and
+// that hold counts once however many requests ran into it. After PATIENCE of holds in a run, a 429 fails like any other error.
+const GAP = 120, PATIENCE = 15 * 60e3, HOSTS = {};
+const nap = (ms) => new Promise(res => setTimeout(res, ms));
+async function turn(H) {
+  for (;;) {
+    const at = Math.max(H.next, H.until), now = Date.now();
+    if (at <= now) { H.next = now + GAP; return; }
+    if (H.until > now) { await nap(H.until - now + 5); continue; }   // everyone wakes together and lines up again
+    H.next += GAP; await nap(at - now);
+    if (H.until <= Date.now()) return;
+  }
+}
+function hold(H, r, sent) {
+  if (sent < H.until) return true;                                    // it left before the hold began: the same 429, already counted
+  const ms = Math.min(120, Math.max(1, +r.headers.get('retry-after') || 20)) * 1000 + 1000;
+  if (H.held + ms > PATIENCE) return false;
+  H.held += ms; H.until = Date.now() + ms; console.log(`  the league asked for a ${ms / 1000 - 1}s wait`); return true;
+}
 async function getJson(url, tries = 3) {
+  const H = HOSTS[new URL(url).host] ||= { next: 0, until: 0, held: 0 };
   for (let i = 1; i <= tries; i++) {
     try {
-      const r = await fetch(url);
-      if (r.status === 429) {
-        const s = Math.min(120, Math.max(1, +r.headers.get('retry-after') || 20)) + 1;
-        if (patience >= s) { patience -= s; i--; console.log(`  the league asked for a ${s - 1}s wait`); await r.body?.cancel(); await new Promise(res => setTimeout(res, s * 1000)); continue; }
-      }
+      await turn(H); const sent = Date.now(), r = await fetch(url);
+      if (r.status === 429 && hold(H, r, sent)) { await r.body?.cancel(); i--; continue; }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return renameApi(await r.json());
     } catch (e) {
       if (i === tries) throw new Error(`${url} failed after ${tries}: ${e.message}`);
-      await new Promise(res => setTimeout(res, 400 * i));
+      await nap(400 * i);
     }
   }
 }
