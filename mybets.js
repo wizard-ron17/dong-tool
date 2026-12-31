@@ -61,7 +61,7 @@
     if (d.et && l.sp === 'soccer' && (f === 'sh' || f === 'sot')) return null;            // extra time: his shots in the 90 aren't split out
     // soccer: no 'first' on a man who played = he came on after the first goal, a refund; null = nobody knows who scored it
     if (l.sp === 'soccer' && r.any != null && (r[f] === null || (f === 'ast' || f === 'card') && r[f] == null)) return null;      // card: a box written before 12/29, or extra time, carries none
-    const a = r[f]; if (a == null) return { res: 'void', act: null };                    // no box-score line: he didn't play
+    const a = r[f]; if (a == null) return /^line/.test(l.p) ? null : { res: 'void', act: null };                    // no box-score line: he didn't play
     return { act: a, res: a === L ? 'void' : (a > L) === (l.side === 'yes') ? 'win' : 'loss' };
   }
   const STALE = 20 * 60e3;                       // the last look was over 20 min before the start (Ron's Mac was off): no close
@@ -239,7 +239,7 @@
     return `<button class="mb-row" onclick="RonBets.edit('${b.id}')">
       <span class="mb-main"><b>${b.legs.length > 1 ? `${b.legs.length}-leg parlay` : esc(b.n)}</b>
         ${b.legs.length > 1 ? `<span class="mb-legs">${b.legs.map((l) => `<span>${esc(l.n)} ${esc(l.s)}${l.res ? ` <i class="mb-r ${l.res}">${l.res === 'win' ? 'won' : l.res === 'loss' ? 'lost' : 'void'}</i>` : ''}</span>`).join('')}</span>` : ''}
-        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), /^(Arb|Middle) with /.test(b.note) ? esc(b.note) : '', one?.act == null ? '' : !/^line/.test(one.p) ? `finished with ${one.act}` : /^ml/.test(one.m) ? '' : /^sp/.test(one.m) ? (one.act ? `won by ${Math.abs(one.act)}: ${one.gm.split(' @ ')[one.act > 0 ? 1 : 0]}` : 'tied') : `${one.act} points`].filter(Boolean).join(' · ')}</small></span>
+        <small>${[games.length > 2 ? `${games.length} games` : games.map(esc).join(', '), day(b.start), /^(Arb|Middle) with /.test(b.note) ? esc(b.note) : '', one?.act == null ? '' : !/^line/.test(one.p) ? `finished with ${one.act}` : /^ml/.test(one.m) ? '' : /^sp/.test(one.m) ? (one.act ? `won by ${Math.abs(one.act)}: ${one.gm.split(' @ ')[one.act > 0 ? 1 : 0]}` : 'tied') : `${one.act} ${one.sp === 'nhl' ? 'goals' : 'points'}`].filter(Boolean).join(' · ')}</small></span>
       <span class="mb-px"><b>${am(b.odds)}</b><small>${esc(b.book)}</small><small>${usd(b.stake)}${b.free ? ' free' : ''}</small></span>
       <span class="mb-out"><b class="${settled ? (P > 0 ? 'pos' : P < 0 ? 'neg' : '') : ''}">${settled ? (b.status === 'push' ? 'Push' : usd(P, true)) : b.status === 'check' ? 'Check payout' : late ? (canGrade(b) ? 'Started' : 'Mark result') : `to win ${usd(b.stake * (dec(b.odds) - 1))}`}</b>
         <small>${c != null ? `${w != null ? `wCLV ${pc(w)} · ` : ''}CLV ${pc(c)}` : !settled && ev != null ? `EV ${pc(ev)}` : settled ? RES[b.status] : ''}</small></span></button>`;
