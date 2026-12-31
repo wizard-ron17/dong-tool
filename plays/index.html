@@ -1425,7 +1425,7 @@
   const LK = { lane: oneOf('grind', 'fun', 'all', 'grind10', 'fun10'), bet: oneOf('single', 'parlay'), legs: numIn(2, 6), games: oneOf('diff', 'sgp', 'any'), boost: numIn(0, 5), rep: numIn(1, 99), depth: oneOf(3, 5, 10, 20), lqmin: numIn(0, 1e6), lqmax: numIn(0, 1e6),
     held: oneOf('all', 'nobet', 'new'), sport: oneOf('all', 'nhl', 'nba', 'nfl'), when: oneOf('today', 'all', '1', '3', '6', '24', '48'), day: (v) => v === 'all' || v === '3h' || /^20\d\d-\d\d-\d\d$/.test(v), tod: oneOf('all', 'day', 'aft', 'eve'), stl: oneOf('all', 'long', 'hide'), out: oneOf(0, 1),
     books: (v) => Array.isArray(v) && v.length <= 60 && v.every(b => /^[a-z0-9_]{2,30}$/.test(b)),
-    amid: oneOf('all', 'arb', 'mid'), amin: oneOf(0, 1, 2, 3, 5), atot: numIn(1, 1e6), achk: oneOf(0, 1), asort: oneOf('m', 'win', 'new', 'time', 'name'), asd: oneOf(1, -1), arnd: oneOf(0, 1, 5),
+    amid: oneOf('all', 'arb', 'mid'), amin: oneOf(0, 1, 2, 3, 5), alq: oneOf(3, 10, 25, 50, 100), atot: numIn(1, 1e6), achk: oneOf(0, 1), asort: oneOf('m', 'win', 'new', 'time', 'name'), asd: oneOf(1, -1), arnd: oneOf(0, 1, 5),
     kind: oneOf('all', 'prop', 'line'), alow: oneOf(0, 1), ahold: oneOf(0.5, 1, 2), abk: aBook, amn: anOdds, prk: oneOf('free', 'boost', 'sweat', 'bg', 'wg'), pra: numIn(1, 1e5), prp: numIn(1, 500), prr: numIn(1, 1e5), prv: oneOf(0.6, 0.7, 0.8, 1), prb: aBook, prmin: (v) => v === 0 || anOdds(v), prmax: anOdds, prcap: numIn(1, 1e6),
     lo: (v) => v && ['grind', 'fun'].every(l => !v[l] || (oneOf('tight', 'mid', 'fun', 'wide', 'any', 'custom')(v[l].odds) && ['omin', 'omax'].every(k => v[l][k] == null || /^[+−-]?\d{0,6}$/.test(v[l][k])))) };
   let linkOn = false, FD = null; const LINKED = new Set(['picks', 'arbs', 'promos']);
@@ -1446,7 +1446,7 @@
     try { await navigator.clipboard.writeText(u); ok = true; } catch (e) {}
     btn.textContent = ok ? 'Copied ✓' : 'It\'s in the address bar'; setTimeout(() => { btn.textContent = t; }, 2000);
   }
-  const F = (() => { const d = { lo: { grind: { odds: ODDS_DEF.grind }, fun: { odds: ODDS_DEF.fun } }, lane: 'grind', bet: 'single', legs: 3, games: 'diff', boost: 0, rep: 3, hide: [], psk: 'ev', psd: -1, pg: 0, depth: 3, lqmin: 3, lqmax: 0, held: 'all', sport: 'all', when: 'today', day: 'all', tod: 'all', books: null, open: false, q: '', view: innerWidth < 700 ? 'cards' : 'table', sk: 'ev', sd: -1, amin: 1, amid: 'all', atot: 100, achk: 0, asort: 'm', asd: 1, arnd: 1,
+  const F = (() => { const d = { lo: { grind: { odds: ODDS_DEF.grind }, fun: { odds: ODDS_DEF.fun } }, lane: 'grind', bet: 'single', legs: 3, games: 'diff', boost: 0, rep: 3, hide: [], psk: 'ev', psd: -1, pg: 0, depth: 3, lqmin: 3, lqmax: 0, held: 'all', sport: 'all', when: 'today', day: 'all', tod: 'all', books: null, open: false, q: '', view: innerWidth < 700 ? 'cards' : 'table', sk: 'ev', sd: -1, amin: 1, alq: 3, amid: 'all', atot: 100, achk: 0, asort: 'm', asd: 1, arnd: 1,
       kind: 'all', alow: 0, ahold: 1, abk: null, amn: null, prk: 'free', pra: 50, prp: 30, prr: 50, prv: 0.7, prb: null, prmin: -200, prmax: null, prcap: 500 };
     FD = JSON.parse(JSON.stringify(d));
     const L = fromLink(); if (L) return { ...d, ...L, lo: { grind: { ...d.lo.grind, ...L.lo?.grind }, fun: { ...d.lo.fun, ...L.lo?.fun } } };   // a link is the whole set: what it leaves out is the default
@@ -1929,7 +1929,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
           'Books behind the market\'s price: the deeper, the more it\'s a real consensus.', F.depth > 3),
         row('Old quote', seg('stl', [['all', 'Show'], ['long', 'Hide ' + Odds.txt('+300') + ' and up'], ['hide', 'Hide all']], F.stl || 'all'),
           'Another exchange\'s quote on the line sat an hour+. Own feed 11/12-12/09: ' + Odds.txt('+300 and up +3% vs +23% without; under +300 −0% vs +5%.'), !!F.stl && F.stl !== 'all'),
-        row('Min liquidity', seg('lqmin', [[3, '$3'], [5, '$5'], [10, '$10'], [25, '$25'], [50, '$50']], F.lqmin ?? 3),
+        row('Min liquidity', seg('lqmin', [[3, '$3'], [5, '$5'], [10, '$10'], [25, '$25'], [50, '$50'], [100, '$100']], F.lqmin ?? 3),
           'Dollars up at the exchange\'s price. Under it, the next price counts. Books and Polymarket post no size.', (F.lqmin ?? 3) !== 3),
         row('Max liquidity', seg('lqmax', [[0, 'None'], [100, '$100'], [500, '$500'], [2000, '$2k']], F.lqmax || 0), '', !!F.lqmax),
         row('Outliers only', `<button class="rf-sw${F.out ? ' on' : ''}" role="switch" aria-checked="${!!F.out}" onclick="setF('out',${F.out ? 0 : 1})"><i></i></button>`, '', !!F.out),
@@ -2984,13 +2984,16 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     return `<div class="ab-days"><div class="rf-seg" role="group" aria-label="Which day">${[['all', 'Any day'], ['3h', 'Next 3h'], ...[...ks].sort().map(k => [k, dayL(k)])].map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}" onclick="setF('day','${v}')">${l}</button>`).join('')}</div></div>`;
   }
   const dayS = () => { const d = abDay(), t = TOD.find(x => x[0] === F.tod); return (d === 'all' ? '' : d === '3h' ? ' · starting within 3h' : ` · ${dayL(d, 1)}'s games`) + (t?.[2] == null ? '' : ` · ${t[1].replace('Before', 'before')}`); };
+  // Least money up at an exchange's price (F.alq, 12/30): a thinner price is skipped and the next one counts. Past the $3 every price has,
+  // a size nobody could read doesn't pass. Sportsbooks post no size: they pass
+  const arbLq = (x) => F.alq <= 3 || !(SIZED.has(x.b) || x.b === 'polymarket_us') || x.x >= F.alq;
   function arbList() {
     const q = F.q.trim().toLowerCase(), out = [], low = F.alow;
     for (const r of (low ? HD?.list : A?.rows) || []) {
       if (!low && (r.mid ? F.amid === 'arb' || !(r.ls[0] < r.ls[1]) || !arbSp(r) : F.amid === 'mid')) continue;
       if (F.sport !== 'all' && r.sp !== F.sport) continue;
       if (!dayOk(r.g.start) || !abKind(r) || !abHit(r, q)) continue;
-      const px = r.px.filter(x => bookOn(x.b) || x.b === F.abk), mine = (x) => x.b === F.abk && (F.amn == null || rawD(x.o) >= rawD(F.amn) - 1e-9); let top = null;
+      const px = r.px.filter(x => (bookOn(x.b) || x.b === F.abk) && arbLq(x)), mine = (x) => x.b === F.abk && (F.amn == null || rawD(x.o) >= rawD(F.amn) - 1e-9); let top = null;
       for (const y of px) if (y.s) for (const n of px) if (!n.s && n.b !== y.b && (!F.abk || mine(y) || mine(n))) { const c = 1 / y.d + 1 / n.d; if (!top || c < top.c) top = { c, y, n }; }
       if (!top || (low ? top.c < 1 || 1 / top.c - 1 < -F.ahold / 100 - 1e-9 : top.c >= 1)) continue;
       const { c, y, n } = top, m = 1 / c - 1, yn = !r.mid && r.L == null;
@@ -3258,7 +3261,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const books = D ? shownBooks().sort((a, b) => bookName(a).localeCompare(bookName(b))) : [];
     const seg = (k, opts, cur) => `<div class="rf-seg" role="group">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" onclick="setF('${k}',${uiArg(v)})">${l}</button>`).join('')}</div>`;
     const row = (l, c, hint, on) => `<div class="rf-row${on ? ' chg' : ''}"><div class="rf-l">${l}</div><div class="rf-c">${c}${hint ? `<div class="rf-hint">${hint}</div>` : ''}</div></div>`;
-    const chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', !lo && F.amid !== 'all', lo ? F.ahold !== 1 : F.amin !== 1, !!F.abk, !!F.abk && F.amn != null, !!F.achk, F.arnd !== 1, F.asort !== 'm', !!F.books].filter(Boolean).length;
+    const chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', !lo && F.amid !== 'all', lo ? F.ahold !== 1 : F.amin !== 1, !!F.abk, !!F.abk && F.amn != null, !!F.achk, F.alq !== 3, F.arnd !== 1, F.asort !== 'm', !!F.books].filter(Boolean).length;
     const fb = `<div class="rf">${chg ? `<div class="rf-chg"><span>${chg} changed</span><button onclick="setF('reset')">Reset all</button></div>` : ''}<div class="rf-sec">${[
       row('Sport', seg('sport', [['all', 'All'], ['nhl', 'NHL'], ['nba', 'NBA'], ['nfl', 'NFL']], F.sport), '', F.sport !== 'all'),
       row('Bets', seg('kind', [['all', 'All'], ['prop', 'Player props'], ['line', 'Game lines']], F.kind), 'Game lines are the NFL and NBA for now.', F.kind !== 'all'),
@@ -3267,6 +3270,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
       row('One bet at', bookPick('abk', F.abk, 'Any book', (lo ? HD : A).books), lo ? 'The book you need to bet at, to clear a bonus or a playthrough.' : '', !!F.abk),
       F.abk ? row('At these odds or longer', oddsIn('amn', F.amn), `Many bonuses only count bets at ${Odds.px(-200)} or longer.`, F.amn != null) : '',
       lo ? '' : row('Profit at least', seg('amin', [[0, 'Any'], [1, '1%'], [2, '2%'], [3, '3%'], [5, '5%']], F.amin), '', F.amin !== 1),
+      row('Min liquidity', seg('alq', [[3, '$3'], [10, '$10'], [25, '$25'], [50, '$50'], [100, '$100']], F.alq), 'Dollars up at an exchange\'s price. Under it, the next price counts. Sportsbooks don\'t post theirs, so they always pass.', F.alq !== 3),
       row('Too good to trust', seg('achk', [[0, 'Hide'], [1, 'Show']], F.achk), 'Over 8% profit, or one price far off the market: usually a mistake the book will cancel, or news.', !!F.achk),
       row('Round stakes to', seg('arnd', [[0, 'Exact'], [1, '$1'], [5, '$5']], F.arnd), 'Round numbers look like any other bet to a book. Small arbs round finer when $5 would eat the profit.', F.arnd !== 1),
       F.view === 'table' ? '' : row('Sort by', seg('asort', lo ? [['m', 'Lowest hold'], ['win', 'Dollars'], ['time', 'Start']] : [['m', 'Profit'], ['win', 'Dollars'], ['new', 'Newest'], ['time', 'Start']], F.asort), '', F.asort !== 'm'),
@@ -3302,7 +3306,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
         <div class="ab-legs">${[a.y, a.n0].map((x, k) => `<div>${side(a, x)}${bookHtml(x.b, x.o)}<b class="ab-st">${usd(S.s[k])}</b></div>`).join('')}</div>
         <div class="ab-win"><b${lo ? ' class="low"' : ''}>${pct1(a.m)}</b><span>${make(S)}</span>${S.capped ? `<span>room for ${usd(Math.floor(a.room))}</span>` : ''}</div></div>`; }).join('')}</div>`;
     const how = lo ? `<div class="t3-note">A low-hold is both sides of one bet at two books for the same as they pay, or a little more: you break even or lose up to 2% whichever side wins. People use them to clear a bonus's playthrough or to move money between books. Tap one to see every book on both sides, change the stakes and track both bets. Pick a book under Filters, One bet at, to see only pairs with a bet there. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move. Pairs that make money are under Arbs. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books. '}Soccer isn't here because books sell only the Over, and hockey game lines aren't here yet, because books settle overtime differently.</div>` : `<div class="t3-note">An arb is both sides of one bet at two books, priced so far apart that together they cost less than they pay. A <b>Middle</b> is an arb across two lines, the Over at the lower number and the Under at the higher: one bet always wins, and both win if it lands between. The opposite, where landing between loses both, is never shown. Tap one to see every book on both sides, change the stakes and track both bets. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move, and check that both prices are still there before you bet either. If he's ruled out, most books refund the bet, and Kalshi, Polymarket and Novig pay a fair price instead, which can leave a small win or loss. Books limit people who bet a lot of these. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books, and many gaps close sooner. '}First and last scorer aren't here, because books settle them differently, and neither is soccer, where books sell only the Over.</div>`;
-    el.innerHTML = tabs + controls + tot + (rows.length ? body : `<div class="empty">${dayS() && !all.length ? `Nothing${dayS()} yet. Try Any day.` : all.length ? `Nothing${F.amin ? ` at ${F.amin}% or more` : ''} right now. ${low ? `${low} smaller ${low === 1 ? 'one is' : 'ones are'} open: lower the profit filter to see ${low === 1 ? 'it' : 'them'}.` : ''}` : lo ? `No low-holds at ${F.ahold}% or less at your books right now.` : 'No arbs at your books right now.'}</div>`) + how;
+    el.innerHTML = tabs + controls + tot + (rows.length ? body : `<div class="empty">${dayS() && !all.length ? `Nothing${dayS()} yet. Try Any day.` : all.length ? `Nothing${F.amin ? ` at ${F.amin}% or more` : ''} right now. ${low ? `${low} smaller ${low === 1 ? 'one is' : 'ones are'} open: lower the profit filter to see ${low === 1 ? 'it' : 'them'}.` : ''}` : lo ? `No low-holds at ${F.ahold}% or less at your books right now.` : 'No arbs at your books right now.'}${F.alq > 3 && !got.length ? ` Min liquidity is $${F.alq}: lower it under Filters to see more.` : ''}</div>`) + how;
   }
   function setLow(v) { F.alow = v; if (F.asort === 'new' && v) F.asort = 'm'; save(); render(); loadPairs(); }
   const bookPick = (k, cur, any, books) => `<select class="ab-sel" id="sel-${k}" aria-label="${any}" onchange="setBk('${k}',this.value)"><option value="">${any}</option>${[...new Set([...Object.keys(books), ...(cur ? [cur] : [])])].sort((a, b) => bookName(a).localeCompare(bookName(b))).map(b => `<option value="${b}"${b === cur ? ' selected' : ''}>${esc(FULL[bookName(b)] || bookName(b))}</option>`).join('')}</select>`;
@@ -3403,7 +3407,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   const oBox = (k, l) => oTyped[k + l] ?? (F.lo[l][k] ? Odds.px(amIn(F.lo[l][k])) : '');
   function setF(k, v, typing) {
     if (k === 'reset') { oTyped = {};   // every filter back to its default (not the lane, view, bet type or search)
-      Object.assign(F, { sport: 'all', when: 'today', day: 'all', tod: 'all', books: null, out: 0, depth: 3, lqmin: 3, lqmax: 0, held: 'all', stl: 'all', games: 'diff', boost: 0, rep: PAR_PER_LEG, amin: 1, amid: 'all', achk: 0, asort: 'm', asd: 1, arnd: 1, kind: 'all', ahold: 1, abk: null, amn: null, prmax: null });
+      Object.assign(F, { sport: 'all', when: 'today', day: 'all', tod: 'all', books: null, out: 0, depth: 3, lqmin: 3, lqmax: 0, held: 'all', stl: 'all', games: 'diff', boost: 0, rep: PAR_PER_LEG, amin: 1, alq: 3, amid: 'all', achk: 0, asort: 'm', asd: 1, arnd: 1, kind: 'all', ahold: 1, abk: null, amn: null, prmax: null });
       F.lo = { grind: { odds: ODDS_DEF.grind }, fun: { odds: ODDS_DEF.fun } }; F.pg = 0; save(); render(); return;
     }
     const lk = k.match(/^(odds|omin|omax):(grind|fun)$/);
