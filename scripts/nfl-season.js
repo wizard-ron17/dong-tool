@@ -94,7 +94,8 @@ export function stakes(T, last, nP, r, k = 10) {
 }
 // SD: the final margin around the closing line. DRIFT: how far a club's strength moves from tonight's rating (one draw a sim, kept to the title game).
 // LAST_SD: extra miss in the last week. REST (320 games, 2006-25, t -13 and -3; 7.2 then 9.4 by decade): points a club gives up in the last week with its seed set / when it's out (research/nfl_futures.mjs rest)
-export const SIM = { SD: 12.4, DRIFT: 1.8, REST: [0, 8.2, 1], LAST_SD: 2.8 };
+// K: finishes looked at to call a seed set (same in the fit). BYE: a rested club at home in the divisional round is favored by 2.26 + .72 x the gap (68 games; .85 then .63 by decade)
+export const SIM = { SD: 12.4, DRIFT: 1.8, REST: [0, 8.2, 1], LAST_SD: 2.8, K: 50, BYE: [2.26, 0.72] };
 /** left: [{ h, a, w, sp? (this game's own line), neu }]. Out: chances by club for seed 1, division, playoffs, conference, title, and wins as counts. */
 export function simulate({ T, left, R, last, nP = 7, n = 20000, seed = 1, P = SIM, keep }) {
   const r = rng(seed), Z = () => new Float64Array(N), O = { seed1: Z(), div: Z(), po: Z(), conf: Z(), title: Z(), wins: Array.from({ length: N }, () => new Float64Array(19)), sb: new Map() };
@@ -104,12 +105,13 @@ export function simulate({ T, left, R, last, nP = 7, n = 20000, seed = 1, P = SI
     const go = (h, a, sp) => { const u = r(); if (u < 0.002) return 0; const m = sp + P.SD * normal(r); return Math.sign(m || 1) * Math.max(1, Math.round(Math.abs(m))); };
     const put = (g, sp) => { const m = go(g.h, g.a, sp), tt = Math.max(Math.abs(m) + 6, 45 + 13 * normal(r)); t.add(g.h, g.a, Math.round((tt + m) / 2), Math.round((tt + m) / 2) - m); };
     for (const g of early) put(g, g.sp ?? s[g.h] - s[g.a] + (g.neu ? 0 : HFA));
-    const st = fin.length && fin.some((g) => g.sp == null) && (P.REST[1] || P.REST[2]) ? stakes(t, fin, nP, r) : null;
+    const st = fin.length && fin.some((g) => g.sp == null) && (P.REST[1] || P.REST[2]) ? stakes(t, fin, nP, r, P.K) : null;
     for (const g of fin) put(g, g.sp ?? s[g.h] - s[g.a] + (g.neu ? 0 : HFA) + (st ? P.REST[st[g.a]] - P.REST[st[g.h]] : 0) + P.LAST_SD * normal(r));
     const S = standings(t, nP, r);
     S.div.forEach((d) => O.div[d[0]]++); S.seeds.forEach((x) => { O.seed1[x[0]]++; x.forEach((c) => O.po[c]++); }); for (let c = 0; c < N; c++) O.wins[c][Math.floor(S.W[c] + 1e-6)]++;
-    const b = bracket(S.seeds, (h, a, rd, neu) => { let m = 0; while (!m) m = s[h] - s[a] + (neu ? 0 : HFA_POST) + P.SD * normal(r); return m > 0 ? h : a; });
-    b.champs.forEach((c) => O.conf[c]++); O.title[b.title]++; keep?.(S, b, t);
+    const rested = new Set(S.seeds.flatMap((x) => x.slice(0, nP === 7 ? 1 : 2)));
+    const b = bracket(S.seeds, (h, a, rd, neu) => { const by = P.BYE && rd === 2 && rested.has(h), e = by ? P.BYE[0] + P.BYE[1] * (s[h] - s[a]) : s[h] - s[a]; let m = 0; while (!m) m = e + (neu ? 0 : HFA_POST) + P.SD * normal(r); return m > 0 ? h : a; });
+    b.champs.forEach((c) => O.conf[c]++); O.title[b.title]++; keep?.(S, b, t, st);
   }
   for (const k of ['seed1', 'div', 'po', 'conf', 'title']) O[k] = O[k].map((x) => x / n); O.wins = O.wins.map((w) => w.map((x) => x / n)); return O;
 }
