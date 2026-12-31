@@ -2764,7 +2764,7 @@
   }
   // Pre-game lines, /nfl's schedule treatment: the puck line and total as chips
   // on the row, the full market (moneyline, puck line, total, each priced) in
-  // the expanded game. DraftKings via ESPN; display only, never a model input.
+  // the expanded game. One book's, off ESPN; display only, never a model input.
   const amer = (v) => Odds.px(v);
   // Line movement (scripts/espn-lines.js, g.move): the opening number struck
   // through before the current one, tinted by how far it moved — one neutral hue,
@@ -2787,7 +2787,7 @@
     const t = ml != null && mlO != null && ml !== mlO ? mvTier(100 * (mvImp(ml) - mvImp(mlO))) : 0;
     const p = home ? L.pl.h : L.pl.a;
     const pl = p?.line == null ? '—' : (p.line > 0 ? '+' : '') + String(p.line).replace('-', '−');
-    return `<span class="sc-odds" title="${esc(L.book || 'DraftKings')} via ESPN · puck line ${pl} at ${amer(p?.odds)}"><b>${pl}</b><span class="${t ? 'mv' + t : ''}">${amer(ml)}</span></span>`;
+    return `<span class="sc-odds" title="Puck line ${pl} at ${amer(p?.odds)}"><b>${pl}</b><span class="${t ? 'mv' + t : ''}">${amer(ml)}</span></span>`;
   }
   /** The total for the middle of a row: "O/U 6.5", moved in the move hue. */
   function scOU(g) {
@@ -2796,33 +2796,17 @@
     const t = o.tot != null && c.tot != null && o.tot !== c.tot ? 3 : 0;
     return `<div class="sc-ou" title="Over ${amer(c.oO ?? L.tot.o)} · Under ${amer(c.uO ?? L.tot.u)}">O/U <b class="${t ? 'mv' + t : ''}">${c.tot ?? L.tot.line}</b></div>`;
   }
-  /** Open vs now, and every move a build caught — the game card's lines panel. */
-  function scMoves(g) {
-    const M = g.move; if (!M?.cur) return '';
-    const c = M.cur, o = M.open || {}, mv = M.moves || [];
-    const row = (lab, a, b) => `<div class="scm-row"><span>${lab}</span><span class="scm-o">${a}</span><span>${a !== b && a !== '—' ? '→' : ''}</span><span class="scm-c${a !== b && a !== '—' ? ' moved' : ''}">${b}</span></div>`;
-    const when = (iso) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-    return `<div class="scm">
-      <div class="scm-row scm-head"><span></span><span class="scm-o">Open</span><span></span><span>Now</span></div>
-      ${row(`${esc(g.away)} ML`, amer(o.mlA), amer(c.mlA))}${row(`${esc(g.home)} ML`, amer(o.mlH), amer(c.mlH))}
-      ${row('Total', o.tot ?? '—', c.tot ?? '—')}${row('Over price', amer(o.oO), amer(c.oO))}
-      <div class="scm-hist">${mv.length > 1 ? `${mv.length - 1} move${mv.length === 2 ? '' : 's'} since we started watching: ` + mv.slice(1).reverse().map(m => `<span>${when(m[0])} · ${esc(g.home)} ${amer(m[3])} · O/U ${m[2]} ${m[5] != null ? amer(m[5]) : ''}</span>`).join('') : `No moves since we started watching${mv[0] ? ` (${when(mv[0][0])})` : ''} — any change shows up here with the time a build caught it.`}</div>
-    </div>`;
-  }
   function scLinesDetail(g) {
     const L = g.lines; if (!L) return '';
     const sign = (x) => x == null ? '' : (x > 0 ? '+' : '') + x;
     const row = (ab, ml, pl) => `<div class="scl-row"><span class="scl-team">${logoImg(ab, 'scl-logo')}${esc(ab)}</span>
       <span class="scl-v">${amer(ml)}</span><span class="scl-v">${sign(pl.line)} <em>${amer(pl.odds)}</em></span></div>`;
     return `<div class="scl">
-      <div class="scl-title"><span class="sc-ln sc-book">${esc(L.book === 'DraftKings' ? 'DK' : (L.book || 'Book'))}</span>${esc(L.book || 'Sportsbook')} lines — the book's prices, not ours</div>
       <div class="scl-grid">
         <div class="scl-row scl-head"><span></span><span>Moneyline</span><span>Puck line</span></div>
         ${row(g.away, L.ml.a, L.pl.a)}${row(g.home, L.ml.h, L.pl.h)}
       </div>
       ${L.tot.line != null ? `<div class="scl-tot"><span>Total <b>${L.tot.line}</b></span><span>Over <em>${amer(L.tot.o)}</em></span><span>Under <em>${amer(L.tot.u)}</em></span></div>` : ''}
-      ${scMoves(g)}
-      <div class="scl-src">Via ESPN · updated with every build until puck drop. Our own prices live on Picks, Shots, Saves and Goals Allowed.</div>
     </div>`;
   }
   function gameRow(g) {

@@ -804,14 +804,6 @@
   /* the game card's Matchup / Lines / Lineup / Game panels (11/14): /nhl's rules, copied verbatim */
   :root { --mvc: #8b9cff; }
   :root[data-theme="light"] { --mvc: #4a57d8; }
-  .scm { margin-top: 0.7rem; border-top: 1px solid var(--border); padding-top: 0.5rem; }
-  .scm-row { display: grid; grid-template-columns: 6rem 1fr 1.2rem 1fr; gap: 0.4rem; font-family: var(--font-m); font-size: 0.74rem; padding: 0.18rem 0; color: var(--muted); }
-  .scm-head { font-family: var(--font-b); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
-  .scm-o { text-align: right; }
-  .scm-c { color: var(--text-strong); font-weight: 700; }
-  .scm-c.moved { color: var(--mvc); }
-  .scm-hist { font-size: 0.68rem; color: var(--dim); line-height: 1.6; margin-top: 0.35rem; }
-  .scm-hist span { display: block; font-family: var(--font-m); }
   .gf.flat { border: none; background: transparent; padding: 0; }
   .gf { background: var(--surface0); border: 1px solid var(--border2); border-top: none; padding: 0.85rem 1rem 0.7rem; }
   .gf-empty { padding: 1rem 0; color: var(--muted); font-size: 0.85rem; }
@@ -896,19 +888,7 @@
   .sc-ln { font-family: var(--font-m); font-size: 0.704rem; color: var(--text); background: var(--surface0);
            border: 1px solid var(--border); border-radius: 5px; padding: 0.1rem 0.34rem; white-space: nowrap; }
   @media (max-width: 430px) { .sc-ln { font-size: 0.680rem; padding: 0.08rem 0.28rem; } }
-  .scl { margin-top: 0.6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface0); padding: 0.5rem 0.7rem; }
-  .scl-grid { display: grid; gap: 0.2rem; }
   .sc-ln.sc-book { color: var(--muted); background: transparent; border-style: dashed; letter-spacing: 0.04em; }
-  .scl-title { display: flex; align-items: center; gap: 0.45rem; margin-bottom: 0.4rem; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
-  .scl-row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem 6.5rem; align-items: center; gap: 0.4rem; font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
-  .scl-row > span:not(:first-child) { text-align: right; }
-  .scl-head { font-family: var(--font-b); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .scl-team { display: flex; align-items: center; gap: 0.4rem; font-family: var(--font-d); font-weight: 700; color: var(--text-strong); }
-  .scl-logo { width: 20px; height: 20px; object-fit: contain; }
-  .scl-row em, .scl-tot em { font-style: normal; color: var(--muted); }
-  .scl-tot { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.45rem; padding-top: 0.45rem; border-top: 1px solid var(--border); font-family: var(--font-m); font-size: 0.78rem; color: var(--text); }
-  .scl-tot b { font-family: var(--font-d); color: var(--text-strong); }
-  .scl-src { margin-top: 0.4rem; font-size: 0.64rem; color: var(--dim); }
   .lu-p .lu-q { color: var(--gold); font-size: 0.58rem; }
   /* five a row, not hockey's three: narrower chips (NBA only) */
   .lu .lu-row { grid-template-columns: 2.6rem 1fr; }
@@ -1634,7 +1614,7 @@
   // ── Schedule ───────────────────────────────────────────────────────────
   // The unit is the date: the arrows step one night. Each side carries its own
   // spread and moneyline (the schedule standard); the total sits in the middle,
-  // implied points in the detail. Lines are DraftKings' via ESPN, not ours.
+  // implied points in the detail. Lines are what most books have.
   const regStart = () => (D.phases || []).find(p => p.key === 'reg')?.start || D.today;
   function nextGameDate() {
     const t = todayET();
@@ -1850,7 +1830,7 @@
     const deck = D.schedule.filter(x => x.date === g.date), at = deck.findIndex(x => x.id === g.id);
     if (ngm.gid !== g.id) { ngm.gid = g.id; ngm.tab = 'proj'; }
     if (final && rcState === 'idle') loadRecap();          // a past night's prices and box
-    const T = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(L || g.our || nbaRow(g) ? [['lines', 'Lines']] : []).concat([['lineup', 'Lineup']]).concat(final || live ? [['flow', 'Game']] : []);
+    const T = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.our || nbaRow(g) ? [['lines', 'Lines']] : []).concat([['lineup', 'Lineup']]).concat(final || live ? [['flow', 'Game']] : []);
     if (!T.some(([v]) => v === ngm.tab)) ngm.tab = 'proj';
     const tabs = `<div class="sub-tabs u-tabs gm-tabs">${T.map(([v, l]) => `<button class="sub-btn${ngm.tab === v ? ' active' : ''}" onclick="nbaGmTab('${v}')">${l}</button>`).join('')}</div>`;
     const body = ngm.tab === 'matchup' ? nbaMatchup(g) : ngm.tab === 'lines' ? nbaLines(g) : ngm.tab === 'lineup' ? nbaLineup(g) : ngm.tab === 'flow' ? (final ? nbaReel(g) : '') + nbaFlow(g) : nbaBox(g);
@@ -1859,8 +1839,8 @@
         <div class="gm-mid">${mid}<div class="gm-wx">${esc(g.venue || '')}${at >= 0 ? ` · ${at + 1} / ${deck.length}` : ''}</div></div>
         <div class="gm-team end">${side(true)}<b>${esc(g.home.ab)}</b>${logoImg(g.home.ab, '')}</div>
       </header>
-${g.our && D.score && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.ab)} ${g.our.a.toFixed(1)}</b> · <b>${esc(g.home.ab)} ${g.our.h.toFixed(1)}</b></div>` : ''}
-      ${L?.impAway != null && !final ? `<div class="sl-facts">Market <b>${esc(g.away.ab)} ${L.impAway}</b> · <b>${esc(g.home.ab)} ${L.impHome}</b>${L.book ? ` · ${esc(L.book)}` : ''}</div>` : ''}
+${g.our && D.score && !final && ngm.tab !== 'lines' ? `<div class="sl-facts">Our score <b>${esc(g.away.ab)} ${g.our.a.toFixed(1)}</b> · <b>${esc(g.home.ab)} ${g.our.h.toFixed(1)}</b></div>` : ''}
+      ${L?.impAway != null && !final && ngm.tab !== 'lines' ? `<div class="sl-facts">Market <b>${esc(g.away.ab)} ${L.impAway}</b> · <b>${esc(g.home.ab)} ${L.impHome}</b>${L.book ? ` · ${esc(L.book)}` : ''}</div>` : ''}
       ${tabs}
       ${body}`;
   }
@@ -2007,7 +1987,7 @@ ${g.our && D.score && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.
 
   // ── Final score and every book's lines: /score.js ──
   const nbaRow = (g) => g.state === 'pre' ? RonScore.game('nba', g.away.ab, g.home.ab, Date.parse(g.start)) : null;
-  // the books' line on the header, the rail and the win chance: what most books hang, DraftKings' (ESPN) kept in lines0 for its open and moves
+  // the books' line on the header, the rail and the win chance: what most books hang, the build's own line kept in lines0 for when no books are up
   function nbaMktLines() {
     for (const g of D?.schedule || []) {
       const L = RonScore.lines(nbaRow(g)), full = L?.sp != null && L.tot != null; if (!L || (!full && (g.lines0 ?? (g.lines?.all ? null : g.lines)))) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
@@ -2020,36 +2000,13 @@ ${g.our && D.score && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.
   setTimeout(() => { RonScore.onPick(nbaGmRedraw); RonScore.load('nba', () => { if (D) nbaLinesUp(); }); }, 0);
   function nbaScoreCard(g) {
     const L = g.lines0 === undefined ? g.lines : g.lines0;
-    return RonScore.card({ away: g.away.ab, home: g.home.ab, our: g.our, model: D.score, row: nbaRow(g), pre: g.state === 'pre', how: "Ours comes from tonight's players and both teams' scoring and defense.",
+    return RonScore.card({ away: g.away.ab, home: g.home.ab, our: g.our, model: D.score, logo: (ab) => logoImg(ab, ''), row: nbaRow(g), pre: g.state === 'pre', how: "Ours comes from tonight's players and both teams' scoring and defense.",
       espn: L?.impAway != null ? { a: L.impAway, h: L.impHome, p: nbaPreWp({ lines: L })?.p, book: L.book || 'the book' } : null });
   }
 
-  // ── Lines: DraftKings' via ESPN, open and now ──
+  // ── Lines: our score, then every book's ──
   function nbaLines(g) {
-    const L = g.lines0 === undefined ? g.lines : g.lines0, bk = RonScore.books({ away: g.away.ab, home: g.home.ab, row: nbaRow(g), sport: 'nba' }); if (!L) return nbaScoreCard(g) + bk || '<div class="empty" style="padding:2rem 0">No lines posted yet.</div>';
-    const O = L.open || {}, ab = g.away.ab, hb = g.home.ab;
-    const row = (t, ml, sp, spo) => `<div class="scl-row"><span class="scl-team">${logoImg(t, 'scl-logo')}${esc(t)}</span>
-      <span class="scl-v">${ml != null ? odds(ml) : '—'}</span><span class="scl-v">${sp != null ? sgn(sp) : '—'} <em>${spo != null ? odds(spo) : ''}</em></span></div>`;
-    const mv = (lab, a, b) => { const moved = a != null && b != null && a !== b;
-      return `<div class="scm-row"><span>${lab}</span><span class="scm-o">${a ?? '—'}</span><span>${moved ? '→' : ''}</span><span class="scm-c${moved ? ' moved' : ''}">${b ?? '—'}</span></div>`; };
-    const w = nbaPreWp({ lines: L });
-    // every book is listed above: DraftKings' box is only where its line opened and is now
-    if (bk) return nbaScoreCard(g) + bk + (O.spread != null || O.total != null || O.mlHome != null ? `<div class="scl"><div class="scl-title">DraftKings, open and now</div><div class="scm" style="margin-top:0;border-top:0;padding-top:0"><div class="scm-row scm-head"><span></span><span class="scm-o">Open</span><span></span><span>Now</span></div>${mv(`${esc(hb)} spread`, O.spread != null ? sgn(O.spread) : null, L.spread != null ? sgn(L.spread) : null)}${mv('Total', O.total, L.total)}${mv(`${esc(ab)} ML`, O.mlAway != null ? odds(O.mlAway) : null, L.mlAway != null ? odds(L.mlAway) : null)}${mv(`${esc(hb)} ML`, O.mlHome != null ? odds(O.mlHome) : null, L.mlHome != null ? odds(L.mlHome) : null)}</div><div class="scl-src">Via ESPN.</div></div>` : '');
-    return `${nbaScoreCard(g)}<div class="scl">
-      <div class="scl-title"><span class="sc-ln sc-book">${L.book === 'DraftKings' ? 'DK' : esc(L.book || 'Book')}</span>${esc(L.book || 'Sportsbook')} lines — the book's prices, not ours</div>
-      <div class="scl-grid">
-        <div class="scl-row scl-head"><span></span><span>Moneyline</span><span>Spread</span></div>
-        ${row(ab, L.mlAway, L.spread != null ? -L.spread : null, L.spAwayOdds)}${row(hb, L.mlHome, L.spread, L.spHomeOdds)}
-      </div>
-      ${L.total != null ? `<div class="scl-tot"><span>Total <b>${L.total}</b></span>${L.overOdds != null ? `<span>Over <em>${odds(L.overOdds)}</em></span><span>Under <em>${odds(L.underOdds)}</em></span>` : ''}</div>` : ''}
-      ${L.impAway != null ? `<div class="scl-tot"><span>Implied <b>${esc(ab)} ${L.impAway}</b></span><span><b>${esc(hb)} ${L.impHome}</b></span>${w ? `<span>Win chance <b>${esc(hb)} ${Math.round(w.p * 100)}%</b></span>` : ''}</div>` : ''}
-      ${O.spread != null || O.total != null || O.mlHome != null ? `<div class="scm">
-        <div class="scm-row scm-head"><span></span><span class="scm-o">Open</span><span></span><span>Now</span></div>
-        ${mv(`${esc(hb)} spread`, O.spread != null ? sgn(O.spread) : null, L.spread != null ? sgn(L.spread) : null)}${mv('Total', O.total, L.total)}
-        ${mv(`${esc(ab)} ML`, O.mlAway != null ? odds(O.mlAway) : null, L.mlAway != null ? odds(L.mlAway) : null)}${mv(`${esc(hb)} ML`, O.mlHome != null ? odds(O.mlHome) : null, L.mlHome != null ? odds(L.mlHome) : null)}
-      </div>` : ''}
-      <div class="scl-src">${L.close ? 'Via ESPN · the closing line.' : 'Via ESPN · updated with every build until tip; a started game keeps the last pregame lines a build saw.'} Our own prices are the boards.</div>
-    </div>`;
+    return (nbaScoreCard(g) + RonScore.books({ away: g.away.ab, home: g.home.ab, row: nbaRow(g), sport: 'nba' })) || '<div class="empty" style="padding:2rem 0">No lines posted yet.</div>';
   }
 
   // ── Lineup: tonight's five and the rotation (RotoWire's posted five, else recent starts), the injury report ──

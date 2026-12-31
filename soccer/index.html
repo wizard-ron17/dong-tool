@@ -960,7 +960,7 @@
   // ── Schedule ───────────────────────────────────────────────────────────
   // The unit is the date: the arrows step one match day. Each side carries its
   // own moneyline (soccer's is three-way: the draw sits in the middle with the
-  // total). Lines are DraftKings' via ESPN, not ours; the goals each side is
+  // total). Lines are one book's, off ESPN, not ours; the goals each side is
   // expected to score are read off them (the 1X2 and the total, devigged, fitted
   // with two Poisson means: scripts/build-soccer.js).
   function nextGameDate() {
@@ -1095,9 +1095,9 @@
         <div class="gm-mid">${mid}<div class="gm-wx">${esc(g.venue || '')}${g.tv ? ` · ${esc(g.tv)}` : ''}${at >= 0 ? ` · ${at + 1} / ${deck.length}` : ''}</div></div>
         <div class="gm-team end">${side(true)}<b>${esc(g.home.ab)}</b>${logoImg(g.home.ab, '')}</div>
       </header>
-      ${g.our && !final ? `<div class="sl-facts">Our score <b>${esc(g.away.ab)} ${g.our.a.toFixed(2)}</b> · <b>${esc(g.home.ab)} ${g.our.h.toFixed(2)}</b>${g.our.xi ? ' · with the lineups' : ''}</div>` : ''}${facts}${form}${goals}
+      ${g.our && !final && socTab !== 'lines' ? `<div class="sl-facts">Our score <b>${esc(g.away.ab)} ${g.our.a.toFixed(2)}</b> · <b>${esc(g.home.ab)} ${g.our.h.toFixed(2)}</b>${g.our.xi ? ' · with the lineups' : ''}</div>` : ''}${g.our && socTab === 'lines' ? '' : facts}${form}${goals}
       <div class="sub-tabs u-tabs">${(g.our ? [['box', 'Box score'], ['lines', 'Lines']] : [['box', 'Box score']]).map(([v, l]) => `<button class="sub-btn${(g.our ? socTab : 'box') === v ? ' active' : ''}" onclick="socGmTab('${v}')">${l}</button>`).join('')}</div>
-      ${g.our && socTab === 'lines' ? RonScore.soccer({ away: g.away.ab, home: g.home.ab, our: g.our, line: L, model: ALL[g.lg]?.score, pre: g.state === 'pre' }) : socBox(g)}`;
+      ${g.our && socTab === 'lines' ? RonScore.soccer({ away: g.away.ab, home: g.home.ab, our: g.our, line: L, logo: (ab) => logoImg(ab, ''), model: ALL[g.lg]?.score, pre: g.state === 'pre' }) : socBox(g)}`;
   }
   let socGid = null;
   /** Open a game: in place in the split view, else as the pop-up (/modal.js). */

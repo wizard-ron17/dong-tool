@@ -2376,24 +2376,6 @@
     .sc-mid .sc-score { font-size: 0.9rem; white-space: nowrap; }
     .sc-ou { font-size: 0.74rem; }
   }
-  .ln { background: var(--surface1); border: 1px solid var(--border); border-radius: 12px; padding: 0.6rem 0.8rem; }
-  .ln-row { display: grid; grid-template-columns: 5.2rem 1fr 1.2rem 1fr 7.5rem; align-items: center; gap: 0.4rem; padding: 0.42rem 0; border-top: 1px solid var(--border); font-family: var(--font-d); font-weight: 700; }
-  .ln-row.ln-head { border-top: none; font-family: var(--font-b); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); padding-bottom: 0.1rem; }
-  .ln-k { font-family: var(--font-b); font-size: 0.74rem; font-weight: 600; color: var(--muted); }
-  .ln-o { color: var(--muted); text-align: right; }
-  .ln-c { color: var(--text-strong); }
-  .ln-c.moved { color: var(--mvc); }
-  .ln-arrow { color: var(--dim); text-align: center; }
-  .ln-spark { width: 100%; height: 26px; overflow: visible; }
-  .ln-spark path { fill: none; stroke: var(--mvc); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-  .ln-spark circle { fill: var(--mvc); }
-  .ln-hist-hd { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin: 0.8rem 0 0.3rem; }
-  .ln-hist { display: flex; flex-direction: column; gap: 0.15rem; max-height: 16rem; overflow-y: auto; }
-  .ln-h { display: grid; grid-template-columns: 7.6rem 1fr 1fr 1fr; gap: 0.4rem; font-family: var(--font-m); font-size: 0.7rem; color: var(--muted); padding: 0.2rem 0; border-bottom: 1px dashed var(--border); }
-  .ln-h .chg { color: var(--mvc); font-weight: 700; }
-  .ln-t { color: var(--dim); }
-  .ln-note { font-size: 0.68rem; color: var(--dim); line-height: 1.5; margin: 0.6rem 0 0; }
-  @media (max-width: 560px) { .ln-row { grid-template-columns: 4.4rem 1fr 1rem 1fr 4.5rem; } .ln-h { grid-template-columns: 5.6rem 1fr 1fr; } .ln-h > span:last-child { display: none; } }
   .sc-ln { font-family: var(--font-m); font-size: 0.704rem; color: var(--text); background: var(--surface0);
            border: 1px solid var(--border); border-radius: 5px; padding: 0.1rem 0.34rem; white-space: nowrap; }
   @media (max-width: 430px) {
@@ -2891,13 +2873,12 @@
         <span class="due-explainer-cta"></span>
         <span class="due-explainer-chevron" id="schedule-explainer-chevron">▶</span>
       </div>
-      <div class="due-explainer-teaser">The week game by game: every game's projected box score, its lines and how they've moved, graded once it's played.</div>
+      <div class="due-explainer-teaser">The week game by game: every game's projected box score, our score beside every book's lines, graded once it's played.</div>
       <div class="due-explainer-body" id="schedule-explainer-body" style="display:none">
         <ul>
           <li><b>Box score.</b> Pick a game (down the left on a computer, a tap on a phone) and it opens on its box score before it's played: our projection for every priced player, one row each, a column per market, with the even-money line and our fair odds under each number. Tap a number for its full card, a header to sort. In parlay mode a tap adds it to the slip. Once the game is final the same box fills in with what each player did, green where he cleared our line.</li>
-          <li><b>Lines.</b> Each game shows DraftKings' spread and total via ESPN — the favorite carries the minus (e.g. <em>SEA -3.5</em>). These are the book's numbers, not ours.</li>
-          <li data-od><b>Line movement.</b> Each game shows both teams' spread and moneyline, with the total beneath. A number drawn in blue has moved since it opened &mdash; the stronger the blue, the bigger the move &mdash; and a quiet <em>opened</em> line under it says where it started (e.g. <em>opened DET −9.5 · DET −440 · O/U 44.5</em>). The game card's <b>Lines</b> tab has open vs now for the spread, total and both moneylines, and every move our builds caught with the time they caught it — daily through the week, hourly on game days.</li>
-          <li><b>Sort.</b> By kickoff, by spread (biggest favorite first), by total (highest first), or by line move (whichever game's spread and total have moved furthest from their opens).</li>
+          <li><b>Lines.</b> Each game shows the spread and total most books have (the favorite carries the minus). Open a game's Lines tab for our projected score and every book's price.</li>
+          <li><b>Sort.</b> By kickoff, by spread (biggest favorite first), or by total (highest first).</li>
           <li><b>Live scores.</b> Once a game is played the card flips to its final score. Step through the season with the week buttons.</li>
         </ul>
       </div>
@@ -5184,9 +5165,8 @@
       const w = nflData.wind?.[g.gameId], k = (nflData.kickers || []).find(x => x.gameId === g.gameId);
       return [k?.f?.temp != null ? `${k.f.temp}°F` : null, w != null ? `${Math.round(w)} mph` : null].filter(Boolean).join(' · ') || g.roof;
     })();
-    const L0 = g.lines0 === undefined ? g.lines : g.lines0;
-    const tabs = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.lines?.cur || g.our ? [['lines', 'Lines']] : []).concat(played ? [['flow', 'Game']] : []);
-    const body = gm.tab === 'lines' ? nflScoreCard(g) + RonScore.books({ away: g.away, home: g.home, row: nflRow(g), sport: 'nfl' }) + (L0?.cur || !(g.our || nflRow(g)) ? lnPanel(L0, g.away, g.home) : '')
+    const tabs = [['proj', 'Box score'], ['matchup', 'Matchup']].concat(g.our || nflRow(g) ? [['lines', 'Lines']] : []).concat(played ? [['flow', 'Game']] : []);
+    const body = gm.tab === 'lines' ? (nflScoreCard(g) + RonScore.books({ away: g.away, home: g.home, row: nflRow(g), sport: 'nfl' })) || '<div class="empty" style="padding:1.5rem 0">No lines for this game yet.</div>'
       : gm.tab === 'matchup' ? matchupPanel(g).replace('<div class="mx"', '<div class="mx flat"')
       : gm.tab === 'flow' ? (gameFlow(g) || '<div class="empty">No win-probability line for this game.</div>').replace('<div class="gf"', '<div class="gf flat"')
       : gmProjections(g, ge, state);
@@ -5201,7 +5181,7 @@
         </div>
         <div class="gm-team end">${played ? '' : lnSide(g.lines, true)}<b>${g.home}</b><img src="${teamLogo(g.home)}" alt="" loading="lazy"></div>
       </header>
-      ${g.our && nflData.score && !played ? `<div class="sl-facts">Our score <b>${g.away} ${g.our.a.toFixed(1)}</b> · <b>${g.home} ${g.our.h.toFixed(1)}</b></div>` : ''}
+      ${g.our && nflData.score && !played && gm.tab !== 'lines' ? `<div class="sl-facts">Our score <b>${g.away} ${g.our.a.toFixed(1)}</b> · <b>${g.home} ${g.our.h.toFixed(1)}</b></div>` : ''}
       <div class="sub-tabs u-tabs gm-tabs">${tabs.map(([v, l]) => `<button class="sub-btn${gm.tab === v ? ' active' : ''}" onclick="setGmTab('${v}')">${l}</button>`).join('')}</div>
       ${body}`;
   }
@@ -5288,110 +5268,36 @@
   // nflverse spread_line: positive => HOME favored. Show it as a betting line
   // (favorite carries the minus). e.g. spread 3.5 => "SEA -3.5".
   // ── Sportsbook lines: open, now, and every move ─────────────────────────
-  // DraftKings via ESPN (scripts/espn-lines.js). `open` is the book's opening
-  // number; `moves` is every change a build saw, [time, home spread, total,
-  // home ML, away ML]. Spreads are the HOME side's (negative = home favoured).
+  // The build's own line (scripts/espn-lines.js) stands in when no books are up. Spreads are the HOME side's (negative = home favoured).
   const lnAm = (v) => Odds.px(v);
   const lnNum = (v) => v == null ? '—' : String(v).replace('-', '−');
-  /** "DET −6.5" / "PK" off a home-side spread */
-  const lnFav = (sp, away, home) => sp == null ? null : sp === 0 ? 'PK' : sp < 0 ? `${home} ${lnNum(sp)}` : `${away} ${lnNum(-sp)}`;
-  // an all-book line (score.js) keeps DraftKings' own under .dk: a move is always one book's open against its own line now
-  function lnMove(L) {
-    L = L?.dk || L;
-    const o = L?.open || {}, c = L?.cur || {};
-    const dSp = o.sp != null && c.sp != null ? +(c.sp - o.sp).toFixed(1) : 0;
-    const dTot = o.tot != null && c.tot != null ? +(c.tot - o.tot).toFixed(1) : 0;
-    // the favourite's moneyline, as win-chance points moved
-    const imp = (a) => a == null ? null : a > 0 ? 100 / (a + 100) : -a / (-a + 100);
-    const favH = c.mlH != null && c.mlA != null ? imp(c.mlH) >= imp(c.mlA) : true;
-    const mlNow = favH ? c.mlH : c.mlA, mlOpen = favH ? o.mlH : o.mlA;
-    const dMl = mlNow != null && mlOpen != null ? +(100 * (imp(mlNow) - imp(mlOpen))).toFixed(1) : 0;
-    // size for the Line-move sort: the three markets' move tiers added up, so a
-    // flipped run line, a 3-point total and a 6-point moneyline swing all count
-    const size = (dSp ? lnTier(dSp, 'sp') : 0) + (dTot ? lnTier(dTot, 'tot') : 0) + (dMl ? lnTierMl(dMl) : 0);
-    return { dSp, dTot, dMl, favH, mlNow, mlOpen, size, n: Math.max(0, (L?.moves || []).length - 1) };
-  }
-  // How big a move is, by market: 0 none, 1 small, 2 real, 3 big. half a point is noise, 1+ is a real move, 3+ crosses the key number.
-  const LN_TIER = { sp: [1, 3], tot: [1.5, 3] };
-  // moneyline moves in win-chance points: 2+ real, 5+ big
-  const lnTierMl = (pp) => { const x = Math.abs(pp || 0); return !x ? 0 : x >= 5 ? 3 : x >= 2 ? 2 : 1; };
-  const lnTier = (d, k) => { const x = Math.abs(d || 0), [a, b] = LN_TIER[k]; return !x ? 0 : x >= b ? 3 : x >= a ? 2 : 1; };
   const lnImpliedAt = (sp, tot) => sp == null || tot == null ? null : { h: (tot - sp) / 2, a: (tot + sp) / 2 };
   const lnPts = (v) => v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, '');
-  /** One team's line, set beside its name: spread over moneyline. Moved
-   *  numbers take the neutral move hue, stronger the bigger the move. */
+  /** One team's line, set beside its name: spread over moneyline. */
   function lnSide(L, home) {
-    if (!L?.cur) return '';
-    const c = L.cur, d = (L.all ? L.dk?.cur : c) || {}, o = (L.all ? L.dk : L)?.open || {};
-    const imp = (a) => a == null ? null : a > 0 ? 100 / (a + 100) : -a / (-a + 100);
-    const mv = (t) => t ? `mv${t}` : '';
-    const sp = c.sp == null ? null : home ? c.sp : -c.sp;
-    const spT = o.sp != null && d.sp != null && o.sp !== d.sp ? lnTier(d.sp - o.sp, 'sp') : 0;
-    const ml = home ? c.mlH : c.mlA, mlD = home ? d.mlH : d.mlA, mlO = home ? o.mlH : o.mlA;
-    const mlT = mlD != null && mlO != null && mlD !== mlO ? lnTierMl(100 * (imp(mlD) - imp(mlO))) : 0;
-    return `<span class="sc-odds" title="${L.all ? `what most of ${L.book} hang` : `${L.book || 'DraftKings'} via ESPN`}"><b class="${mv(spT)}">${sp == null ? '—' : sp === 0 ? 'PK' : (sp > 0 ? '+' : '') + lnNum(sp)}</b><span class="${mv(mlT)}">${lnAm(ml)}</span></span>`;
+    if (!L?.cur) return ''; const c = L.cur, sp = c.sp == null ? null : home ? c.sp : -c.sp;
+    return `<span class="sc-odds" title="${L.all ? `What most of ${L.book} have` : 'The posted line'}"><b>${sp == null ? '—' : sp === 0 ? 'PK' : (sp > 0 ? '+' : '') + lnNum(sp)}</b><span>${lnAm(home ? c.mlH : c.mlA)}</span></span>`;
   }
-  /** The total for the middle of a row: "O/U 42.5", moved in the move hue. */
-  function lnOU(L) {
-    const c = L?.cur, d = (L?.all ? L.dk?.cur : c) || {}, o = (L?.all ? L.dk : L)?.open || {}; if (c?.tot == null) return '';
-    const t = o.tot != null && d.tot != null && o.tot !== d.tot ? lnTier(d.tot - o.tot, 'tot') : 0;
-    return `<div class="sc-ou"${L.all ? '' : ` title="Over ${lnAm(c.oO)} · Under ${lnAm(c.uO)}"`}>O/U <b class="${t ? 'mv' + t : ''}">${c.tot}</b></div>`;
-  }
-  /** Tiny line of one market through its moves. */
-  function lnSpark(moves, k, fmt) {
-    const pts = moves.map(m => m[k]).filter(v => v != null);
-    if (pts.length < 2) return '';
-    const lo = Math.min(...pts), hi = Math.max(...pts), W = 120, H = 26;
-    const X = (i) => (i / (pts.length - 1) * W).toFixed(1), Y = (v) => (hi === lo ? H / 2 : H - 3 - (v - lo) / (hi - lo) * (H - 6)).toFixed(1);
-    return `<svg class="ln-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${pts.map((v, i) => `${i ? 'L' : 'M'}${X(i)},${Y(v)}`).join('')}"/>
-      <circle cx="${X(pts.length - 1)}" cy="${Y(pts[pts.length - 1])}" r="2.4"/></svg>`;
-  }
+  /** The total for the middle of a row: "O/U 42.5". */
+  const lnOU = (L) => L?.cur?.tot == null ? '' : `<div class="sc-ou">O/U <b>${L.cur.tot}</b></div>`;
   // ── Final score and every book's lines: /score.js ──
   const nflStart = (g) => { const d = `${g.gameday}T${g.gametime || '13:00'}:00`, o = new Date(d + 'Z').toLocaleString('en-US', { timeZone: 'America/New_York', timeZoneName: 'shortOffset' }).match(/GMT-(\d+)/)?.[1] || 5; return Date.parse(`${d}-0${o}:00`); };
   const nflRow = (g) => g.homeScore == null && g.gameday ? RonScore.game('nfl', g.away, g.home, nflStart(g)) : null;
-  // the header, the rail and the sorts read what most books hang; DraftKings' (ESPN) stays in lines0 for its open and moves
+  // the header, the rail and the sorts read what most books hang; the build's own line waits in lines0 for when no books are up
   function nflMktLines() {
     for (const g of nflData?.schedule || []) {
       const L = RonScore.lines(nflRow(g)), full = L?.sp != null && L.tot != null; if (!L || (!full && (g.lines0 ?? (g.lines?.all ? null : g.lines)))) { if (g.lines0 !== undefined) g.lines = g.lines0; continue; }
       if (g.lines0 === undefined) g.lines0 = g.lines;
-      g.lines = { book: `${nflRow(g).n} books`, all: 1, dk: g.lines0 || null, cur: { sp: L.sp, tot: L.tot, mlH: L.mlH, mlA: L.mlA } };
+      g.lines = { book: `${nflRow(g).n} books`, all: 1, cur: { sp: L.sp, tot: L.tot, mlH: L.mlH, mlA: L.mlA } };
     }
   }
   const nflLinesUp = () => { nflMktLines(); if (document.getElementById('schedule-content')?.offsetParent) renderSchedule(); if (gm.gid) gmRender(); };
   setTimeout(() => { RonScore.onPick(() => gmRender()); RonScore.load('nfl', () => { if (nflData?.schedule) nflLinesUp(); }); }, 0);
   function nflScoreCard(g) {
     const L = g.lines0 === undefined ? g.lines : g.lines0, c = L?.cur, x = c?.sp != null && c?.tot != null ? lnImpliedAt(c.sp, c.tot) : null;
-    return RonScore.card({ away: g.away, home: g.home, our: g.our, model: nflData.score, row: nflRow(g), pre: g.homeScore == null, espn: x ? { a: x.a, h: x.h, p: null, book: L.book || 'DraftKings' } : null,
+    return RonScore.card({ away: g.away, home: g.home, our: g.our, model: nflData.score, logo: (ab) => `<img src="${teamLogo(ab)}" alt="">`, row: nflRow(g), pre: g.homeScore == null, espn: x ? { a: x.a, h: x.h, p: null, book: L.book || 'DraftKings' } : null,
       how: `Ours comes from both teams' scoring and defense, the starting quarterbacks${g.our?.q ? ` (${g.our.q.join(' and ')})` : ''}, who's ruled out, rest and weather.` });
   }
-  /** The full panel: open vs now for every market, then each move a build saw. */
-  function lnPanel(L, away, home) {
-    if (!L?.cur) return '<div class="empty" style="padding:1.5rem 0">No sportsbook line for this game yet.</div>';
-    const c = L.cur, o = L.open || {}, moves = L.moves || [];
-    const row = (lab, a, b, spark) => {
-      const moved = a !== b && a !== '—' && b !== '—';
-      return `<div class="ln-row"><span class="ln-k">${lab}</span><span class="ln-o">${a}</span><span class="ln-arrow">${moved ? '→' : ''}</span><span class="ln-c${moved ? ' moved' : ''}">${b}</span><span class="ln-sp">${spark || ''}</span></div>`;
-    };
-    const when = (iso) => new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-    const hist = moves.length > 1 ? `<div class="ln-hist-hd">${moves.length - 1} move${moves.length === 2 ? '' : 's'} since we started watching</div>
-      <div class="ln-hist">${moves.slice().reverse().map((m, i, arr) => {
-        const p = arr[i + 1];
-        const cell = (v, pv, txt) => `<span class="${p && v !== pv ? 'chg' : ''}">${txt}</span>`;
-        return `<div class="ln-h"><span class="ln-t">${when(m[0])}</span>${cell(m[1], p?.[1], lnFav(m[1], away, home) || '—')}${cell(m[2], p?.[2], m[2] != null ? `O/U ${m[2]}` : '—')}${cell(m[3], p?.[3], `${home} ${lnAm(m[3])}`)}</div>`;
-      }).join('')}</div>`
-      : `<p class="ln-note">No moves seen since we started watching${moves[0] ? ` (${when(moves[0][0])})` : ''} — any change shows up here with the time a build caught it.</p>`;
-    return `<div class="ln">
-      <div class="ln-row ln-head"><span class="ln-k"></span><span class="ln-o">Open</span><span class="ln-arrow"></span><span class="ln-c">Now</span><span class="ln-sp"></span></div>
-      ${row('Spread', lnFav(o.sp, away, home) || '—', lnFav(c.sp, away, home) || '—', lnSpark(moves, 1))}
-      ${row('Total', o.tot ?? '—', c.tot ?? '—', lnSpark(moves, 2))}
-      ${row(`${away} ML`, lnAm(o.mlA), lnAm(c.mlA), lnSpark(moves, 4))}
-      ${row(`${home} ML`, lnAm(o.mlH), lnAm(c.mlH), lnSpark(moves, 3))}
-      ${row(`Implied ${away}–${home}`, (() => { const x = lnImpliedAt(o.sp, o.tot); return x ? `${lnPts(x.a)}–${lnPts(x.h)}` : '—'; })(), (() => { const x = lnImpliedAt(c.sp, c.tot); return x ? `${lnPts(x.a)}–${lnPts(x.h)}` : '—'; })(), '')}
-      ${hist}
-      <p class="ln-note">${L.book || 'DraftKings'} via ESPN — the book's lines, not ours. The open is the book's; the moves are every change our builds caught.</p>
-    </div>`;
-  }
-
   const spreadLabel = (g) => g.spread === 0 ? 'PK' : `${g.home} ${g.spread > 0 ? '-' : '+'}${Math.abs(g.spread)}`;
   /** A team's record: this season's once it has games; before that the last
    *  completed season's, marked old, since "0-0" for all 32 teams says nothing. */
@@ -8765,12 +8671,11 @@ let pairStacks = false;
     // spread and total off the book's current line, nflverse's where there isn't one
     const spOf = (g) => g.lines?.cur?.sp != null ? Math.abs(g.lines.cur.sp) : g.spread != null ? Math.abs(g.spread) : -1;
     const totOf = (g) => g.lines?.cur?.tot ?? g.total ?? -1;
-    const SORTS = { time: byTime, spread: (a, b) => spOf(b) - spOf(a) || byTime(a, b), total: (a, b) => totOf(b) - totOf(a) || byTime(a, b),
-                    moved: (a, b) => lnMove(b.lines).size - lnMove(a.lines).size || byTime(a, b) };
+    const SORTS = { time: byTime, spread: (a, b) => spOf(b) - spOf(a) || byTime(a, b), total: (a, b) => totOf(b) - totOf(a) || byTime(a, b) };
     const games = (byWeek[scheduleWeek] || []).slice().sort(SORTS[schedSort] || byTime);
     if (games.some(g => g.homeScore != null || gameStarted(g.gameId))) ensureLiveLog();
     const anyLines = games.some(g => g.lines?.cur || g.spread != null);
-    const sortBar = anyLines ? `<div class="pairs-filter-row sc-sort"><span class="due-filter-label">Sort</span>${[['time', 'Kickoff'], ['spread', 'Spread'], ['total', 'Total'], ['moved', 'Line move']]
+    const sortBar = anyLines ? `<div class="pairs-filter-row sc-sort"><span class="due-filter-label">Sort</span>${[['time', 'Kickoff'], ['spread', 'Spread'], ['total', 'Total']]
       .map(([v, l]) => `<button class="due-filter-chip mode-chip${schedSort === v ? ' active' : ''}" onclick="setSchedSort('${v}')">${l}</button>`).join('')}</div>` : '';
     const top = `<div class="rc-wknav">
         <button class="rc-jump" onclick="setScheduleWeek(${wks[0]})" ${atFirst ? 'disabled' : ''} title="Jump to the first week">Week ${wks[0]}</button>
@@ -8781,7 +8686,7 @@ let pairStacks = false;
         </div>
         <button class="rc-jump" onclick="setScheduleWeek(${firstUpcomingWeek()})" title="Jump to this week">This week</button>
       </div>
-      <div class="result-meta"><b>${WK_LABEL(scheduleWeek)}</b> · ${games.length} games · every game's projected box score, graded once it's played${games.some(g => g.lines?.cur) ? ' · lines are what most books hang · a number in blue has moved at DraftKings' : ''}</div>
+      <div class="result-meta"><b>${WK_LABEL(scheduleWeek)}</b> · ${games.length} games · every game's projected box score, graded once it's played${games.some(g => g.lines?.cur) ? ' · lines are what most books hang' : ''}</div>
       ${sortBar}`;
     // /slate.js: the week's games down the left, the picked one's box score on the right (a pop-up on a phone)
     const next = games.find(g => g.homeScore == null) || games[0];
@@ -8794,7 +8699,7 @@ let pairStacks = false;
     const win = (g) => { const x = hm(g.gametime); return x < 12 * 60 ? 'morning' : x < 16 * 60 ? 'early' : x < 19 * 60 ? 'late' : 'night'; };
     const item = (g) => {
       const played = g.homeScore != null && g.awayScore != null, live = !played && gameStarted(g.gameId);
-      const c = g.lines?.cur || {}, dk = (g.lines?.all ? g.lines.dk : g.lines) || {}, d = dk.cur || {}, o = dk.open || {}, T = nflTop(g);
+      const c = g.lines?.cur || {}, dk = (g.lines?.all ? null : g.lines) || {}, d = dk.cur || {}, o = dk.open || {}, T = nflTop(g);
       const team = (ab, home) => {
         const r = nflRecOf(ab), sp = c.sp == null ? (g.spread != null ? (home ? -g.spread : g.spread) : null) : home ? c.sp : -c.sp;
         const ml = home ? c.mlH : c.mlA, mlD = home ? d.mlH : d.mlA, mlO = home ? o.mlH : o.mlA;
