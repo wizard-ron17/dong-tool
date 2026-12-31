@@ -1237,6 +1237,8 @@
   .ab-midl b.ab-midw.ab-midw { color: var(--mid-t); font: 700 1rem var(--font-m); } .ab-midl small { color: var(--muted); font-weight: 500; }
   .ab-both { margin: -0.55rem -0.7rem 0; padding: 0.55rem 0.7rem; border-radius: 9px 9px 0 0; background: color-mix(in srgb, var(--mid) var(--mid-s), var(--surface0)); } .ab-res .ab-both b { color: var(--mid-t); }
   /* low-holds and the Promos tab */
+  .ab-own { margin-left: 0.4rem; } .ab-own input { width: 3.4rem; } .ab-own.on { border-color: var(--accent); }
+  .ab-more { text-align: center; margin: 0.8rem 0; } .ab-more button { background: var(--surface1); color: var(--text-strong); border: 1px solid var(--border2); border-radius: 8px; padding: 0.55rem 1.1rem; font: 700 0.82rem var(--font-b); cursor: pointer; }
   .ab-mode, .pr-kinds { margin: 0.2rem 0 0.7rem; } .ab-mode button, .pr-kinds button { font-size: 0.82rem; padding: 0.5rem 0.95rem; }
   .ab-tbl b.ab-pc.ab-pc.low, .ab-win b.low { color: var(--text-strong); }
   .ab-res > div + div { padding-left: 0.5rem; } .ab-res.mid .ab-both + div { padding-left: 0; }
@@ -1425,8 +1427,8 @@
   const LK = { lane: oneOf('grind', 'fun', 'all', 'grind10', 'fun10'), bet: oneOf('single', 'parlay'), legs: numIn(2, 6), games: oneOf('diff', 'sgp', 'any'), boost: numIn(0, 5), rep: numIn(1, 99), depth: oneOf(3, 5, 10, 20), lqmin: numIn(0, 1e6), lqmax: numIn(0, 1e6),
     held: oneOf('all', 'nobet', 'new'), sport: oneOf('all', 'nhl', 'nba', 'nfl'), when: oneOf('today', 'all', '1', '3', '6', '24', '48'), day: (v) => v === 'all' || v === '3h' || /^20\d\d-\d\d-\d\d$/.test(v), tod: oneOf('all', 'day', 'aft', 'eve'), stl: oneOf('all', 'long', 'hide'), out: oneOf(0, 1),
     books: (v) => Array.isArray(v) && v.length <= 60 && v.every(b => /^[a-z0-9_]{2,30}$/.test(b)),
-    amid: oneOf('all', 'arb', 'mid'), amin: oneOf(0, 1, 2, 3, 5), alq: oneOf(3, 10, 25, 50, 100), atot: numIn(1, 1e6), achk: oneOf(0, 1), asort: oneOf('m', 'win', 'new', 'time', 'name'), asd: oneOf(1, -1), arnd: oneOf(0, 1, 5),
-    kind: oneOf('all', 'prop', 'line'), alow: oneOf(0, 1), ahold: oneOf(0.5, 1, 2), abk: aBook, amn: anOdds, prk: oneOf('free', 'boost', 'sweat', 'bg', 'wg'), pra: numIn(1, 1e5), prp: numIn(1, 500), prr: numIn(1, 1e5), prv: oneOf(0.6, 0.7, 0.8, 1), prb: aBook, prmin: (v) => v === 0 || anOdds(v), prmax: anOdds, prcap: numIn(1, 1e6),
+    amid: oneOf('all', 'arb', 'mid'), amin: oneOf(0, 1, 2, 3, 5), alq: numIn(3, 1e6), atot: numIn(1, 1e6), achk: oneOf(0, 1), asort: oneOf('m', 'win', 'new', 'time', 'name'), asd: oneOf(1, -1), arnd: oneOf(0, 1, 5),
+    kind: oneOf('all', 'prop', 'line'), alow: oneOf(0, 1, 2), ahold: numIn(0, 25), abk: aBook, amn: anOdds, prk: oneOf('free', 'boost', 'sweat', 'bg', 'wg'), pra: numIn(1, 1e5), prp: numIn(1, 500), prr: numIn(1, 1e5), prv: oneOf(0.6, 0.7, 0.8, 1), prb: aBook, prmin: (v) => v === 0 || anOdds(v), prmax: anOdds, prcap: numIn(1, 1e6),
     lo: (v) => v && ['grind', 'fun'].every(l => !v[l] || (oneOf('tight', 'mid', 'fun', 'wide', 'any', 'custom')(v[l].odds) && ['omin', 'omax'].every(k => v[l][k] == null || /^[+−-]?\d{0,6}$/.test(v[l][k])))) };
   let linkOn = false, FD = null; const LINKED = new Set(['picks', 'arbs', 'promos']);
   function fromLink() {
@@ -1929,7 +1931,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
           'Books behind the market\'s price: the deeper, the more it\'s a real consensus.', F.depth > 3),
         row('Old quote', seg('stl', [['all', 'Show'], ['long', 'Hide ' + Odds.txt('+300') + ' and up'], ['hide', 'Hide all']], F.stl || 'all'),
           'Another exchange\'s quote on the line sat an hour+. Own feed 11/12-12/09: ' + Odds.txt('+300 and up +3% vs +23% without; under +300 −0% vs +5%.'), !!F.stl && F.stl !== 'all'),
-        row('Min liquidity', seg('lqmin', [[3, '$3'], [5, '$5'], [10, '$10'], [25, '$25'], [50, '$50'], [100, '$100']], F.lqmin ?? 3),
+        row('Min liquidity', seg('lqmin', [[3, '$3'], [5, '$5'], [10, '$10'], [25, '$25'], [50, '$50'], [100, '$100']], F.lqmin ?? 3) + numIn2('lqmin', F.lqmin ?? 3, [3, 5, 10, 25, 50, 100], '$', ''),
           'Dollars up at the exchange\'s price. Under it, the next price counts. Books and Polymarket post no size.', (F.lqmin ?? 3) !== 3),
         row('Max liquidity', seg('lqmax', [[0, 'None'], [100, '$100'], [500, '$500'], [2000, '$2k']], F.lqmax || 0), '', !!F.lqmax),
         row('Outliers only', `<button class="rf-sw${F.out ? ' on' : ''}" role="switch" aria-checked="${!!F.out}" onclick="setF('out',${F.out ? 0 : 1})"><i></i></button>`, '', !!F.out),
@@ -2918,7 +2920,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     if (activeNav === 'promos' || (activeNav === 'arbs' && F.alow)) render();
     arbRefresh();
   }
-  const loadPairs = () => { if (activeNav === 'promos' || (activeNav === 'arbs' && F.alow)) loadHedges(); else if (activeNav === 'arbs') loadArbs(); };
+  const loadPairs = () => { const ab = activeNav === 'arbs'; if (activeNav === 'promos' || (ab && F.alow)) loadHedges(); if (ab && F.alow !== 1) loadArbs(); };
   const rdAt = (b) => Math.max(A?.read?.[b] || 0, HD?.read?.[b] || 0), rawD = (o) => o > 0 ? 1 + o / 100 : 1 - 100 / o;
   const abKind = (r) => F.kind === 'all' || (F.kind === 'line') === !!r.ln;
   const abHit = (r, q) => !q || r.n.toLowerCase().includes(q) || (r.ln && `${r.g.away} ${r.g.home}`.toLowerCase().includes(q)) || (r.t || '').toLowerCase() === q || [r.g.aa, r.g.ha].some(t => (t || '').toLowerCase() === q) || arbStat(r).toLowerCase().includes(q);
@@ -2965,7 +2967,8 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const lone = [y, n].some((x, i) => { const o = (r.all || []).filter(a => a[0] !== x.b && a[1 + i] != null).map(a => rawD(a[1 + i])); return o.length >= 3 && rawD(x.o) > 1.3 * Math.max(...o); });
     return { evY, evN, chk: lone || 1 / (1 / y.d + 1 / n.d) - 1 >= 0.08 || Math.max(evY ?? 0, evN ?? 0) > 0.25 };
   }
-  // each row's best pair at your books: the arbs, or in low-hold mode the lines whose best pair costs up to F.ahold %.
+  // each row's best pair at your books: the arbs (F.alow 0), the lines whose best pair costs up to F.ahold % (1), or both in one list (2;
+  // a user's ask, 12/30: low-holds are the same list a little further down, so F.amin doesn't apply there).
   // F.abk: one of the two bets has to be at this book (F.amn: at these odds or longer)
   // Which games, on Arbs and Promos (12/30, Ron: "what if i want to see stuff on sunday 4 days from now"): a day the prices on
   // hand cover, or the next 3 hours, and a time of day. Your own clock, like the start times shown. A saved day that's gone by is Any
@@ -2988,8 +2991,12 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   // a size nobody could read doesn't pass. Sportsbooks post no size: they pass
   const arbLq = (x) => F.alq <= 3 || !(SIZED.has(x.b) || x.b === 'polymarket_us') || x.x >= F.alq;
   function arbList() {
-    const q = F.q.trim().toLowerCase(), out = [], low = F.alow;
-    for (const r of (low ? HD?.list : A?.rows) || []) {
+    const out = F.alow === 1 ? [] : pairList(A?.rows || [], false); if (!F.alow) return out;
+    const has = new Set(out.map(arbKey)); return out.concat(pairList(HD?.list || [], true).filter(a => !has.has(arbKey(a))));      // the two lists load a moment apart: an arb in one can still be a low-hold in the other
+  }
+  function pairList(src, low) {
+    const q = F.q.trim().toLowerCase(), out = [];
+    for (const r of src) {
       if (!low && (r.mid ? F.amid === 'arb' || !(r.ls[0] < r.ls[1]) || !arbSp(r) : F.amid === 'mid')) continue;
       if (F.sport !== 'all' && r.sp !== F.sport) continue;
       if (!dayOk(r.g.start) || !abKind(r) || !abHit(r, q)) continue;
@@ -3073,7 +3080,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   // ac.pro: which side is the promo bet (a promo), else null; ac.T its terms. ac.hand: worked out by hand, no market behind it
   function openArb(k) {
     const a = abList().find(x => arbKey(x) === k); if (!a) return;
-    ac = { k, r: a, b: [a.y.b, a.n0.b], o: [null, null], s: [0, 0], pro: a.p ?? null, low: activeNav === 'arbs' && F.alow, at: arbShown.indexOf(k) };
+    ac = { k, r: a, b: [a.y.b, a.n0.b], o: [null, null], s: [0, 0], pro: a.p ?? null, low: activeNav === 'arbs' && a.c >= 1, at: arbShown.indexOf(k) };
     if (ac.pro != null) ac.T = proT();
     acFresh(a); arbModal(`${a.n}: ${ac.pro != null ? PRO[ac.T.k][0] : ac.low ? 'low-hold' : 'arb'}`); arbLinks();
   }
@@ -3239,6 +3246,7 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
     const a = abList().find(x => arbKey(x) === ac.k), raw = a || src.find(x => arbBase(x) === arbBase(ac.r));
     ac.gone = !a; if (raw) ac.r = { ...ac.r, ...raw, yn: !raw.mid && raw.L == null };
     const typing = document.querySelector('#rp-arb input:focus');
+    if (a && ac.pro == null) ac.low = a.c >= 1;
     if (a && !ac.touch) acFresh(a);
     if (!ac.touch && !typing) return drawArb();
     document.getElementById('ab-gone').innerHTML = ac.gone ? arbGoneS() : '';
@@ -3249,68 +3257,75 @@ const whyBetter = (r) => `your ${r.better.why} filter leaves it out`;
   function setArbTotal(v) { const n = parseFloat(String(v).replace(/[$,\s]/g, '')); if (n >= 1 && n <= 1e6) { F.atot = n; save(); render(); } }
   function renderArbs() {
     const el = document.getElementById('arbs-content');
-    const lo = F.alow, tabs = `<div class="rf-seg ab-mode" role="group" aria-label="Arbs or low-holds">${[[0, 'Arbs'], [1, 'Low-holds']].map(([v, l]) => `<button class="${lo === v ? 'on' : ''}" aria-pressed="${lo === v}" onclick="setLow(${v})">${l}</button>`).join('')}</div>`;
-    const err = lo ? hdErr : arbErr; if (err) { el.innerHTML = `${tabs}<div class="empty">${esc(err)}</div>`; return; }
-    if (!(lo ? HD : A)) { el.innerHTML = `${tabs}<div class="empty">Loading the ${lo ? 'low-holds' : 'arbs'}…</div>`; return; }
+    const lo = F.alow === 1, bo = F.alow === 2, hy = lo || bo, tabs = `<div class="rf-seg ab-mode" role="group" aria-label="Arbs, low-holds or both">${[[0, 'Arbs'], [2, 'Both'], [1, 'Low-holds']].map(([v, l]) => `<button class="${F.alow === v ? 'on' : ''}" aria-pressed="${F.alow === v}" onclick="setLow(${v})">${l}</button>`).join('')}</div>`;
+    const err = (hy && hdErr) || (!lo && arbErr); if (err) { el.innerHTML = `${tabs}<div class="empty">${esc(err)}</div>`; return; }
+    if ((hy && !HD) || (!lo && !A)) { el.innerHTML = `${tabs}<div class="empty">Loading the ${bo ? 'prices' : lo ? 'low-holds' : 'arbs'}…</div>`; return; }
+    const isLow = (a) => a.c >= 1, srcOf = (a) => a.hx ? HD : A;
     // one middle a player and stat: the one worth the most, its sure profit plus how often both win
     const worth = (a) => a.m + (a.hit || 0) / a.c, top = {}, got = arbList(), mk = (a) => `${a.g.id}|${a.pid}|${arbStat(a)}`;
     for (const a of got) if (a.mid && !(worth(a) <= worth(top[mk(a)] || { m: -1, c: 1 }))) top[mk(a)] = a;
-    const all = got.filter(a => !a.mid || top[mk(a)] === a), big = lo ? all : all.filter(a => a.m * 100 >= F.amin - 1e-9), rows = big.filter(a => F.achk || !a.chk);
+    const all = got.filter(a => !a.mid || top[mk(a)] === a), big = hy ? all : all.filter(a => a.m * 100 >= F.amin - 1e-9), rows = big.filter(a => F.achk || !a.chk);
     const SV = { m: a => -a.m, win: a => -arbStakes(a).lo, new: a => -(a.up || 0), time: a => Date.parse(a.g.start), name: a => a.n }[F.asort] || (a => -a.m);
     rows.sort((a, b) => { const x = SV(a), y = SV(b); return (x < y ? -1 : x > y ? 1 : 0) * F.asd || b.m - a.m; });
     const books = D ? shownBooks().sort((a, b) => bookName(a).localeCompare(bookName(b))) : [];
     const seg = (k, opts, cur) => `<div class="rf-seg" role="group">${opts.map(([v, l]) => `<button class="${String(cur) === String(v) ? 'on' : ''}" onclick="setF('${k}',${uiArg(v)})">${l}</button>`).join('')}</div>`;
     const row = (l, c, hint, on) => `<div class="rf-row${on ? ' chg' : ''}"><div class="rf-l">${l}</div><div class="rf-c">${c}${hint ? `<div class="rf-hint">${hint}</div>` : ''}</div></div>`;
-    const chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', !lo && F.amid !== 'all', lo ? F.ahold !== 1 : F.amin !== 1, !!F.abk, !!F.abk && F.amn != null, !!F.achk, F.alq !== 3, F.arnd !== 1, F.asort !== 'm', !!F.books].filter(Boolean).length;
+    const chg = [F.sport !== 'all', F.kind !== 'all', F.tod !== 'all', !lo && F.amid !== 'all', hy ? F.ahold !== 1 : F.amin !== 1, !!F.abk, !!F.abk && F.amn != null, !!F.achk, F.alq !== 3, F.arnd !== 1, F.asort !== 'm', !!F.books].filter(Boolean).length;
     const fb = `<div class="rf">${chg ? `<div class="rf-chg"><span>${chg} changed</span><button onclick="setF('reset')">Reset all</button></div>` : ''}<div class="rf-sec">${[
       row('Sport', seg('sport', [['all', 'All'], ['nhl', 'NHL'], ['nba', 'NBA'], ['nfl', 'NFL']], F.sport), '', F.sport !== 'all'),
       row('Bets', seg('kind', [['all', 'All'], ['prop', 'Player props'], ['line', 'Game lines']], F.kind), 'Game lines are the NFL and NBA for now.', F.kind !== 'all'),
       row('Start time', seg('tod', TOD.map(([v, l]) => [v, l]), F.tod), '', F.tod !== 'all'),
-      lo ? row('Costs at most', seg('ahold', [[0.5, '0.5%'], [1, '1%'], [2, '2%']], F.ahold), 'What you lose per dollar bet, after fees, whichever side wins.', F.ahold !== 1) : row('Show', seg('amid', [['all', 'Everything'], ['arb', 'Same line'], ['mid', 'Middles']], F.amid), '', F.amid !== 'all'),
-      row('One bet at', bookPick('abk', F.abk, 'Any book', (lo ? HD : A).books), lo ? 'The book you need to bet at, to clear a bonus or a playthrough.' : '', !!F.abk),
+      hy ? row('Costs at most', seg('ahold', [[0.5, '0.5%'], [1, '1%'], [2, '2%'], [5, '5%'], [10, '10%']], F.ahold) + numIn2('ahold', F.ahold, [0.5, 1, 2, 5, 10], '', '%'), 'What you lose per dollar bet, after fees, whichever side wins. Type any number up to 25.', F.ahold !== 1) : '',
+      lo ? '' : row('Show', seg('amid', [['all', 'Everything'], ['arb', 'Same line'], ['mid', 'Middles']], F.amid), '', F.amid !== 'all'),
+      row('One bet at', bookPick('abk', F.abk, 'Any book', { ...(lo ? {} : A.books), ...(hy ? HD.books : {}) }), hy ? 'The book you need to bet at, to clear a bonus or a playthrough.' : '', !!F.abk),
       F.abk ? row('At these odds or longer', oddsIn('amn', F.amn), `Many bonuses only count bets at ${Odds.px(-200)} or longer.`, F.amn != null) : '',
-      lo ? '' : row('Profit at least', seg('amin', [[0, 'Any'], [1, '1%'], [2, '2%'], [3, '3%'], [5, '5%']], F.amin), '', F.amin !== 1),
-      row('Min liquidity', seg('alq', [[3, '$3'], [10, '$10'], [25, '$25'], [50, '$50'], [100, '$100']], F.alq), 'Dollars up at an exchange\'s price. Under it, the next price counts. Sportsbooks don\'t post theirs, so they always pass.', F.alq !== 3),
+      hy ? '' : row('Profit at least', seg('amin', [[0, 'Any'], [1, '1%'], [2, '2%'], [3, '3%'], [5, '5%']], F.amin), '', F.amin !== 1),
+      row('Min liquidity', seg('alq', [[3, '$3'], [25, '$25'], [100, '$100'], [300, '$300']], F.alq) + numIn2('alq', F.alq, [3, 25, 100, 300], '$', ''), 'Dollars up at an exchange\'s price. Under it, the next price counts. Sportsbooks don\'t post theirs, so they always pass.', F.alq !== 3),
       row('Too good to trust', seg('achk', [[0, 'Hide'], [1, 'Show']], F.achk), 'Over 8% profit, or one price far off the market: usually a mistake the book will cancel, or news.', !!F.achk),
       row('Round stakes to', seg('arnd', [[0, 'Exact'], [1, '$1'], [5, '$5']], F.arnd), 'Round numbers look like any other bet to a book. Small arbs round finer when $5 would eat the profit.', F.arnd !== 1),
       F.view === 'table' ? '' : row('Sort by', seg('asort', lo ? [['m', 'Lowest hold'], ['win', 'Dollars'], ['time', 'Start']] : [['m', 'Profit'], ['win', 'Dollars'], ['new', 'Newest'], ['time', 'Start']], F.asort), '', F.asort !== 'm'),
       books.length ? booksBlock(books) : ''].join('')}</div>
       <div class="rf-row"><div class="rf-l"></div><div class="rf-c"><button class="rf-link" onclick="copyLink(this)">Copy link to these filters</button></div></div></div>`;
-    const controls = uiFilters('setF', F.open, [['', fb]], chg) + uiSearch('arbs-search', 'setF', F.q, 'Search a player, team or market…') + dayBar(lo ? HD.list : A.rows);
+    const controls = uiFilters('setF', F.open, [['', fb]], chg) + uiSearch('arbs-search', 'setF', F.q, 'Search a player, team or market…') + dayBar([...(lo ? [] : A.rows), ...(hy ? HD.list : [])]);
     const nMid = rows.filter(a => a.mid).length, hid = big.length - rows.length, low = all.length - big.length;
     const tot = `<div class="ab-tot"><label for="arb-total">Total to bet</label><span class="ab-in">$<input id="arb-total" type="text" inputmode="decimal" value="${F.atot}" onchange="setArbTotal(this.value)" onkeydown="if(event.key==='Enter')this.blur()"></span>
       <div class="view-switch">${[['table', 'Table'], ['cards', 'Cards']].map(([v, l]) => `<button class="view-btn${(F.view === 'table' ? 'table' : 'cards') === v ? ' active' : ''}" onclick="setF('view','${v}')">${l}</button>`).join('')}</div>${F.view === 'table' ? uiZoomBtn() : ''}${window.RonShare ? RonShare.button('arbs', 'The first 10 as an image to share') : ''}
-      <span class="ab-n"><b>${rows.length}</b> ${(lo ? 'low-hold' : 'arb') + (rows.length === 1 ? '' : 's')} now${lo ? ` at ${F.ahold}% or less` : ''}${nMid ? `, ${nMid} of them ${nMid === 1 ? 'a middle' : 'middles'}` : ''}${low ? ` · ${low} under ${F.amin}%` : ''}${hid ? ` · ${hid} <button class="rf-link" onclick="setF('achk',1)">too good to trust</button>` : ''}</span></div>`;
+      <span class="ab-n"><b>${rows.length}</b> ${bo ? `${rows.length === 1 ? 'pair' : 'pairs'} now: ${rows.filter(a => !isLow(a)).length} make money, the rest cost ${F.ahold}% or less` : (lo ? 'low-hold' : 'arb') + (rows.length === 1 ? '' : 's') + ' now' + (lo ? ` at ${F.ahold}% or less` : '')}${nMid ? `, ${nMid} of them ${nMid === 1 ? 'a middle' : 'middles'}` : ''}${low ? ` · ${low} under ${F.amin}%` : ''}${hid ? ` · ${hid} <button class="rf-link" onclick="setF('achk',1)">too good to trust</button>` : ''}</span></div>`;
     arbShown = rows.map(arbKey);
-    window.RonShare?.set('arbs', async () => { await shFaces(); return { kind: 'bets', two: 1, title: lo ? 'Low-holds' : 'Arbs', sub: shAsOf((lo ? HD : A).at) + dayS() + shCount(rows.length, 10, lo ? 'low-holds' : 'arbs'), cols: ['Both bets', 'Stake', lo ? 'Hold' : 'Profit'], path: 'plays/arbs', foot: 'After exchange fees. Prices move: check both before you bet either.',
-      rows: rows.slice(0, 10).map(a => { const S = arbStakes(a), legs = [a.y, a.n0].map((x, i) => shLeg(a, x, usd(S.s[i]))); return { ...shWho(a), bet: arbStat(a), legs, ...(a.mid ? { flag: 'Middle', flagK: 'm' } : a.chk ? { flag: 'Check' } : arbNotes(a, a.y, a.n0, true).length ? { flag: 'Rules' } : {}), big: pct1(a.m), small: make(S), dull: lo, txt: `${a.n} ${arbStat(a)}: ${legs.map(shLegT).join(' + ')} · ${pct1(a.m)}` }; }) }; });
+    window.RonShare?.set('arbs', async () => { await shFaces(); return { kind: 'bets', two: 1, title: bo ? 'Arbs and low-holds' : lo ? 'Low-holds' : 'Arbs', sub: shAsOf((lo ? HD : A).at) + dayS() + shCount(rows.length, 10, bo ? 'pairs' : lo ? 'low-holds' : 'arbs'), cols: ['Both bets', 'Stake', bo ? 'Net' : lo ? 'Hold' : 'Profit'], path: 'plays/arbs', foot: 'After exchange fees. Prices move: check both before you bet either.',
+      rows: rows.slice(0, 10).map(a => { const S = arbStakes(a), legs = [a.y, a.n0].map((x, i) => shLeg(a, x, usd(S.s[i]))); return { ...shWho(a), bet: arbStat(a), legs, ...(a.mid ? { flag: 'Middle', flagK: 'm' } : a.chk ? { flag: 'Check' } : arbNotes(a, a.y, a.n0, true).length ? { flag: 'Rules' } : {}), big: pct1(a.m), small: make(S, a), dull: isLow(a), txt: `${a.n} ${arbStat(a)}: ${legs.map(shLegT).join(' + ')} · ${pct1(a.m)}` }; }) }; });
     const side = abChip;
     const chips = (a) => (a.mid ? ' ' + badge('mid', 'Middle', arbMidTip(a)) : '') + (a.chk ? ' ' + badge('check', 'Check', 'Over 8% profit, or one price far off the market: usually a mistake the book will cancel, or news. Confirm both prices first.') : '')
       + (arbNotes(a, a.y, a.n0, true).length ? ' ' + badge('rules', 'Rules', arbNotes(a, a.y, a.n0, true).join(' ')) : '') + (arbDone(arbKey(a)) ? ' ' + badge('held', 'Tracked', 'You tracked this one') : '');
-    const seen = (a) => { const t = Math.min(...[a.y, a.n0].map(x => rdAt(x.b) || (lo ? HD : A).at)); return agoS(t); };
-    const make = (S) => lo ? (S.hi - S.lo >= 0.1 ? `${usdF(S.lo)} to ${usdF(S.hi)}` : usdF(S.lo)) : S.hi <= 0 ? 'under 1¢' : S.hi - S.lo > 0.05 * S.hi && S.hi - S.lo >= 0.1 ? `${usdF(S.lo)} to ${usdF(S.hi)}` : usdF(S.lo);
+    const seen = (a) => { const t = Math.min(...[a.y, a.n0].map(x => rdAt(x.b) || srcOf(a).at)); return agoS(t); };
+    const show = rows.slice(0, arbN), make = (S, a) => isLow(a) ? (S.hi - S.lo >= 0.1 ? `${usdF(S.lo)} to ${usdF(S.hi)}` : usdF(S.lo)) : S.hi <= 0 ? 'under 1¢' : S.hi - S.lo > 0.05 * S.hi && S.hi - S.lo >= 0.1 ? `${usdF(S.lo)} to ${usdF(S.hi)}` : usdF(S.lo);
     const midS = (a) => { if (!a.mid) return ''; const S = arbStakes(a), w = S.s[0] * a.y.d + S.s[1] * a.n0.d - S.s[0] - S.s[1]; return `<div class="ab-midl"><span>Both win on <b>${arbSp(a)}</b></span><b class="ab-midw">${usdF(w)}</b>${a.hit == null ? '' : `<small>about ${arbHit(a)}</small>`}</div>`; };
     const two = (a, f) => `<div class="ab-2"><span>${f(a.y, 0)}</span><span>${f(a.n0, 1)}</span></div>`;
     let body;
     if (F.view === 'table') {
-      const G = [['', 1], ['Both bets', 3, 'price'], [lo ? 'It costs' : 'You make', 2, 'sit'], ['Timing', lo ? 2 : 3, 'game']];
+      const G = [['', 1], ['Both bets', 3, 'price'], [bo ? 'You net' : lo ? 'It costs' : 'You make', 2, 'sit'], ['Timing', lo ? 2 : 3, 'game']];
       const th = (k, l, tip, cls = 'num') => `<th class="${cls}${F.asort === k ? ' on' : ''}" onclick="arbSort('${k}')" title="${esc(tip)}">${l}${F.asort === k ? (F.asd < 0 ? ' ▴' : ' ▾') : ''}</th>`;
-      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th><th class="num">Stake</th>${th('m', lo ? 'Hold' : 'Profit', `What you ${lo ? 'lose' : 'make'} per dollar bet, after fees, whichever side wins`)}${th('win', 'In dollars', 'At your total, or as much of it as an exchange has room for')}
-          ${lo ? '' : th('new', 'Open', 'How long both prices have been up together', '')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${rows.map((a, i) => { const S = arbStakes(a); return `<tr${a.mid ? ' class="ab-mid"' : ''} onclick="openArb(arbShown[${i}])">
+      body = `<div class="rc-tablewrap"><table class="rc-table u-tbl ab-tbl">${uiCols(G)}<thead>${uiBand(G)}<tr>${th('name', 'Player or game', 'Player or game', '')}<th>Side</th><th>Best price</th><th class="num">Stake</th>${th('m', bo ? 'Net' : lo ? 'Hold' : 'Profit', `What you ${bo ? 'make or lose' : lo ? 'lose' : 'make'} per dollar bet, after fees, whichever side wins`)}${th('win', 'In dollars', 'At your total, or as much of it as an exchange has room for')}
+          ${lo ? '' : th('new', 'Open', 'How long both prices have been up together', '')}<th>Checked</th>${th('time', 'Start', 'Start time', '')}</tr></thead><tbody>${show.map((a, i) => { const S = arbStakes(a); return `<tr${a.mid ? ' class="ab-mid"' : ''} onclick="openArb(arbShown[${i}])">
           <td><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)}</div>${midS(a)}</td>
           <td>${two(a, x => side(a, x))}</td><td>${two(a, x => bookHtml(x.b, x.o))}</td><td class="num">${two(a, (x, k) => `<b>${usd(S.s[k])}</b>`)}</td>
-          <td class="num"><b class="ab-pc${lo ? ' low' : ''}">${pct1(a.m)}</b></td><td class="num">${make(S)}${S.capped ? `<small class="dim ab-room" title="An exchange has only this much up at the price">room for ${usd(Math.floor(a.room))}</small>` : ''}</td>
+          <td class="num"><b class="ab-pc${isLow(a) ? ' low' : ''}">${pct1(a.m)}</b></td><td class="num">${make(S, a)}${S.capped ? `<small class="dim ab-room" title="An exchange has only this much up at the price">room for ${usd(Math.floor(a.room))}</small>` : ''}</td>
           ${lo ? '' : `<td>${a.up ? agoS(a.up) : ''}</td>`}<td class="dim">${seen(a) === 'just now' ? 'just now' : seen(a) + ' ago'}</td><td class="dim">${when(a)}</td></tr>`; }).join('')}</tbody></table></div>`;
-    } else body = `<div class="pb-list">${rows.map((a, i) => { const S = arbStakes(a); return `<div class="pb-card ab-card${a.mid ? ' ab-mid' : ''}" onclick="openArb(arbShown[${i}])">
+    } else body = `<div class="pb-list">${show.map((a, i) => { const S = arbStakes(a); return `<div class="pb-card ab-card${a.mid ? ' ab-mid' : ''}" onclick="openArb(arbShown[${i}])">
         <div class="ab-who"><b>${esc(a.n)}</b>${chips(a)}<div class="ab-gm">${abWhat(a)} · ${when(a)}</div><div class="ab-gm">${a.up ? `open ${agoS(a.up)} · ` : ''}checked ${seen(a) === 'just now' ? 'just now' : seen(a) + ' ago'}</div>${midS(a)}</div>
         <div class="ab-legs">${[a.y, a.n0].map((x, k) => `<div>${side(a, x)}${bookHtml(x.b, x.o)}<b class="ab-st">${usd(S.s[k])}</b></div>`).join('')}</div>
-        <div class="ab-win"><b${lo ? ' class="low"' : ''}>${pct1(a.m)}</b><span>${make(S)}</span>${S.capped ? `<span>room for ${usd(Math.floor(a.room))}</span>` : ''}</div></div>`; }).join('')}</div>`;
-    const how = lo ? `<div class="t3-note">A low-hold is both sides of one bet at two books for the same as they pay, or a little more: you break even or lose up to 2% whichever side wins. People use them to clear a bonus's playthrough or to move money between books. Tap one to see every book on both sides, change the stakes and track both bets. Pick a book under Filters, One bet at, to see only pairs with a bet there. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move. Pairs that make money are under Arbs. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books. '}Soccer isn't here because books sell only the Over, and hockey game lines aren't here yet, because books settle overtime differently.</div>` : `<div class="t3-note">An arb is both sides of one bet at two books, priced so far apart that together they cost less than they pay. A <b>Middle</b> is an arb across two lines, the Over at the lower number and the Under at the higher: one bet always wins, and both win if it lands between. The opposite, where landing between loses both, is never shown. Tap one to see every book on both sides, change the stakes and track both bets. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move, and check that both prices are still there before you bet either. If he's ruled out, most books refund the bet, and Kalshi, Polymarket and Novig pay a fair price instead, which can leave a small win or loss. Books limit people who bet a lot of these. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books, and many gaps close sooner. '}First and last scorer aren't here, because books settle them differently, and neither is soccer, where books sell only the Over.</div>`;
-    el.innerHTML = tabs + controls + tot + (rows.length ? body : `<div class="empty">${dayS() && !all.length ? `Nothing${dayS()} yet. Try Any day.` : all.length ? `Nothing${F.amin ? ` at ${F.amin}% or more` : ''} right now. ${low ? `${low} smaller ${low === 1 ? 'one is' : 'ones are'} open: lower the profit filter to see ${low === 1 ? 'it' : 'them'}.` : ''}` : lo ? `No low-holds at ${F.ahold}% or less at your books right now.` : 'No arbs at your books right now.'}${F.alq > 3 && !got.length ? ` Min liquidity is $${F.alq}: lower it under Filters to see more.` : ''}</div>`) + how;
+        <div class="ab-win"><b${isLow(a) ? ' class="low"' : ''}>${pct1(a.m)}</b><span>${make(S, a)}</span>${S.capped ? `<span>room for ${usd(Math.floor(a.room))}</span>` : ''}</div></div>`; }).join('')}</div>`;
+    const how = lo ? `<div class="t3-note">A low-hold is both sides of one bet at two books for the same as they pay, or a little more: you break even or lose a little whichever side wins, never more than Costs at most under Filters. People use them to clear a bonus's playthrough or to move money between books. Tap one to see every book on both sides, change the stakes and track both bets. Pick a book under Filters, One bet at, to see only pairs with a bet there. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move. Both puts them in one list with the pairs that make money. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books. '}Soccer isn't here because books sell only the Over, and hockey game lines aren't here yet, because books settle overtime differently.</div>` : `<div class="t3-note">An arb is both sides of one bet at two books, priced so far apart that together they cost less than they pay. A <b>Middle</b> is an arb across two lines, the Over at the lower number and the Under at the higher: one bet always wins, and both win if it lands between. The opposite, where landing between loses both, is never shown. Tap one to see every book on both sides, change the stakes and track both bets. Exchange fees are already taken out. Place the exchange side first, since its price is the likelier to move, and check that both prices are still there before you bet either. If he's ruled out, most books refund the bet, and Kalshi, Polymarket and Novig pay a fair price instead, which can leave a small win or loss. Books limit people who bet a lot of these. ${LOCAL ? '' : 'This page can run up to 10 minutes behind the books, and many gaps close sooner. '}First and last scorer aren't here, because books settle them differently, and neither is soccer, where books sell only the Over.</div>`;
+    el.innerHTML = tabs + controls + tot + (rows.length ? body + (rows.length > arbN ? `<div class="ab-more"><button onclick="arbMore()">Show ${Math.min(100, rows.length - arbN)} more of ${rows.length}</button></div>` : '') : `<div class="empty">${dayS() && !all.length ? `Nothing${dayS()} yet. Try Any day.` : all.length ? `Nothing${F.amin && !hy ? ` at ${F.amin}% or more` : ''} right now. ${low ? `${low} smaller ${low === 1 ? 'one is' : 'ones are'} open: lower the profit filter to see ${low === 1 ? 'it' : 'them'}.` : ''}` : hy ? `No ${bo ? 'arbs, and no ' : ''}low-holds at ${F.ahold}% or less, at your books right now.` : 'No arbs at your books right now.'}${F.alq > 3 && !got.length ? ` Min liquidity is $${F.alq}: lower it under Filters to see more.` : ''}</div>`) + how;
   }
-  function setLow(v) { F.alow = v; if (F.asort === 'new' && v) F.asort = 'm'; save(); render(); loadPairs(); }
+  let arbN = 100;
+  function arbMore() { arbN += 100; render(); }
+  function setLow(v) { F.alow = v; arbN = 100; if (F.asort === 'new' && v === 1) F.asort = 'm'; save(); render(); loadPairs(); }
   const bookPick = (k, cur, any, books) => `<select class="ab-sel" id="sel-${k}" aria-label="${any}" onchange="setBk('${k}',this.value)"><option value="">${any}</option>${[...new Set([...Object.keys(books), ...(cur ? [cur] : [])])].sort((a, b) => bookName(a).localeCompare(bookName(b))).map(b => `<option value="${b}"${b === cur ? ' selected' : ''}>${esc(FULL[bookName(b)] || bookName(b))}</option>`).join('')}</select>`;
   const oddsIn = (k, v) => `<span class="ab-in"><input id="odds-${k}" type="text" inputmode="text" placeholder="any" value="${v == null ? '' : Odds.box(v)}" onchange="setOdds('${k}',this.value)" onkeydown="if(event.key==='Enter')this.blur()"></span>`;
+  // a box beside a row of buttons, for a number that isn't one of them (12/30); LK says what a link may hold, setNum what you may type
+  const numIn2 = (k, cur, has, pre, post) => `<span class="ab-in ab-own${has.includes(cur) ? '' : ' on'}">${pre}<input id="num-${k}" type="text" inputmode="decimal" placeholder="other" aria-label="Your own number" value="${has.includes(cur) ? '' : cur}" onchange="setNum('${k}',this.value)" onkeydown="if(event.key==='Enter')this.blur()">${post}</span>`;
+  function setNum(k, v) { const n = parseFloat(String(v).replace(/[−$,%\s-]/g, '')); if (Number.isFinite(n)) setF(k, k === 'ahold' ? Math.min(25, n) : Math.min(1e6, Math.max(3, n))); else render(); }
   function setBk(k, v) { F[k] = aBook(v) ? v : null; save(); render(); }
   function setOdds(k, v) { const o = String(v).trim() ? Math.round(+Odds.parse(v)) : null; if (o == null || anOdds(o)) { F[k] = o; save(); } render(); }
 
