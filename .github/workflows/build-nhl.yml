@@ -39,9 +39,27 @@ jobs:
         id: gate
         run: node scripts/should-build.mjs nhl ${{ github.event_name }} >> "$GITHUB_OUTPUT"
 
+      # Old nights and last season, so the league is asked only for what's new (scripts/nhl-api.js). Losing it costs a slow build, nothing else.
+      - name: Old nights on file
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/nhl-old.json.gz
+          key: nhl-old-none
+          restore-keys: nhl-old-
+
       - name: Build nhl/data.json
         if: steps.gate.outputs.run == 'true'
         run: node scripts/build-nhl.js
+
+      # Kept even when the build failed: one the league cut off picks up where it stopped. Same contents = same key = nothing saved.
+      - name: Keep the old nights
+        if: always() && steps.gate.outputs.run == 'true' && hashFiles('.cache/nhl-old.json.gz') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/nhl-old.json.gz
+          key: nhl-old-${{ hashFiles('.cache/nhl-old.json.gz') }}
 
       - name: Commit and push if changed
         if: steps.gate.outputs.run == 'true'

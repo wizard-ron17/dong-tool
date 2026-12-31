@@ -3,6 +3,7 @@
 //   api.nhle.com/stats/rest — the stats warehouse (skater/goalie summaries)
 // api-web answers 307 to the same path, so every fetch has to follow redirects
 // (Node's fetch does by default; curl needs -L and python's urllib needs a UA).
+import fs from 'node:fs'; import zlib from 'node:zlib';
 import { renameApi } from './same-name.js';
 const WEB = 'https://api-web.nhle.com/v1';
 const REST = 'https://api.nhle.com/stats/rest/en';
@@ -27,14 +28,14 @@ function hold(H, r, sent) {
   if (H.held + ms > PATIENCE) return false;
   H.held += ms; H.until = Date.now() + ms; console.log(`  the league asked for a ${ms / 1000 - 1}s wait`); return true;
 }
-async function getJson(url, tries = 3) {
+async function getText(url, tries = 3) {
   const H = HOSTS[new URL(url).host] ||= { next: 0, until: 0, held: 0 };
   for (let i = 1; i <= tries; i++) {
     try {
       await turn(H); const sent = Date.now(), r = await fetch(url);
       if (r.status === 429 && hold(H, r, sent)) { await r.body?.cancel(); i--; continue; }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return renameApi(await r.json());
+      const t = await r.text(); JSON.parse(t); return t;   // a cut-off answer is an error here, so it's asked again
     } catch (e) {
       if (i === tries) throw new Error(`${url} failed after ${tries}: ${e.message}`);
       await nap(400 * i);
@@ -42,7 +43,36 @@ async function getJson(url, tries = 3) {
   }
 }
 
-export const web  = (path) => getJson(WEB + path);
+const getJson = async (url) => renameApi(JSON.parse(await getText(url)));
+
+// What can't change isn't asked for twice (12/31: 270 of a build's 335 stats requests were old nights and last season). Kept in .cache/nhl-old.json.gz,
+// which build-nhl.yml carries from build to build: a night 4+ days back (stat corrections land within a day or two) and a season that's over, each asked
+// again after 30 days. An empty answer is never kept. Within a run every stats page and roster is asked for once.
+const OLD = new URL('../.cache/nhl-old.json.gz', import.meta.url), DAY = 864e5, asked = new Map();
+let old = null, grew = false;
+function oldBook() {
+  if (old) return old;
+  try { old = JSON.parse(zlib.gunzipSync(fs.readFileSync(OLD))); } catch (e) { old = {}; }
+  for (const k of Object.keys(old)) if (!(Date.now() - old[k][0] < 30 * DAY)) { delete old[k]; grew = true; }
+  process.on('exit', () => { if (!grew) return; try { fs.mkdirSync(new URL('.', OLD), { recursive: true }); fs.writeFileSync(OLD, zlib.gzipSync(JSON.stringify(old))); } catch (e) { console.warn(`  old nights not kept: ${e.message}`); } });
+  return old;
+}
+/** Is everything this stats url covers over and done with? */
+export function settled(url, now = Date.now()) {
+  const u = decodeURIComponent(url), d = u.match(/gameDate<="(\d{4}-\d{2}-\d{2})/), s = u.match(/seasonId<=(\d{4})(\d{4})/);
+  if (d) return Date.parse(d[1]) < now - 5 * DAY;                      // midnight UTC of the night, so 4+ full days since it ended in the US
+  return !!s && now > Date.parse(`${s[2]}-07-15`);
+}
+const once = (url, get) => { if (!asked.has(url)) { const p = get(); asked.set(url, p); p.catch(() => asked.delete(url)); } return asked.get(url); };
+async function statsPage(url) {
+  const t = await once(url, async () => {
+    const keep = settled(url), had = keep && oldBook()[url]; if (had) return had[1];
+    const t = await getText(url); if (keep && JSON.parse(t).data?.length) { oldBook()[url] = [Date.now(), t]; grew = true; } return t;
+  });
+  return renameApi(JSON.parse(t));                                     // a fresh copy each time: callers write on their rows
+}
+
+export const web  = async (path) => /^\/roster\//.test(path) ? renameApi(JSON.parse(await once(WEB + path, () => getText(WEB + path)))) : getJson(WEB + path);
 // cayenneExp is a query language, not an identifier — its spaces, quotes and
 // >= operators have to be percent-encoded or the warehouse answers 400.
 export const rest = (path) => getJson(REST + path.replace(/ /g, '%20'));
@@ -91,7 +121,7 @@ export function restUrl(path, sort, start, limit = 100) {
 export async function restPaged(path, want, sort) {
   const out = [];
   for (let start = 0; start < want && start < 10000; start += 100) {
-    const j = await getJson(restUrl(path, sort, start));
+    const j = await statsPage(restUrl(path, sort, start));
     const rows = j?.data || [];
     // Per-game rows (isGame=true) name the club teamAbbrev; season rows teamAbbrevs.
     for (const r of rows) if (r.teamAbbrevs == null && r.teamAbbrev != null) r.teamAbbrevs = r.teamAbbrev;
