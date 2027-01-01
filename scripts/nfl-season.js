@@ -97,7 +97,8 @@ export function stakes(T, last, nP, r, k = 10) {
 // K: finishes looked at to call a seed set (same in the fit). BYE: a rested club at home in the divisional round is favored by 2.26 + .72 x the gap (68 games; .85 then .63 by decade)
 export const SIM = { SD: 12.4, DRIFT: 1.8, REST: [0, 8.2, 1], LAST_SD: 2.8, K: 50, BYE: [2.26, 0.72] };
 /** left: [{ h, a, w, sp? (this game's own line), neu }]. Out: chances by club for seed 1, division, playoffs, conference, title, and wins as counts. */
-export function simulate({ T, left, R, last, nP = 7, n = 20000, seed = 1, P = SIM, keep }) {
+/** post: playoff games already played or priced, 'H|A' -> { win?, sp? } (ids; sp = home favored by). A played one is its result, a priced one its own line. */
+export function simulate({ T, left, R, last, nP = 7, n = 20000, seed = 1, P = SIM, keep, post }) {
   const r = rng(seed), Z = () => new Float64Array(N), O = { seed1: Z(), div: Z(), po: Z(), conf: Z(), title: Z(), wins: Array.from({ length: N }, () => new Float64Array(19)), sb: new Map() };
   const early = left.filter((g) => g.w < last), fin = left.filter((g) => g.w >= last);
   for (let q = 0; q < n; q++) {
@@ -110,8 +111,25 @@ export function simulate({ T, left, R, last, nP = 7, n = 20000, seed = 1, P = SI
     const S = standings(t, nP, r);
     S.div.forEach((d) => O.div[d[0]]++); S.seeds.forEach((x) => { O.seed1[x[0]]++; x.forEach((c) => O.po[c]++); }); for (let c = 0; c < N; c++) O.wins[c][Math.floor(S.W[c] + 1e-6)]++;
     const rested = new Set(S.seeds.flatMap((x) => x.slice(0, nP === 7 ? 1 : 2)));
-    const b = bracket(S.seeds, (h, a, rd, neu) => { const by = P.BYE && rd === 2 && rested.has(h), e = by ? P.BYE[0] + P.BYE[1] * (s[h] - s[a]) : s[h] - s[a]; let m = 0; while (!m) m = e + (neu ? 0 : HFA_POST) + P.SD * normal(r); return m > 0 ? h : a; });
+    const b = bracket(S.seeds, (h, a, rd, neu) => { const k = post?.get(`${h}|${a}`), k2 = !k && neu ? post?.get(`${a}|${h}`) : null, kw = (k || k2)?.win, ks = k?.sp ?? (k2?.sp != null ? -k2.sp : null); if (kw != null) return kw;
+      if (ks != null) { let m = 0; while (!m) m = ks + P.SD * normal(r); return m > 0 ? h : a; }
+      const by = P.BYE && rd === 2 && rested.has(h), e = by ? P.BYE[0] + P.BYE[1] * (s[h] - s[a]) : s[h] - s[a]; let m = 0; while (!m) m = e + (neu ? 0 : HFA_POST) + P.SD * normal(r); return m > 0 ? h : a; });
     b.champs.forEach((c) => O.conf[c]++); O.title[b.title]++; keep?.(S, b, t, st);
   }
   for (const k of ['seed1', 'div', 'po', 'conf', 'title']) O[k] = O[k].map((x) => x / n); O.wins = O.wins.map((w) => w.map((x) => x / n)); return O;
+}
+
+// ── The season as it stands, for the site (1/01): nfl/season.json, written by scripts/build-nfl.js, shown as Ours on the Futures page ──
+export const LAST_WEEK = (s) => s >= 2021 ? 18 : 17, N_PLAYOFF = (s) => s >= 2020 ? 7 : 6;
+/** games: one season's, [{ s, t: REG | WC | DIV | CON | SB, w, h, a, hs, as, sp, neu }] (ids, nulls where unknown). Only results and posted spreads go in. */
+export function seasonOdds(games, { s, n = 20000, seed = 2026 }) {
+  const reg = games.filter((g) => g.t === 'REG'), po = games.filter((g) => g.t !== 'REG'), last = LAST_WEEK(s), T = new Tally(), post = new Map(), wc = new Set(po.filter((g) => g.t === 'WC').flatMap((g) => [g.h, g.a]));
+  for (const g of reg) if (g.hs != null) T.add(g.h, g.a, g.hs, g.as);
+  // a playoff line says the same about two clubs as any other once its own home edge, or a rested club's, is out
+  const L = reg.filter((g) => g.sp != null), line = (g) => ({ ...g, sp: HFA + (g.t === 'DIV' && !wc.has(g.h) ? (g.sp - HFA_POST - SIM.BYE[0]) / SIM.BYE[1] : g.sp - HFA_POST) });
+  for (const g of po) { if (g.sp != null) L.push(g.t === 'SB' ? { ...g, neu: 1 } : line(g)); post.set(`${g.h}|${g.a}`, { win: g.hs != null ? (g.hs > g.as ? g.h : g.a) : null, sp: g.sp }); }
+  const open = [...reg, ...po].filter((g) => g.hs == null).map((g) => g.w), now = open.length ? Math.min(...open) : Math.max(...L.map((g) => g.w)), R = ratings(L, now);
+  const O = simulate({ T, left: reg.filter((g) => g.hs == null), R, last, nP: N_PLAYOFF(s), n, seed, post }), q = (x) => +x.toFixed(4), t = {};
+  TEAMS.forEach((ab, c) => { t[ab] = { title: q(O.title[c]), conf: q(O.conf[c]), div: q(O.div[c]), seed1: q(O.seed1[c]), playoffs: q(O.po[c]), wins: Object.fromEntries([...O.wins[c]].map((p, w) => [w, q(p)]).filter((x) => x[1] > 0)), r: +R[c].toFixed(1) }; });
+  return { s, n, week: now, left: open.length, t };
 }

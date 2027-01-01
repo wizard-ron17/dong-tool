@@ -44,7 +44,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add nfl/data.json nfl/news.json nfl/results.json nfl/plays.json nfl/players.json $(ls nfl/score-log.json 2>/dev/null)
+          git add nfl/data.json nfl/news.json nfl/results.json nfl/plays.json nfl/players.json $(ls nfl/score-log.json nfl/season.json nfl/season-log.json 2>/dev/null)
           git diff --staged --quiet && { echo "No changes to commit"; exit 0; }
           git commit -m "Update nfl/data.json [skip netlify]"
           # nfl/data.json is a whole-file regenerate — same replay-onto-main
@@ -56,7 +56,7 @@ jobs:
             sleep $((attempt * attempt * 5))
             git fetch origin main
             git reset FETCH_HEAD
-            git add nfl/data.json nfl/news.json nfl/results.json nfl/plays.json nfl/players.json $(ls nfl/score-log.json 2>/dev/null)
+            git add nfl/data.json nfl/news.json nfl/results.json nfl/plays.json nfl/players.json $(ls nfl/score-log.json nfl/season.json nfl/season-log.json 2>/dev/null)
             git diff --staged --quiet && { echo "Already current with main"; exit 0; }
             git commit -m "Update nfl/data.json [skip netlify]"
           done

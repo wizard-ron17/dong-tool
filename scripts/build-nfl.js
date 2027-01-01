@@ -3,7 +3,7 @@
 //   - nfldata games.csv        -> schedule + betting lines (2022-2026)
 //   - nflverse play_by_play    -> every TD, for weekly recaps (like MLB HR recaps)
 //   - nflverse stats_player    -> weekly player stats -> TD + opportunity leaders
-import fs from 'node:fs';
+import fs from 'node:fs'; import { createHash } from 'node:crypto';
 import { fetchText, parseCsv, num } from './nflverse.js';
 import { buildPicks, loadPlayers } from './picks.js';
 import * as liveLog from './live-log.js';
@@ -11,6 +11,7 @@ import { pOver as recPOver } from './receptions.js';
 import { quantile as ydsQ } from './yards.js';
 import { fetchEspnLines, trackLine } from './espn-lines.js';
 import { SCORE, loadInputs, scoreState, gamesOf } from './nfl-score.js';
+import { seasonOdds, IX as TEAM_IX, SIM as SEASON_SIM } from './nfl-season.js';
 
 // Neither season is a constant any more. Both are read off the schedule feed so
 // the app rolls forward on its own — opening Sunday and the turn of a season
@@ -689,6 +690,22 @@ async function main() {
     score = { sdM: SCORE.sdM, sdT: SCORE.sdT, sdW: SCORE.sdW, w: 0.1 }; fs.writeFileSync(new URL('../nfl/score-log.json', import.meta.url), JSON.stringify(log));
     console.log(`  final scores: ${n} games (rosters through week ${D.lastRo}, ${D.rows.snaps} snap rows)`);
   } catch (e) { console.warn(`  final scores not built: ${e.message}`); }
+
+  // ── The season played out 20,000 times (1/01, scripts/nfl-season.js): Ours on the Futures page. Only results and posted spreads go in, so it runs again
+  // only when one of them changed. season-log.json keeps each day's last numbers, for grading.
+  try {
+    const at = (r, c) => { const x = r[gi[c]]; return x === '' || x === 'NA' || x == null ? null : +x; }, file = (f) => new URL(`../nfl/${f}`, import.meta.url), read = (f) => { try { return JSON.parse(fs.readFileSync(file(f), 'utf8')); } catch (e) { return null; } };
+    const S = grows.filter(r => +r[gi.season] === UPCOMING_SEASON).map(r => ({ t: r[gi.game_type], w: +r[gi.week], h: TEAM_IX[r[gi.home_team]], a: TEAM_IX[r[gi.away_team]], hs: at(r, 'home_score'), as: at(r, 'away_score'), sp: at(r, 'spread_line'), neu: r[gi.location] === 'Neutral' })).filter(g => g.h != null && g.a != null);
+    const key = createHash('sha1').update(JSON.stringify([S, SEASON_SIM])).digest('hex').slice(0, 12), had = read('season.json');
+    if (S.filter(g => g.hs != null).length < 64) console.log('  season odds: not before week 5');   // ratings need a few weeks of lines
+    else if (had?.key === key) console.log('  season odds: nothing new');
+    else {
+      const O = seasonOdds(S, { s: UPCOMING_SEASON }), log = read('season-log.json') || { cols: ['title', 'conf', 'div', 'seed1', 'playoffs'], days: {} }, day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+      fs.writeFileSync(file('season.json'), JSON.stringify({ at: new Date().toISOString(), key, ...O }));
+      log.days[`${UPCOMING_SEASON} ${day}`] = Object.fromEntries(Object.entries(O.t).filter(([, x]) => x.playoffs > 0).map(([ab, x]) => [ab, log.cols.map(k => x[k])])); fs.writeFileSync(file('season-log.json'), JSON.stringify(log));
+      console.log(`  season odds: week ${O.week}, ${O.left} games left, ${Object.entries(O.t).sort((a, b) => b[1].title - a[1].title).slice(0, 3).map(([ab, x]) => `${ab} ${(100 * x.title).toFixed(1)}%`).join(', ')}`);
+    }
+  } catch (e) { console.warn(`  season odds not built: ${e.message}`); }
 
   const output = {
     generatedAt: new Date().toISOString(),

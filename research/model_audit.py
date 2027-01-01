@@ -356,7 +356,16 @@ def finals():
     for sp, note in (("Soccer", "the home side's win in 90 minutes, all eight competitions since 2022, priced before the lineups; no betting line in it"), ("NHL", "every game since 2023-24, overtime and shootouts included, each season priced on earlier ones; no betting line in it"), ("NFL", "every game since 2021, playoffs included, ties left out; no betting line in it"), ("NBA", "regular season and playoffs, each season priced on earlier ones; no betting line in it")):
         W = pd.read_parquet(os.path.join(HERE, ".cache/soccer/score-wf.parquet" if sp == "Soccer" else ".cache/nhl_score/score-wf.parquet" if sp == "NHL" else f".cache/{sp.lower()}_score/wf.parquet")); score(sp, "Final score", "home team wins", W.p, W.y, W.season.nunique(), tool="Schedule", note=note)
 
+# ── NFL season odds (1/01): scripts/nfl-season.js two weeks from the end of 2006-2025. First: node research/nfl_futures.mjs back games.csv 2006 2025 out.json,
+# its 'rest' rows kept as .cache/nfl_season/back.parquet.
+def season():
+    D = pd.read_parquet(os.path.join(HERE, ".cache/nfl_season/back.parquet"))
+    for k, m in (("po", "Make the playoffs"), ("conf", "Win the conference")):
+        Q = D[D.k == k]; score("NFL", m, "yes", Q.p, Q.y, Q.season.nunique(), tool="Futures", note="all 32 clubs, two weeks before the regular season ends, 2006 to 2025; team strength from closing spreads, no futures prices in it")
 
+
+if __name__ == "__main__" and _ARGV[1:] == ["season"]:
+    print("NFL season"); guard("season", season); merge_report(); sys.exit(0)
 if __name__ == "__main__" and _ARGV[1:] == ["finals"]:
     print("Final scores"); guard("finals", finals); merge_report(); sys.exit(0)
 if __name__ == "__main__" and _ARGV[1:] == ["soccer"]:
@@ -385,7 +394,7 @@ if __name__ == "__main__":
                                             ("interceptions", nfl_interceptions), ("kickers", nfl_kickers),
                                             ("completions", nfl_completions), ("yards", nfl_yards))]
     print("NBA"); [guard(n, f) for n, f in (("threes", nba_threes), ("points", nba_points), ("ddtd", nba_ddtd), ("first", nba_first))]
-    print("Final scores"); guard("finals", finals)
+    print("Final scores"); guard("finals", finals); guard("season", season)
     print("Soccer"); guard("soccer", soccer)
     print("MLB"); guard("mlb", mlb_live)
     json.dump(RESULTS, open(os.path.join(HERE, "model_audit.json"), "w"), indent=1, default=float)
