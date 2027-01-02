@@ -59,19 +59,27 @@ fifth homered 12.7% (priced 11.7), the most overdue 10.5% (priced 10.9). Verdict
 
 `scripts/mlb-engine.js` (one tree per trip: strikeout, walk, hit by pitch, homer, hit, extra base, triple; then a night of trips), replayed by `research/mlb_engine.mjs`.
 The bar, set before the first run: on the main line, log loss within .002 of the close, priced within 1.5 points of what hit; "adds" = a weight of .2+ beside the market with z 2+.
-First numbers, Aug 7 - Sep 27 2026:
+After contact quality, pitch-by-pitch skill, rookies, early exits and sprint speed (1/01, graded on Aug 7 - Sep 27 2026; choices made on games before Aug 7):
 
 | Market | Market LL | Ours LL | Weight beside it | Bar |
 |---|---|---|---|---|
-| Hits .5 | .6610 | .6626 | .26, z 1.6 | passes |
-| Singles .5 | .6781 | .6792 | .41, z 2.4 | passes, adds |
-| Doubles .5 | .4150 | .4161 | .16, z .7 | passes |
-| Batter strikeouts .5 | .6617 | .6616 | .50, z 4.9 | passes, adds |
-| Batter strikeouts 1.5 | .6491 | .6553 | .02 | misses |
-| Batter walks .5 | .5977 | .5995 | .32, z 3.3 | passes, adds |
-| Steals .5 (`mlb_steal.py`) | .2601 | .2603 | .51, z 4.5 | passes, adds. AUC .697, the close .701 (old score: .535 on its own list) |
-| Triples .5 (thin books) | .1073 | .1058 | .83, z 4.1 | passes, adds |
-| Total bases 1.5 | .6353 | .6379 | .00 | misses by .0006 |
-| Home run .5 | .3439 | .3464 | -.02 | misses by .0005 |
+| Hits .5 | .6610 | .6620 | .33, z 1.9 | passes |
+| Singles .5 | .6781 | .6785 | .59, z 3.2 | passes, adds |
+| Doubles .5 | .4150 | .4158 | .23, z 1.0 | passes |
+| Triples .5 (thin books) | .1073 | .1046 | .98, z 4.6 | passes, adds, beats the close |
+| Home run .5 | .3439 | .3455 | .09, z .6 | passes (on the site today: .3467) |
+| Total bases 1.5 | .6353 | .6375 | -.01 | misses by .0002 |
+| Batter strikeouts .5 | .6617 | .6620 | .44, z 3.8 | passes, adds (on the site today: .6625) |
+| Batter strikeouts 1.5 | .6491 | .6529 | .19, z 1.1 | misses |
+| Batter walks .5 | .5977 | .5986 | .39, z 3.9 | passes, adds (on the site today: .5999) |
+| Steals .5 (`mlb_steal.py`) | .2601 | .2603 | .51, z 4.5 | passes, adds |
 
-Open: power needs better contact data than barrels (expected bases off the bat, downloading), hits run about 1 point high for 1+, steals must move from Python into the engine with a parity check.
+The closes window has been looked at about six times while building, so treat these as slightly flattering. Grade again on 2027's first month.
+
+**Power, one measure at a time** (homer branch, log loss on Apr - Aug 6 2026, lower is better): none .17947, blast .17928, hard hit .17927, bat speed .17923,
+barrels .17922, barrels + blast .17919, barrels + hard hit + pulled in the air + bat speed .17890 (used), with blast added too .17886. Blast is real and adds to barrels (z 4.4),
+but bat speed carries the same information: with both in, blast's weight goes to zero or below. Pulled air balls matter for hitters (z 6.7) and pitchers (z 6.9).
+
+**What the market knew that we didn't** (found by who it disagreed with us on): rookies, platoon bats who get pinch hit for, fast contact hitters.
+
+Open: steals into the engine file with a parity check; a grade with his usual spot instead of the real one; runs, RBIs and H+R+RBI (the game simulation).
