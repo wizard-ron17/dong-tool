@@ -1,5 +1,5 @@
 // Fills mlb/engine-record.json with 2026 as a replay: every game priced by the final engine from what was known before it, with the line-up that really
-// started and the closing total where we have one. First: node research/mlb_engine.mjs sim 4000 <0-4> 5 '' site, and python3 research/mlb_record_truth.py
+// started and the closing total where we have one. First: node research/mlb_engine.mjs sim 4000 <0-4> 5 '{"tt":1}' site   (with B25=1: 2025's weights), and python3 research/mlb_record_truth.py
 import fs from 'node:fs'; import * as Q from '../scripts/mlb-record.js';
 const C = new URL('./.cache/mlb_engine/', import.meta.url), J = (f) => JSON.parse(fs.readFileSync(new URL(f, C))), T = J('truth.json'), R = Q.blank(), by = {}, atLeast = (D) => { let x = 1; return D.slice(0, -1).map((p) => Math.max(0, x -= p)); }, mean = (D) => D.reduce((s, p, i) => s + p * i, 0);
 for (let i = 0; i < 5; i++) for (const g of J(`site-${i}.json`)) if (g.d > '2026') (by[g.d] ??= []).push(g);

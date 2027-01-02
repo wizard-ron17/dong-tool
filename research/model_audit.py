@@ -273,7 +273,7 @@ def mlb_live():
 
 
 # The engine (1/02): every 2026 game replayed by the finished model from what was known before it, the real line-up and the closing total in.
-# First: node research/mlb_engine.mjs sim 4000 <0-4> 5 '' site, and python3 research/mlb_record_truth.py
+# First: node research/mlb_engine.mjs sim 4000 <0-4> 5 '{"tt":1}' site   (with B25=1: 2025's weights), and python3 research/mlb_record_truth.py
 def mlb_engine():
     C = os.path.join(HERE, ".cache/mlb_engine/"); T = json.load(open(C + "truth.json")); P = {}
     BAT = dict(h=0, s1=1, d2=2, d3=3, tb=5, r=6, rbi=7, hrr=8, k=9, bb=10); ARM = dict(outs=0, k=1, h=2, bb=3, er=4)

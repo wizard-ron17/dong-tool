@@ -221,7 +221,20 @@ Refit order now: mlb_engine_export.py, `fit` each branch, `join`, mlb_leash.py, 
 ### On the page, and against the old prices (1/02)
 
 `mlb/boards.js` draws every engine market (Hits, Total Bases, Runs & RBIs, Steals, Strikeouts, Walks, Starters); `scripts/mlb-record.js` freezes each board before first pitch and grades it (`mlb/engine-record.json`). 2026 is in it as a replay (`mlb_record_seed.mjs`): real line-ups and the closing total, so slightly kinder than a live night.
-The old boards came off because the engine beat them on the same 2026 games (`mlb_engine_vs_old.py`, log loss): pitcher strikeouts .6895 -> .6631 (t -7.9), pitcher walks .6785 -> .6720, a hitter's 1+ strikeout .6426 -> .6390, 1+ walk .5968 -> .5952.
+The old boards came off because the engine beat them on the same 2026 games (`mlb_engine_vs_old.py`, log loss): pitcher strikeouts .6895 -> .6643 (t -7.6), pitcher walks .6785 -> .6701, a hitter's 1+ strikeout .6426 -> .6390, 1+ walk .5968 -> .5946.
 
-**Open: the highest homer prices ran too high in 2026.** The top 2%: 28.0% said, 23.5% happened (2025: 28.2 / 28.2). Slope of results on our price .968 +-.031 in 2025, .872 +-.030 in 2026 (1 is right). What leans on power inherits it, top 10 a night, said / happened: RBIs 41.8 / 37.2, runs 53.9 / 51.0, total bases and H+R+RBI too. Hits, singles, triples and strikeouts are right at the top.
-Where it sits: the hitter's own level is right (1.14 / 1.01); the night he shares with his team (arm, park, weather) is overstated in both years (.86 / .85). Not tuned: these games are used up. It's the first thing in the homer swap, and the Results tabs show the gap as it is.
+### Homers ran too high at the top (1/02)
+
+First look: the top 2% of 2026 homer prices said 28.0%, 23.5% happened. Three causes, in order of size:
+
+1. **The replay had no betting total in it.** The `site` runs were started without `{"tt":1}`, though the Results and Models pages said the closing total was in. Found because the market's gap carried a leftover weight of z 5-7 on every market. With it in: 28.2 said, 25.7 happened. Everything reseeded; the run command in the scripts is fixed.
+2. **Old trips counted as much as new ones.** From August on every season (2024, 2025, 2026), homers, strikeouts and walks were all about .1 too spread out. A record now keeps 99% of its weight each game day (`M.rec`, half after about 70 days). Chosen on 2024 and late 2025, and 2026 picked nearly the same value on all five branches tested. Walks gained most (1+ walk 2026 .59325 -> .59257, t -4); homers and strikeouts a little; hits nothing.
+3. **Homers were still spread too wide over a whole game**: slope .97 in 2025, .90 in 2026, .932 +-.022 together. One number pulls them in (`M.damp`, .93 live).
+
+The live model's weights come from all three seasons (`b`). A replay of 2026 (`B25=1`) uses 2025's weights (`b25`) and 2025's spread (.97), so the record stays a test: top 10 homers a night 24.5 said, 22.7 happened; RBIs 42.3 / 38.9; runs 54.4 / 52.8. 2026 was a flatter year than 2025 and no honest setting makes it perfect.
+
+**Left alone:** part of the August drop is still there after the fade (homers about -.1 in each of three seasons, z -3; milder on walks and strikeouts). Not tied to sample size (two-season test) and no single input carries it, so no "from August" rule was written. Check it again in August 2027. Shrinks re-picked on a late season didn't help.
+
+**One grade against the closes after everything was frozen** (`mlb_site_grade.py site`, `mlb_arm_grade.py site`), main lines, ours minus the close: hits +.0006, singles +.0002, doubles +.0008, triples -.0019, homers +.0012, total bases 1.5 +.0010, runs +.0016, RBIs +.0013, H+R+RBI 1.5 +.0013, batter strikeouts -.0004, batter walks +.0005; starters: strikeouts +.0084, outs +.0182, hits +.0049, earned runs +.0074, walks +.0055. Strikeouts (z 4.3), walks (4.0), singles (2.8) and triples (3.9) add beside the market.
+
+Refit order: `fit` each branch (3 at a time, about 2 min), `join` and then the sims with no total (`B25=1 ... sim 4000 <0-4> 5 '' site`), `mlb_total_join.py site`, `env`, paste it into `blank()` and the model, sims again with `{"tt":1}`, the chk runs, `mlb_live_check.mjs`, `sources`, `mlb_record_seed.mjs`, `model_audit.py mlb-engine`. `judge` compares two models branch by branch.

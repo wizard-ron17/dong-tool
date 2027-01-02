@@ -30,8 +30,11 @@ const parkDev = (st, v, s, j) => { const x = st.park[parkKey(v, s)]; return x ? 
 /** How far this season's trips have run from what we priced, on the log-odds scale: the ball and the strike zone change from year to year. */
 const drift = (st, j, M) => st.cal[2 * j + 1] / (st.cal[2 * j] + (M.calK ?? CAL_K));
 
-/** Call once a day, before its games are added: older misses fade. */
-function newDay(st, M) { const f = M.fade ?? 1; for (let i = 0; i < st.cal.length; i++) st.cal[i] *= f; }
+/** Call once a day, before its games are added: our older misses fade (M.fade), and so does this season's record of every hitter, arm and bullpen (M.rec: half its weight after about 70 days). */
+function newDay(st, M) {
+  const f = M.fade ?? 1, r = M.rec ?? 1; for (let i = 0; i < st.cal.length; i++) st.cal[i] *= f;
+  if (r < 1) for (const m of [st.bat, st.pit, st.pen]) for (const k in m) { const c = m[k][0]; for (let i = 0; i < c.length; i++) c[i] *= r; }
+}
 /** One finished trip (with M and the night's h, tto, slot, temp, wind, it also keeps score of our own price): { b, p, pt (fielding team), sp (1 = the starter), s (1 = bats left), t (1 = throws left), e, c (the CH values of a ball in play, null = not measured), v (park) }. */
 function add(st, a, M) {
   const ask = ASK[a.e], B = two(st.bat, a.b), P = two(st.pit, a.p), N = a.sp ? null : two(st.pen, a.pt), K = st.park[parkKey(a.v, a.s)] ?? (st.park[parkKey(a.v, a.s)] = new Float64Array(2 * J));

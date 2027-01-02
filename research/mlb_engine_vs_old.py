@@ -1,5 +1,5 @@
 """The engine against the prices /mlb already shows, on the same 2026 starts and hitter-games, scored on results only (no closes).
-   node research/mlb_engine.mjs sim 4000 <0-4> 5 '' site   first. Needs mlb_kbb_replay.parquet (the boards' old projections)."""
+   node research/mlb_engine.mjs sim 4000 <0-4> 5 '{"tt":1}' site   (with B25=1: 2025's weights)   first. Needs mlb_kbb_replay.parquet (the boards' old projections)."""
 import json, glob, os, sys
 import numpy as np, pandas as pd
 from scipy.stats import poisson
