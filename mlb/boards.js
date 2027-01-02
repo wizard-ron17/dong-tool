@@ -174,7 +174,7 @@
   const card = (kind, r, open, at) => `<div class="eb-card${r.off ? ' eb-off' : ''}" onclick="${open(r)}"${at(r)}>
       <div class="eb-rank">${r.rank}</div>${face(r.pid)}
       <div class="eb-info"><div class="eb-nm">${nm(r)}${injChip(r.pid)}${flags(kind, r)}${late(kind, r)}</div>
-        <div class="eb-line">${teamLogoImg(r.team, 'team-logo')} ${K[kind].arm ? vs(r) : `${esc(r.team)} vs ${esc(compactPlayerName(r.arm || r.opp))}`} · ${tm(r.start)}<span class="eb-pj"><b>${r.mu.toFixed(dp(kind))}</b> proj</span></div></div>
+        <div class="eb-line">${teamLogoImg(r.team, 'team-logo')} ${K[kind].arm ? vs(r) : `${esc(r.team)} vs ${esc(compactPlayerName(r.arm || r.opp))}`} · <span style="white-space:nowrap">${tm(r.start)}</span> <span class="eb-pj"><b>${r.mu.toFixed(dp(kind))}</b> proj</span></div></div>
       <div class="eb-facts">${facts(kind, r).map(([v, l]) => `<span class="eb-f"><b>${v ?? '—'}</b> ${l}</span>`).join('')}</div>
       <div class="eb-price"><span class="eb-odds${r.p < 0.5 ? ' dog' : ''}">${price(r.p)}</span><span class="eb-pct">${yes(kind) ? lineTxt(kind, r) : uiSd(parSideLine(r))} · ${Odds.pct(r.p)}</span></div></div>`;
   function table(kind, list, open, at) {

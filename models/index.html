@@ -280,7 +280,7 @@
     NFL: { ico: '<img class="sp-logo" src="/icons/nfl-logo.svg" alt="">', name: 'NFL', app: '/nfl/', blurb: 'Nine seasons of nflverse play-by-play and snap counts. Touchdowns are the flagship; the yardage markets are harder by design (see the note on their lines).' },
     NHL: { ico: '<img class="sp-logo" src="/icons/nhl-logo.svg" alt="">', name: 'NHL', app: '/nhl/', blurb: 'The NHL\'s own API, three seasons of every skater and goalie game. Ice time is the single most reliable input in any sport we model.' },
     NBA: { ico: '<img class="sp-logo" src="/icons/nba-logo.svg" alt="">', name: 'NBA', app: '/nba/', blurb: 'ESPN box scores, five seasons. Minutes drive nearly everything, which is why the ranking numbers run high: the market knows minutes too.' },
-    MLB: { ico: '<img class="sp-logo" src="/icons/logo.svg" alt="">', name: 'MLB', app: '/mlb/', blurb: 'One model prices every hitter and starting pitcher market by playing out the game. It\'s scored on all of 2026 played again, using only what was known before each game plus the closing total. The two homer lists are scored on their live picks; they publish a score, not a probability, so they get ranking numbers only.' },
+    MLB: { ico: '<img class="sp-logo" src="/icons/logo.svg" alt="">', name: 'MLB', app: '/mlb/', blurb: 'One model prices every hitter and starting pitcher market by playing out the game. It\'s scored on all of 2026 played again, using only what was known before each game plus the closing total. Most of it was learned from 2024 and 2025, but some parts were set on games through August 6, so 2026 flatters it a little. The two homer lists are scored on their live picks; they publish a score, not a probability, so they get ranking numbers only.' },
     Soccer: { ico: '<img class="sp-logo" src="/icons/soccer-logo.svg" alt="">', name: 'Soccer', app: '/soccer/', blurb: 'ESPN box scores from eight competitions: the five big European leagues, the Champions League, the Europa League and MLS. Whether a player starts matters most, so every price is "if he plays" and sharpens when lineups post.' },
   };
   const ICO = Object.fromEntries(Object.entries(SPORT).map(([k, v]) => [k, v.ico]));
@@ -433,7 +433,7 @@
       ${m.auc != null && m.cal ? `<div class="cal">${m.cal.map(([k, pr, act]) => `<div class="cal-row"><span>board's ${k}</span><span>priced <b>${pc(pr)}</b></span><span>hit <b>${pc(act)}</b></span></div>`).join('')}</div>` : ''}
       ${(HOW[m.sport + '|' + m.market] ?? HOW[m.sport + '|' + g.ms[0].market]) ? `<div class="m-how">${HOW[m.sport + '|' + m.market] ?? HOW[m.sport + '|' + g.ms[0].market]}</div>` : ''}
       ${m.note ? `<div class="m-note">${esc(m.note)}</div>` : ''}
-      <div class="m-foot"><span>${m.n.toLocaleString()} ${/^HR Picks/.test(m.market) ? 'graded' : 'walk-forward'} predictions</span><span>${typeof m.seasons === 'number' ? m.seasons + ' season' + (m.seasons === 1 ? '' : 's') : esc(m.seasons)}</span></div>
+      <div class="m-foot"><span>${m.n.toLocaleString()} ${m.sport !== 'MLB' ? 'walk-forward' : /^HR Picks/.test(m.market) ? 'graded' : 'replayed'} predictions</span><span>${typeof m.seasons === 'number' ? m.seasons + ' season' + (m.seasons === 1 ? '' : 's') : esc(m.seasons)}</span></div>
     </div>`;
   }
 

@@ -218,7 +218,7 @@ function labels(pathname, title) {
 function cardFor(pathname, title, desc) {
   const segs = (pathname || '/').split('/').filter(Boolean), lg = segs[0] === 'soccer' && SOCCER_LG[segs[1]] ? segs.splice(1, 1)[0] : null;     // a league link's tool is its next part
   const sub = segs[0] === 'nfl' && segs[1] === 'yards' && segs.length === 3 && ['pass', 'rush', 'rec', 'rr'].includes(segs[2]);   // /nfl/yards/<market>
-  if (segs[0] === 'mlb' && segs.length === 3 && ['hits', 'runs', 'starters', 'pitcherks', 'pitcherwalks'].includes(segs[1])) segs.splice(1, 2, `${segs[1]}-${segs[2]}`);      // /mlb/hits/doubles
+  if (segs[0] === 'mlb' && segs.length === 3 && segs[2] !== 'results' && ['hits', 'runs', 'starters', 'pitcherks', 'pitcherwalks'].includes(segs[1])) segs.splice(1, 2, `${segs[1]}-${segs[2]}`);      // /mlb/hits/doubles
   if (!(segs.length === 2 || sub) || !SPORT[segs[0]] || !/^[a-z-]+$/.test(segs[1])) return null;
   const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });   // a new URL each day, so crawlers re-fetch
   const q = new URLSearchParams({ d: day, t: title.split(' · ')[0], s: desc });
