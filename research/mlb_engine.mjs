@@ -1,0 +1,84 @@
+// Fit and replay the MLB batter engine (scripts/mlb-engine.js) on every trip since 2024, each priced off the days before it.
+//   python3 research/mlb_engine_export.py; node research/mlb_engine.mjs fit      weights on Apr 15 2025 - season's end (2024 is history), shrinks picked on 2026 to Aug 6; writes mlb_engine_model.json
+//   node research/mlb_engine.mjs rows     prices every starting batter of 2025-26 -> .cache/mlb_engine/rows.json
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import * as E from '../scripts/mlb-engine.js';
+const H = path.dirname(fileURLToPath(import.meta.url)), C = H + '/.cache/mlb_engine/', J = E.NODE.length, NF = E.FEAT.length;
+const I = JSON.parse(fs.readFileSync(C + 'in.json')), P = I.pa, S = I.st, N = P.d.length, FIX = (t) => t === 'OAK' ? 'ATH' : t;
+const WD = { 'Out To CF': 1, 'Out To LF': 0.8, 'Out To RF': 0.8, 'In From CF': -1, 'In From LF': -0.8, 'In From RF': -0.8 };
+const wx = (g) => { const [, , t, w, d, c] = I.gm[g], shut = /Roof Closed|Dome/.test(c || ''); return shut ? [72, 0] : [t ?? 72, (w ?? 0) * (WD[d] ?? 0)]; };
+const WX = Object.fromEntries(Object.keys(I.gm).map((g) => [g, wx(g)]));
+const SLOT = new Map(S.g.map((g, i) => [g * 1e6 + S.b[i] % 1e6, S.sl[i]]));
+const paRow = (i) => ({ b: P.b[i], p: P.p[i], pt: FIX(P.pt[i]), sp: P.sp[i], s: P.s[i], t: P.t[i], e: P.e[i], q: P.q[i], v: I.gm[P.g[i]][1] });
+const SEED = JSON.parse(fs.readFileSync(C + 'seed.json')), FADE = +(process.env.FADE ?? 0.6);
+/** 2021-23 as 'last season', each year back counting FADE as much. */
+function seed(st) { for (const y of ['2023', '2022', '2021']) { const f = FADE ** (2023 - y); for (const m of ['bat', 'pit']) for (const [id, v] of Object.entries(SEED[y][m])) { const x = (st[m][id] ??= [new Float64Array(16), new Float64Array(16)])[1]; for (let i = 0; i < 16; i++) x[i] += f * v[i]; } if (y === '2023') for (const v of Object.values(SEED[y].bat)) for (let i = 0; i < 16; i++) st.lg[1][i] += v[i]; } }
+/** Walks the seasons a day at a time: onDay(date, first, last, state) sees only earlier days. */
+function walk(onDay, M) {
+  const st = E.newState(); seed(st); let i = 0, yr = P.d[0].slice(0, 4);
+  while (i < N) {
+    const d = P.d[i]; let e = i; while (e < N && P.d[e] === d) e++; if (d.slice(0, 4) !== yr) { E.roll(st, FADE); yr = d.slice(0, 4); }
+    onDay(d, i, e, st); const bf = new Map(), seen = new Map(); for (let x = i; x < e; x++) { const a = paRow(x); if (M && d > '2025-04-14') { const k = P.g[x] + '|' + a.b + '|' + a.p, n = seen.get(k) || 0; seen.set(k, n + 1); [a.temp, a.wind] = WX[P.g[x]]; a.h = P.top[x] ? 0 : 1; a.tto = a.sp ? n : 0; a.slot = SLOT.get(P.g[x] * 1e6 + a.b % 1e6) ?? 9; E.add(st, a, M); } else E.add(st, a); if (a.sp) { const k = P.g[x] + '|' + a.p; bf.set(k, (bf.get(k) || 0) + 1); } } for (const [k, n] of bf) E.addStart(st, k.split('|')[1], n);
+    i = e;
+  }
+  return st;
+}
+const K0 = { k: [60, 120, 400], bb: [120, 200, 600], hbp: [250, 500, 1500], hr: [220, 600, 1500], hit: [450, 1500, 3000], xb: [300, 1000, 2000], d3: [200, 800, 2000] };
+const blank = () => ({ w: 0.5, brl: [60, 200], bfSd: 4.3, night: 0.45, swing: [-0.1, 0.28, 0, 0.08, 0.22, 0, 0], node: Object.fromEntries(E.NODE.map((n) => [n, { k: K0[n], b: new Array(NF).fill(0) }])) });
+// Counts behind every rate, kept raw, so shrinks can be tried without walking the seasons again
+function gather(from) {
+  const R = []; const seen = new Map(); let g0 = null;
+  walk((d, a, z, st) => {
+    if (d < from) return; const lg = Array.from({ length: J + 1 }, (_, j) => E.lgRate(st, j));
+    for (let i = a; i < z; i++) {
+      if (P.g[i] !== g0) { g0 = P.g[i]; seen.clear(); } const r = paRow(i), k = r.b + '|' + r.p, tto = seen.get(k) || 0; seen.set(k, tto + 1);
+      const B = st.bat[r.b], A = r.sp ? st.pit[r.p] : st.pen[r.pt], [T, W] = WX[P.g[i]], cp = (x) => x ? [Float32Array.from(x[0]), Float32Array.from(x[1])] : null;
+      R.push({ d, e: r.e, sp: r.sp, B: cp(B), A: cp(A), lg, park: Float32Array.from({ length: J }, (_, j) => E.parkDev(st, r.v, r.s, j)), s: r.s, t: r.t, h: P.top[i] ? 0 : 1, tto, sl: SLOT.get(P.g[i] * 1e6 + r.b % 1e6) ?? 9, T, W });
+    }
+  }); return R;
+}
+const clip = (p) => Math.min(1 - 1e-5, Math.max(1e-5, p)), dv = (x, j, k, w, lg, L) => { if (!x) return 0; const n = x[0][2 * j] + w * x[1][2 * j], s = x[0][2 * j + 1] + w * x[1][2 * j + 1]; return E.logit(clip((s + k * lg) / (n + k))) - L; };
+const USE = E.NODE.map((n, j) => E.FEAT.map((f) => !(j < 3 && /Brl|temp|wind/.test(f)) && !(j > 5 && /tto|Brl|sameL/.test(f))));
+/** The branch's table: one row a trip that reached it. */
+function table(R, j, k, w, brl) {
+  const Q = R.filter((r) => E.ASK[r.e][j] >= 0), n = Q.length, X = new Float64Array(n * NF), y = new Uint8Array(n), o = new Float64Array(n);
+  Q.forEach((r, i) => {
+    const lg = r.lg[j], L = E.logit(lg), q = i * NF, same = r.s ? r.t : 1 - r.t; y[i] = E.ASK[r.e][j]; o[i] = L; X[q] = 1; X[q + 1] = dv(r.B, j, k[0], w, lg, L); X[q + (r.sp ? 2 : 3)] = dv(r.A, j, r.sp ? k[1] : k[2], w, lg, L); X[q + 4] = r.sp ? 0 : 1; X[q + 5] = r.s; X[q + 6] = same; X[q + 7] = same * r.s; X[q + 8] = r.h; X[q + 9] = r.park[j]; if (r.sp) { X[q + 10] = r.tto === 1 ? 1 : 0; X[q + 11] = r.tto >= 2 ? 1 : 0; } X[q + 12] = (r.sl - 5) / 4;
+    if (j >= 3) { const b = r.lg[E.BRL], bl = E.logit(b); X[q + 13] = dv(r.B, E.BRL, brl[0], w, b, bl); X[q + 14] = dv(r.A, E.BRL, brl[1], w, b, bl); X[q + 15] = (r.T - 72) / 10; X[q + 16] = r.W / 10; }
+  }); return { X, y, o, n, Q };
+}
+function newton({ X, y, o, n }, use, ridge = 2) {
+  const id = use.map((u, i) => u ? i : -1).filter((i) => i >= 0), m = id.length, b = new Float64Array(NF); let A;
+  for (let it = 0; it < 6; it++) {
+    A = Array.from({ length: m }, (_, r) => { const a = new Float64Array(m + 1); a[r] = ridge; a[m] = -ridge * b[id[r]]; return a; });
+    for (let i = 0; i < n; i++) { const q = i * NF; let z = o[i]; for (const f of id) z += b[f] * X[q + f]; const p = E.expit(z), v = p * (1 - p), e = y[i] - p; for (let r = 0; r < m; r++) { const x = X[q + id[r]]; if (!x) continue; const a = A[r]; a[m] += x * e; for (let c = r; c < m; c++) a[c] += v * x * X[q + id[c]]; } }
+    for (let r = 0; r < m; r++) for (let c = 0; c < r; c++) A[r][c] = A[c][r]; const H0 = A.map((r) => Float64Array.from(r));
+    for (let r = 0; r < m; r++) { const d = A[r][r]; for (let c = r; c <= m; c++) A[r][c] /= d; for (let k = 0; k < m; k++) if (k !== r) { const f = A[k][r]; if (f) for (let c = r; c <= m; c++) A[k][c] -= f * A[r][c]; } } let s = 0; for (let r = 0; r < m; r++) { b[id[r]] += A[r][m]; s += Math.abs(A[r][m]); } A = H0; if (s < 1e-5) break;
+  }
+  return { b: Array.from(b), z: id.map((f, r) => [E.FEAT[f], b[f], b[f] * Math.sqrt(A[r][r])]) };
+}
+const loss = ({ X, y, o, n }, b) => { let s = 0; for (let i = 0; i < n; i++) { let z = o[i]; const q = i * NF; for (let f = 0; f < NF; f++) z += b[f] * X[q + f]; s += y[i] ? Math.log1p(Math.exp(-z)) : Math.log1p(Math.exp(z)); } return s / n; };
+if (process.argv[2] === 'fit') {
+  const t0 = Date.now(), R = gather('2025-04-15'), A = R.filter((r) => r.d < '2026'), V = R.filter((r) => r.d > '2026' && r.d < '2026-08-07'), M = blank(); console.log(A.length, 'to fit,', V.length, 'to pick on', Math.round((Date.now() - t0) / 1e3) + 's');
+  const only = process.argv[3]?.split(',');
+  E.NODE.forEach((nm, j) => {
+    if (only && !only.includes(nm)) return; let k = [...K0[nm]], brl = [60, 200]; let w = M.w; const run = (k, w1 = w, b1 = brl) => { const f = newton(table(A, j, k, w1, b1), USE[j]); return [loss(table(V, j, k, w1, b1), f.b), f]; }; let best = run(k); const base = loss(table(V, j, k, M.w, brl), new Array(NF).fill(0));
+    for (const q of [0, 1, 2]) for (const m of [0.5, 2]) for (let s = 0; s < 3; s++) { const t = [...k]; t[q] = Math.round(t[q] * m); const r = run(t); if (r[0] < best[0] - 1e-7) { best = r; k = t; } else break; }
+    for (const w1 of [0.2, 0.35, 0.7, 1]) { const r = run(k, w1); if (r[0] < best[0] - 1e-7) { best = r; w = w1; } }
+    if (j > 2 && j < 6) for (const q of [0, 1]) for (const m of [0.5, 2]) for (let s = 0; s < 2; s++) { const t = [...brl]; t[q] = Math.round(t[q] * m); const r = run(k, w, t); if (r[0] < best[0] - 1e-7) { best = r; brl = t; } else break; }
+    M.node[nm] = { k, w, brl, b: best[1].b.map((x) => +x.toFixed(5)) }; const cut = USE[j].map((_, f) => f === 0); console.log(`${nm.padEnd(4)} w ${w} brl ${brl} shrink ${k.join('/')}  log loss ${best[0].toFixed(5)}  league only ${loss(table(V, j, k, M.w, brl), newton(table(A, j, k, M.w, brl), cut).b).toFixed(5)}  | ` + best[1].z.map(([f, b, z]) => `${f} ${b.toFixed(3)} (${z.toFixed(1)})`).join('  '), Math.round((Date.now() - t0) / 1e3) + 's');
+  });
+  const pa = [0, 1].map((h) => Array.from({ length: 9 }, (_, s) => { const c = new Array(7).fill(0); let n = 0; S.g.forEach((_, i) => { if (S.d[i] < '2026' && +!!S.h[i] === h && S.sl[i] === s + 1 && S.pa[i] > 0) { c[Math.min(7, S.pa[i]) - 1]++; n++; } }); return c.map((x) => +(x / n).toFixed(4)); })); M.pa = pa;
+  fs.writeFileSync(only ? C + `part-${only[0]}.json` : H + '/mlb_engine_model.json', JSON.stringify(M)); 
+} else if (process.argv[2] === 'join') {
+  const M = blank(); for (const n of E.NODE) { const x = JSON.parse(fs.readFileSync(C + `part-${n}.json`)); M.node[n] = x.node[n]; M.pa = x.pa; } fs.writeFileSync(H + '/mlb_engine_model.json', JSON.stringify(M));
+} else {
+  const M = JSON.parse(fs.readFileSync(H + '/mlb_engine_model.json')); if (process.argv[3]) Object.assign(M, JSON.parse(process.argv[3])); const OUT = process.argv[4] || 'rows.json', hand = new Map(), th = new Map(), by = new Map(), out = [], t0 = Date.now(); S.g.forEach((g, i) => { const d = S.d[i]; if (!by.has(d)) by.set(d, []); by.get(d).push(i); });
+  for (let i = 0; i < N; i++) { th.set(P.p[i], P.t[i]); const k = P.b[i]; if (!hand.has(k)) hand.set(k, [new Set(), new Set()]); hand.get(k)[P.t[i]].add(P.s[i]); }      // the side he bats from against each hand (a fixed trait, known beforehand)
+  const side = (b, t) => { const h = hand.get(b); if (!h) return 0; const s = h[t].size ? h[t] : h[1 - t]; return s.has(1) && !s.has(0) ? 1 : s.has(0) && !s.has(1) ? 0 : 1 - t; }, seen = new Set(), L = { h: 4, s1: 3, d2: 2, d3: 1, hr: 2, tb: 8, k: 3, bb: 2 };
+  walk((d, a, z, st) => {
+    if (d < '2025-04-01') return;
+    for (const i of by.get(d) || []) { const t = th.get(S.sp[i]) ?? 0, [T, W] = WX[S.g[i]], l = st.penL[FIX(S.op[i])], tl = l ? l[1] / l[0] : 0.27; const D = E.night(st, { b: S.b[i], sp: S.sp[i], opp: FIX(S.op[i]), s: side(S.b[i], t), sPen: side(S.b[i], 0) * (1 - tl) + side(S.b[i], 1) * tl, tSp: t, h: S.h[i] ? 1 : 0, v: I.gm[S.g[i]][1], slot: S.sl[i], temp: T, wind: W }, M); out.push([d, S.g[i], S.b[i], S.sl[i], ...Object.entries(L).flatMap(([s, n]) => Array.from({ length: n }, (_, x) => +E.atLeast(D[s], x + 1).toFixed(5)))]); }
+  }, M);
+  fs.writeFileSync(C + OUT, JSON.stringify({ cols: ['date', 'game_pk', 'pid', 'slot', ...Object.entries(L).flatMap(([s, n]) => Array.from({ length: n }, (_, x) => `${s}${x + 1}`))], rows: out })); console.log(out.length, 'batter nights', Math.round((Date.now() - t0) / 1e3) + 's');
+}
