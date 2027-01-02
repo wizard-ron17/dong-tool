@@ -268,28 +268,6 @@
   .rg-score img { width: 24px; height: 24px; object-fit: contain; }
   .rg-score .w { color: var(--accent); }
   .rg-end { font-family: var(--font-d); font-weight: 700; font-size: 0.66rem; letter-spacing: 0.06em; color: var(--gold); }
-  /* ── Tools menu (ported rule for rule from /nhl) ── */
-  @media (min-width: 601px) {
-    .nav-tools-menu { position: fixed; top: 50%; left: 50%; z-index: 240; width: min(880px, 92vw); max-height: min(80vh, 760px); overflow-y: auto; background: var(--surface1); border: 1px solid var(--border2); border-radius: 20px; padding: 1.1rem 1.2rem 1.3rem; box-shadow: rgba(0, 0, 0, 0.6) 0px 30px 90px; opacity: 0; transform: translate(-50%, -46%) scale(0.94); pointer-events: none; transition: opacity 0.18s, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1); display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }
-    .nav-tools-menu.open { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
-  }
-  .nav-tools-menu { --g1: #2a9fb5; --g2: #7a7ae8; --g3: #d24e8e; --g4: #c79a46; }
-  :root[data-theme="light"] .nav-tools-menu { --g1: #0097b3; --g2: #6060d8; --g3: #c73c80; --g4: #a87a22; }
-  @media (max-width: 600px) {
-    .nav-tools-menu { position: fixed; z-index: 240; background: var(--surface1); top: auto; left: var(--nav-side); right: var(--nav-side); bottom: calc(var(--nav-bottom) + var(--nav-h) + 0.5rem); min-width: 0px; width: auto; border: 1px solid var(--border2); border-radius: 20px; padding: 0.55rem 0.6rem 0.65rem; opacity: 1; transform: translateY(135%); visibility: hidden; transition: transform 0.24s, visibility linear 0.24s; box-shadow: rgba(0, 0, 0, 0.5) 0px 10px 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; max-height: calc(100dvh - var(--nav-bottom) - var(--nav-h) - 2rem); overflow-y: auto; }
-    .nav-tools-menu.open { transform: none; visibility: visible; transition: transform 0.24s; }
-  }
-  @media (min-width: 601px) {
-    .nav-menu-group { grid-column: 1 / -1; }
-  }
-  .nav-menu-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.655rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); padding: 0.55rem 0.3rem 0.15rem; }
-  .nav-menu-item.active { border-color: var(--gc); }
-  @media (max-width: 600px) {
-    .nav-menu-group { grid-column: 1 / -1; padding: 0.4rem 0.25rem 0.05rem; }
-  }
-  /* the tool you're on */
-  .nav-menu-item.active { box-shadow: inset 0 0 0 1.5px var(--gc); }
-  .nm-soon { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); margin-left: 0.35rem; }
   /* ── Board chrome, filters, rows, tables and the ladder card: ported from /nhl rule for rule ── */
   .pm.gmm { max-width: 1000px; }
   @media (max-width: 620px) {
@@ -552,13 +530,12 @@
 <script>
   // The shared chrome (/chrome.js): what differs per app. Tools = the Tools menu, in order.
   RonChrome.mount({ sport: "soccer", season: "2026", credit: "A goal tool", tools: [
-    {"group": "Props", "g": "g1"},
+    {"group": "Player Props", "g": "g1"},
     {"nav": "goals", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 19V6h19v13\"/><path d=\"M7.5 6v13M12 6v13M16.5 6v13M2.5 10.5h19M2.5 15h19\" stroke-width=\"1.2\" opacity=\"0.6\"/></svg>", "name": "Goals", "desc": "Every player priced to score, score first or score twice &mdash; his minutes, his shooting, his penalties and the goals the line expects from his team."},
     {"nav": "assists", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"5\" cy=\"17.5\" r=\"2.6\"/><path d=\"M8.5 14.5C11 9.5 14.5 7 20 6.5M15.8 3.5L20.5 6.4 17.6 11\"/></svg>", "name": "Assists", "desc": "Every player priced to set up a goal &mdash; the chances he makes, his minutes and the goals the line expects from his team."},
     {"nav": "cards", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"9.5\" y=\"3\" width=\"10\" height=\"14\" rx=\"1.6\"/><path d=\"M6 7.2l-1.6.5a1.6 1.6 0 0 0-1 2l3.2 9.9a1.6 1.6 0 0 0 2 1l5.6-1.8\"/></svg>", "name": "Cards", "desc": "Every player priced to be booked &mdash; his fouls, his cards, his minutes and how often this opponent gets men carded."},
     {"nav": "shots", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3.8\"/><path d=\"M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5\"/></svg>", "name": "Shots", "desc": "Shots and shots on target for every player, priced at every line &mdash; his role, his shooting and the opponent."},
     {"nav": "pairs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8.5\" cy=\"9\" r=\"3.2\"/><circle cx=\"15.5\" cy=\"9\" r=\"3.2\"/><path d=\"M3.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8M10.5 19.5c.6-3 2.6-4.8 5-4.8s4.4 1.8 5 4.8\"/></svg>", "name": "Pairs", "desc": "Who sets up whom and who scores together &mdash; two players in one game, priced as the pair really lands."},
-    {"group": "Season", "g": "g2"},
     {"nav": "futures", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "League winners, top 4, relegation and top scorer: every book side by side, with the market's fair.", "isNew": true}
   ] });
 </script>

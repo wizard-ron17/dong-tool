@@ -282,30 +282,6 @@
   .rg-score img { width: 24px; height: 24px; object-fit: contain; }
   .rg-score .w { color: var(--accent); }
   .rg-end { font-family: var(--font-d); font-weight: 700; font-size: 0.66rem; letter-spacing: 0.06em; color: var(--gold); }
-  /* ── Tools menu (ported rule for rule from /nhl) ── */
-  @media (min-width: 601px) {
-    .nav-tools-menu { position: fixed; top: 50%; left: 50%; z-index: 240; width: min(880px, 92vw); max-height: min(80vh, 760px); overflow-y: auto; background: var(--surface1); border: 1px solid var(--border2); border-radius: 20px; padding: 1.1rem 1.2rem 1.3rem; box-shadow: rgba(0, 0, 0, 0.6) 0px 30px 90px; opacity: 0; transform: translate(-50%, -46%) scale(0.94); pointer-events: none; transition: opacity 0.18s, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1); display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }
-    .nav-tools-menu.open { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
-  }
-  .nav-tools-menu { --g1: #2a9fb5; --g2: #7a7ae8; --g3: #d24e8e; --g4: #c79a46; }
-  :root[data-theme="light"] .nav-tools-menu { --g1: #0097b3; --g2: #6060d8; --g3: #c73c80; --g4: #a87a22; }
-  @media (max-width: 600px) {
-    .nav-tools-menu { position: fixed; z-index: 240; background: var(--surface1); top: auto; left: var(--nav-side); right: var(--nav-side); bottom: calc(var(--nav-bottom) + var(--nav-h) + 0.5rem); min-width: 0px; width: auto; border: 1px solid var(--border2); border-radius: 20px; padding: 0.55rem 0.6rem 0.65rem; opacity: 1; transform: translateY(135%); visibility: hidden; transition: transform 0.24s, visibility linear 0.24s; box-shadow: rgba(0, 0, 0, 0.5) 0px 10px 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; max-height: calc(100dvh - var(--nav-bottom) - var(--nav-h) - 2rem); overflow-y: auto; }
-    .nav-tools-menu.open { transform: none; visibility: visible; transition: transform 0.24s; }
-  }
-  @media (min-width: 601px) {
-    .nav-menu-group { grid-column: 1 / -1; }
-  }
-  .nav-menu-item.g4 { --gc: var(--g4); }
-  .nav-menu-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.655rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); padding: 0.55rem 0.3rem 0.15rem; }
-  .nav-menu-group.g4 { color: var(--g4); }
-  .nav-menu-item.active { border-color: var(--gc); }
-  @media (max-width: 600px) {
-    .nav-menu-group { grid-column: 1 / -1; padding: 0.4rem 0.25rem 0.05rem; }
-  }
-  /* the tool you're on */
-  .nav-menu-item.active { box-shadow: inset 0 0 0 1.5px var(--gc); }
-  .nm-soon { font-size: 0.56rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); margin-left: 0.35rem; }
   /* ── Board chrome, filters, rows, tables and the ladder card: ported from /nhl rule for rule ── */
   .pm.gmm { max-width: 1000px; }
   @media (max-width: 620px) {
@@ -1040,20 +1016,17 @@
 <script>
   // The shared chrome (/chrome.js): what differs per app. Tools = the Tools menu, in order.
   RonChrome.mount({ sport: "nba", season: "2026-27", credit: "A hoop tool", tools: [
-    {"group": "Offense", "g": "g1"},
+    {"group": "Player Props", "g": "g1"},
     {"nav": "threes", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M3.5 12h17M12 3.5v17M6.6 5.9c2.8 3.2 2.8 8.9 0 12.2M17.4 5.9c-2.8 3.2-2.8 8.9 0 12.2\"/></svg>", "name": "Threes", "desc": "Every rotation player priced 1+ to 5+ made threes &mdash; minutes, his shooting rate and the matchup."},
     {"nav": "points", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 19h16M7 19V11M12 19V6M17 19v-5\"/></svg>", "name": "Points", "desc": "Points, rebounds, assists and PRA for every rotation player, priced at every line."},
     {"nav": "first", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5v5l3 2\"/></svg>", "name": "First Basket", "desc": "Who scores the game&rsquo;s first points (free throws count) &mdash; the tip, the line, his own record, his shots and free throws."},
-    {"group": "Defense", "g": "g3"},
-    {"nav": "stocks", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.5l7 2.5v5.5c0 4-3 7.3-7 9-4-1.7-7-5-7-9V6z\"/><path d=\"M9 12l2 2 4-4\"/></svg>", "name": "Steals &amp; Blocks", "desc": "Steals, blocks and stocks for every rotation player."},
-    {"group": "Combos", "g": "g2"},
-    {"nav": "doubles", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"8.5\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/></svg>", "name": "Double &amp; Triple-Doubles", "desc": "Two or three categories at 10+, priced together over his minutes."},
-    {"group": "Watchlists", "g": "g4"},
+    {"nav": "stocks", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.5l7 2.5v5.5c0 4-3 7.3-7 9-4-1.7-7-5-7-9V6z\"/><path d=\"M9 12l2 2 4-4\"/></svg>", "name": "Steals &amp; Blocks", "desc": "Steals, blocks and stocks for every rotation player."},
+    {"nav": "doubles", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"8.5\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/></svg>", "name": "Double &amp; Triple-Doubles", "desc": "Two or three categories at 10+, priced together over his minutes."},
+    {"group": "Watch Lists", "g": "g4"},
     {"nav": "due", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 3.5h11M6.5 20.5h11M8 3.5v2.6L12 12 8 17.9v2.6M16 3.5v2.6L12 12l4 5.9v2.6\"/></svg>", "name": "Due", "desc": "Droughts on tonight's board &mdash; threes, double-doubles, triple-doubles and first baskets."},
     {"nav": "milestones", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 21V3M6 4h11l-2.2 3L17 10H6\"/></svg>", "name": "Milestones", "desc": "Who's closing on a round number &mdash; career points, rebounds, assists, threes and more."},
     {"nav": "birthdays", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating this week, who plays on the day, and whether it matters."},
     {"nav": null, "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 21c4 0 7-2.7 7-6.6 0-3.1-2.1-5.2-3.4-6.6-.4 1.9-1.4 3-2.6 3.6.2-3.4-1.6-6.2-4.5-7.9.3 3.3-2.5 5.4-3.6 7.5A6.6 6.6 0 0 0 5 14.4C5 18.3 8 21 12 21z\"/></svg>", "name": "Heating Up<span class=\"nm-soon\">Soon</span>", "desc": "Role changes and hot hands &mdash; rising minutes, shots and starts.", "soon": true},
-    {"group": "Season", "g": "g4"},
     {"nav": "futures", "g": "g4", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "Champion, conferences, win totals and awards: every book side by side, with the market's fair.", "isNew": true}
   ] });
 </script>

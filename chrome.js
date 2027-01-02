@@ -90,25 +90,31 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   #nav-tools-btn { position: relative; color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
   #nav-tools-btn:hover:not(.active):not(:disabled) { color: var(--accent); background: color-mix(in srgb, var(--accent) 19%, transparent); }
   #nav-tools-btn.active { color: #04170f; background: var(--accent); }
-  .nav-menu-item { --gc: var(--accent); }
-  .nav-menu-item.g1 { --gc: var(--g1); }
-  .nav-menu-item.g2 { --gc: var(--g2); }
-  .nav-menu-item.g3 { --gc: var(--g3); }
-  .nav-menu-group::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-  .nav-menu-group.g1 { color: var(--g1); }
-  .nav-menu-group.g2 { color: var(--g2); }
-  .nav-menu-group.g3 { color: var(--g3); }
-  .nav-menu-group:first-child { padding-top: 0.15rem; }
-  .nav-menu-item { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.3rem; width: 100%; background: var(--surface0); border: none; border-radius: 11px; padding: 0.6rem 0.4rem; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.15s; }
-  .nav-menu-item:hover:not(:disabled) { background: var(--surface2); }
+  /* Tools menu (1/02: redrawn, every rule here and none in the pages). Small tiles, an icon and a name; what a tool does shows when it's pointed at. Futures, on
+     every sport, is the one row along the bottom. A section has one colour, never from the good / bad ramp. */
+  .nav-tools-menu { --g1: #2a9fb5; --g2: #7a7ae8; --g3: #d24e8e; --g4: #c79a46; position: fixed; z-index: 240; background: var(--surface1); border: 1px solid var(--border2); border-radius: 20px; overflow-y: auto; }
+  :root[data-theme="light"] .nav-tools-menu { --g1: #0097b3; --g2: #6060d8; --g3: #c73c80; --g4: #a87a22; }
+  .nav-tools-menu .g1 { --gc: var(--g1); } .nav-tools-menu .g2 { --gc: var(--g2); } .nav-tools-menu .g3 { --gc: var(--g3); } .nav-tools-menu .g4 { --gc: var(--g4); }
+  .nav-menu-group { font-size: 0.655rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--gc); }
+  .nt-row { display: grid; gap: 0.4rem; }
+  .nav-menu-item { position: relative; display: flex; align-items: center; min-width: 0; width: 100%; cursor: pointer; border-radius: 12px; background: color-mix(in srgb, var(--gc) 7%, var(--surface0)); border: 1px solid color-mix(in srgb, var(--gc) 20%, var(--border)); transition: background 0.15s, border-color 0.15s; }
+  .nav-menu-item:hover:not(:disabled), .nav-menu-item:focus-visible { border-color: var(--gc); background: color-mix(in srgb, var(--gc) 16%, var(--surface0)); }
+  .nav-menu-item.active { border-color: var(--gc); box-shadow: inset 0 0 0 1px var(--gc); }
   .nav-menu-item:disabled { opacity: 0.32; cursor: not-allowed; }
-  .nav-menu-item svg { width: 21px; height: 21px; flex-shrink: 0; color: var(--muted); }
-  .nm-chip { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--gc) 18%, transparent); color: var(--gc); }
-  .nav-menu-item .nm-chip svg { width: 18px; height: 18px; color: inherit; }
-  .nav-menu-item .nm-name { font-family: var(--font-d); font-size: 1.06rem; font-weight: 700; color: var(--text); display: block; line-height: 1.2; letter-spacing: 0.005em; }
-  .nav-menu-item .nm-desc { display: block; font-size: 0.735rem; line-height: 1.35; color: var(--dim); }
-  .nm-go { margin-left: auto; align-self: center; flex-shrink: 0; color: var(--dim); font-size: 0.9rem; line-height: 1; transition: color 0.14s, transform 0.14s; }
+  .nm-chip { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--gc) 18%, transparent); color: var(--gc); }
+  .nm-chip svg { width: 17px; height: 17px; }
+  .nm-name { font-family: var(--font-d); font-size: 1rem; font-weight: 700; color: var(--text); line-height: 1.15; min-width: 0; }
   .nav-menu-item.active .nm-name { color: var(--gc); }
+  .nav-menu-item .nm-vs { display: table; margin: 0.22rem 0 0; top: 0; font-size: 0.53rem; padding: 0.14rem 0.3rem; }
+  .nav-menu-item .nm-soon { position: absolute; top: -0.3rem; right: -0.15rem; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.3; color: var(--text); background: var(--surface2); border-radius: 4px; padding: 0.02rem 0.26rem; }
+  .nav-menu-item .nm-new { position: absolute; top: -0.3rem; right: -0.15rem; margin: 0; line-height: 1.3; font-family: var(--font-d); font-size: 0.56rem; font-weight: 700; letter-spacing: 0.06em; color: #0b1220; background: var(--accent); border-radius: 4px; padding: 0.02rem 0.26rem; }
+  .tools-up .nw-toast { visibility: hidden; }      /* a news pop-up waits while the menu is open */
+  .nt-foot { display: flex; align-items: center; gap: 0.9rem; border-top: 1px solid var(--border); }
+  .nt-foot .nav-menu-item { padding: 0.42rem 0.7rem; gap: 0.6rem; text-align: left; }
+  .nt-foot .nm-chip { width: 28px; height: 28px; }
+  .nt-sub { font-size: 0.735rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nm-go { margin-left: auto; color: var(--dim); font-size: 0.9rem; line-height: 1; }
+  .nt-hint { flex: 1; min-width: 0; min-height: 2.1rem; display: flex; align-items: center; font-size: 0.766rem; line-height: 1.35; color: var(--muted); }
   @media (max-width: 600px) {
     .tb-brand { gap: 0.25rem; min-width: 0; }
     .nav-btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 0.18rem; font-size: 0.692rem; font-weight: 700; letter-spacing: 0.02em; padding: 0.42rem 0.1rem 0.3rem; border-radius: 10px; }
@@ -117,28 +123,32 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     .nav-caret { display: none; }
     .nav-tools-backdrop { background: rgba(0,0,0,0.45); bottom: calc(var(--nav-bottom) + var(--nav-h)); }
     #nav-tools-btn { border-radius: 14px; }
-    .nav-menu-group:first-child { padding-top: 0.1rem; }
-    .nav-menu-item { flex-direction: column; align-items: flex-start; text-align: left; gap: 0.3rem; padding: 0.6rem 0.55rem 0.62rem 0.7rem; border-radius: 12px; background: linear-gradient(140deg, color-mix(in srgb, var(--gc) 13%, var(--surface0)), var(--surface0) 70%); border: 1px solid color-mix(in srgb, var(--gc) 20%, var(--border)); border-left: 3px solid var(--gc); }
-    .nav-menu-item:hover:not(:disabled), .nav-menu-item.active { border-color: var(--gc); border-left-color: var(--gc); }
-    .nav-menu-item .nm-name { font-size: 0.95rem; line-height: 1.2; }
-    .nav-menu-item .nm-desc { display: block; font-size: 0.7rem; line-height: 1.32; }
-    .nav-menu-item svg { width: 23px; height: 23px; }
-    .nm-chip { width: 26px; height: 26px; }
-    .nav-menu-item .nm-chip svg { width: 15px; height: 15px; }
-    .nm-head { display: flex; align-items: center; gap: 0.4rem; width: 100%; }
-    .nm-head .nm-go { font-size: 0.8rem; }
+    .nav-tools-menu { left: var(--nav-side); right: var(--nav-side); bottom: calc(var(--nav-bottom) + var(--nav-h) + 0.5rem); max-height: calc(100dvh - var(--nav-bottom) - var(--nav-h) - 2rem); padding: 0.7rem 0.65rem 0.65rem; box-shadow: 0 10px 34px rgba(0,0,0,0.5); transform: translateY(135%); visibility: hidden; transition: transform 0.24s ease, visibility 0s linear 0.24s; -webkit-overflow-scrolling: touch; }
+    .nav-tools-menu.open { transform: none; visibility: visible; transition: transform 0.24s ease; }
+    .nt-grp { margin-bottom: 0.6rem; }
+    .nav-menu-group { padding: 0 0.2rem 0.3rem; }
+    .nt-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .nt-row .nav-menu-item { grid-column: span 2; }
+    .nt-row .nav-menu-item.nt-half { grid-column: span 3; }
+    .nt-row .nav-menu-item { flex-direction: column; justify-content: flex-start; gap: 0.28rem; padding: 0.5rem 0.2rem 0.48rem; text-align: center; }
+    .nt-row .nm-chip { width: 28px; height: 28px; }
+    .nt-row .nm-chip svg { width: 15px; height: 15px; }
+    .nt-row .nm-name { font-size: 0.86rem; }
+    .nt-row .nm-vs { margin: 0.2rem auto 0; font-size: 0.5rem; letter-spacing: 0.02em; }
+    .nt-foot { padding-top: 0.6rem; }
+    .nt-hint { display: none; }
   }
   @media (min-width: 601px) {
-    .nav-tools-menu .nav-menu-item { display: grid; grid-template-columns: auto minmax(0,1fr) auto; grid-template-areas: "chip name go" "chip desc go"; align-items: center; column-gap: 0.62rem; row-gap: 0.1rem; text-align: left; padding: 0.8rem 0.85rem; border-radius: 14px; background: linear-gradient(140deg, color-mix(in srgb, var(--gc) 11%, var(--surface0)), var(--surface0) 72%); border: 1px solid color-mix(in srgb, var(--gc) 22%, var(--border)); }
-    .nav-tools-menu .nm-head { display: contents; }
-    .nav-tools-menu .nm-chip { grid-area: chip; width: 38px; height: 38px; }
-    .nav-tools-menu .nav-menu-item .nm-chip svg { width: 20px; height: 20px; }
-    .nav-tools-menu .nm-name { grid-area: name; }
-    .nav-tools-menu .nm-desc { grid-area: desc; }
-    .nav-tools-menu .nm-go { grid-area: go; margin-left: 0; }
-    .nav-tools-menu .nav-menu-item:hover:not(:disabled) { border-color: var(--gc); background: linear-gradient(140deg, color-mix(in srgb, var(--gc) 18%, var(--surface0)), var(--surface0) 66%); transform: translateY(-1px); }
-    .nav-tools-menu .nav-menu-item:hover:not(:disabled) .nm-go { color: var(--gc); transform: translateX(2px); }
+    .nav-tools-menu { top: 50%; left: 50%; width: min(880px, 92vw); max-height: min(84vh, 760px); padding: 1.1rem 1.2rem 1rem; box-shadow: 0 30px 90px rgba(0,0,0,0.6); opacity: 0; transform: translate(-50%, -46%) scale(0.94); pointer-events: none; transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2,.9,.3,1.1); }
+    .nav-tools-menu.open { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
+    .nt-grp { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr); gap: 0.8rem; margin-bottom: 0.85rem; }
+    .nav-menu-group { padding-top: 1.15rem; line-height: 1.35; }
+    .nt-row { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; }
+    .nt-row .nav-menu-item { gap: 0.6rem; padding: 0.5rem 0.65rem; min-height: 50px; text-align: left; }
+    .nt-foot { padding-top: 0.85rem; }
+    .nt-foot .nav-menu-item { width: auto; flex: 0 0 auto; }
   }
+  @media (min-width: 601px) and (prefers-reduced-motion: reduce) { .nav-tools-menu { transition: opacity 0.18s ease; transform: translate(-50%, -50%) scale(1); } }
 `;
   if (!document.getElementById('chrome-css')) document.head.insertAdjacentHTML('beforeend', `<style id="chrome-css">${CSS}</style>`);
 
@@ -177,18 +187,23 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
       : `<button class="nav-btn" id="nav-tools-btn" onclick="toggleNavTools(event)"${dis}>${icon}<span>${label}</span><span class="nav-caret">▶</span></button>`).join('');
   }
   /**
-   * tools: [{ group: 'Offense', g: 'g1' } | { nav, g, icon, name, desc, isNew?, soon? }]
+   * tools: [{ group: 'Offense', g: 'g1' } | { nav, g, icon, name, desc, soon? }]. `futures` goes along the bottom, in no section.
    * g1-g4 pick the group's colour; `name` may carry a badge (<span class="nm-new">NEW</span>).
    * A `soon` item (or every item, with toolsDisabled, until the page enables them) is disabled.
    */
+  const plainDesc = (h) => { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent.replace(/"/g, '&quot;'); };
   function toolsHtml(c) {
-    return (c.tools || []).map(t => t.group != null
-      ? `<div class="nav-menu-group ${t.g}">${t.group}</div>`
-      : `<button class="nav-menu-item${t.isNew ? ' nav-menu-new' : ''} ${t.g}"${t.nav ? ` data-nav="${t.nav}" onclick="switchNav('${t.nav}')"` : ''}${t.soon || c.toolsDisabled ? ' disabled' : ''}>
-    <span class="nm-head"><span class="nm-chip">${t.icon}</span><span class="nm-name">${t.name}</span><span class="nm-go" aria-hidden="true">&rarr;</span></span>
-    <span class="nm-desc">${t.desc}</span>
-  </button>`).join('\n');
+    // half: three across on a phone, the last two or four two across, so none sits alone on a row
+    const item = (t, sub = '', half) => `<button class="nav-menu-item ${t.g}${half ? ' nt-half' : ''}"${t.nav ? ` data-nav="${t.nav}" onclick="switchNav('${t.nav}')"` : ''} data-desc="${plainDesc(t.desc)}" aria-description="${plainDesc(t.desc)}"${t.soon || c.toolsDisabled ? ' disabled' : ''}><span class="nm-chip">${t.icon}</span><span class="nm-name">${t.name}</span>${sub}</button>`;
+    const secs = []; for (const t of c.tools || []) if (t.group != null) secs.push({ ...t, of: [] }); else if (t.nav !== 'futures') secs.at(-1).of.push(t);
+    const fut = (c.tools || []).find(t => t.nav === 'futures');
+    return secs.filter(s => s.of.length).map(s => `<div class="nt-grp ${s.g}"><div class="nav-menu-group">${s.group}</div><div class="nt-row">${s.of.map((t, i, L) => item(t, '', L.length - i <= [0, 4, 2][L.length % 3])).join('')}</div></div>`).join('')
+      + `<div class="nt-foot">${fut ? item(fut, '<span class="nt-sub">Season-long odds at every book</span><span class="nm-go" aria-hidden="true">&rarr;</span>') : ''}<span class="nt-hint" aria-hidden="true"></span></div>`;
   }
+  // what a tool does, along the bottom while it's pointed at or tabbed to
+  for (const ev of ['mouseover', 'focusin']) document.addEventListener(ev, (e) => {
+    const b = e.target.closest?.('#nav-tools-menu .nav-menu-item'), h = b && document.querySelector('.nt-hint'); if (h) h.textContent = b.dataset.desc;
+  });
   function sportMenuHtml(cur) {
     return SPORTS.map(([sp, ico, name, sub]) =>
       `<a class="sport-item${sp === cur ? ' current' : ''}" href="/${sp}/"><span class="sport-ico"><img src="${ico}" alt=""></span><span class="sport-name">${name}</span><span class="sport-sub">${sub}</span></a>`).join('');
@@ -228,7 +243,7 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
     const V = window.RonVs, sp = CFG?.sport; if (!V || !V.TOOLS[sp]) return;
     for (const b of document.querySelectorAll('.nav-menu-item[data-nav]')) {
       const n = b.querySelector('.nm-name'); if (!n || n.querySelector('.nm-vs')) continue;
-      const h = V.chip(sp, b.dataset.nav, { menu: true }); if (h) n.insertAdjacentHTML('beforeend', h);
+      const h = V.chip(sp, b.dataset.nav, { menu: true }); if (h && !h.includes('vs-none')) n.insertAdjacentHTML('beforeend', h);
     }
     for (const el of document.querySelectorAll('.ron-fresh')) {
       const nav = (el.closest('.panel')?.id || '').replace(/^panel-/, ''), next = el.nextElementSibling;
@@ -289,8 +304,8 @@ if (!document.querySelector('script[src^="/home.js"]')) { const h = document.cre
   // ── Tools menu ────────────────────────────────────────────────────────────
   let navToolsOpen = false;
   const toolsEls = () => ['nav-tools-menu', 'nav-tools-backdrop', 'main-nav'].map(id => document.getElementById(id));
-  function openNavTools() { navToolsOpen = true; const [m, b, n] = toolsEls(); m?.classList.add('open'); b?.classList.add('open'); n?.classList.add('tools-open'); }
-  function closeNavTools() { navToolsOpen = false; const [m, b, n] = toolsEls(); m?.classList.remove('open'); b?.classList.remove('open'); n?.classList.remove('tools-open'); }
+  function openNavTools() { navToolsOpen = true; document.documentElement.classList.toggle('tools-up', true); const [m, b, n] = toolsEls(); m?.classList.add('open'); b?.classList.add('open'); n?.classList.add('tools-open'); }
+  function closeNavTools() { navToolsOpen = false; document.documentElement.classList.toggle('tools-up', false); const [m, b, n] = toolsEls(); m?.classList.remove('open'); b?.classList.remove('open'); n?.classList.remove('tools-open'); }
   function toggleNavTools(e) { e?.stopPropagation(); navToolsOpen ? closeNavTools() : openNavTools(); }
 
   // A tap outside either menu closes it (the sport menu lives at body level, not

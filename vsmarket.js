@@ -49,7 +49,6 @@
     padding: 0.2rem 0.38rem; border-radius: 5px; white-space: nowrap; text-decoration: none; border: 1px solid transparent; }
   .nm-vs { margin-left: 0.4rem; position: relative; top: -0.08rem; }
   .ron-vs { margin-left: 0.45rem; }
-  @media (max-width: 700px) { .nav-menu-item .nm-vs { display: table; margin: 0.25rem 0 0; top: 0; white-space: normal; line-height: 1.15; } }
   .ron-vs:hover { text-decoration: none; filter: brightness(1.1); }
   .vs-us { color: var(--green, #33d07c); background: color-mix(in srgb, var(--green, #33d07c) 14%, var(--surface1, #18181a)); border-color: color-mix(in srgb, var(--green, #33d07c) 35%, transparent); }
   .vs-mix, .vs-even { color: var(--gold, #e8b64c); background: color-mix(in srgb, var(--gold, #e8b64c) 14%, var(--surface1, #18181a)); border-color: color-mix(in srgb, var(--gold, #e8b64c) 35%, transparent); }

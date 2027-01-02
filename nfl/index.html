@@ -169,44 +169,6 @@
   /* 2-column tile grid on desktop too (mobile refines sizing below). Group
      headers span both columns; descriptions are dropped for a compact grid. */
   /* Desktop only — phones keep the bottom sheet defined further down. */
-  @media (min-width: 601px) {
-    /* A panel in the middle of the screen rather than a dropdown pinned to the
-       bar — the tools list is 11 items and the page has the room. */
-    .nav-tools-menu { position: fixed; top: 50%; left: 50%; z-index: 240; width: min(880px, 92vw); max-height: min(80vh, 760px); overflow-y: auto;
-                      background: var(--surface1); border: 1px solid var(--border2); border-radius: 20px; padding: 1.1rem 1.2rem 1.3rem;
-                      box-shadow: 0 30px 90px rgba(0,0,0,0.6); opacity: 0; transform: translate(-50%, -46%) scale(0.94); pointer-events: none;
-                      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(.2,.9,.3,1.1);
-                      display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; }
-    .nav-tools-menu.open { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
-    /* chip | name over desc | arrow. .nm-head goes display:contents so the same
-       markup the phone lays out as two rows becomes one grid here. */
-    .nav-menu-group { grid-column: 1 / -1; }
-    @media (prefers-reduced-motion: reduce) { .nav-tools-menu { transition: opacity 0.18s ease; transform: translate(-50%, -50%) scale(1); } }
-  }
-  /* ── Tools menu ────────────────────────────────────────────────────────
-     Every item already carried an .nm-desc saying what the tool is for, and
-     both breakpoints set it to display:none — so the menu was a grid of bare
-     names. Showing them is most of what this needed.
-
-     Chips are coloured BY SECTION, not per tool, in cyan / violet / magenta —
-     deliberately nothing from the good-bad ramp. This site paints green=good,
-     gold=middling, red=bad on every number it shows, so a red tool chip would
-     read as a warning ABOUT the tool; the NFL position colours made exactly
-     that mistake once. Per-section hue also earns its keep by making the
-     grouping visible without reading the headers.
-
-     Validated as a categorical set against both surfaces — lightness band,
-     chroma floor, CVD separation, normal-vision floor, contrast all pass;
-     worst adjacent pair ΔE 15.6 normal / 10.5 deutan on dark, 17.5 / 13.6 on
-     light. Each chip also carries its own glyph and a permanent text label,
-     so colour is never the only thing telling two tools apart. */
-  .nav-tools-menu { --g1: #2a9fb5; --g2: #7a7ae8; --g3: #d24e8e; }
-  :root[data-theme="light"] .nav-tools-menu { --g1: #0097b3; --g2: #6060d8; --g3: #c73c80; }
-  .nav-menu-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; font-size: 0.655rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); padding: 0.55rem 0.3rem 0.15rem; }
-  /* Filled disc behind the glyph — the colour lives here rather than on the
-     text, so names and descriptions keep their normal ink and stay readable. */
-  .nm-text { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
-  .nav-menu-item.active { border-color: var(--gc); }
 
   /* Mobile: app-style bottom tab bar — icon over label, roomy touch targets. */
   /* the bar wraps before the nav does: brand + search + theme on one row */
@@ -239,19 +201,6 @@
     /* Tools is a floating card docked just above the floating bar — the bar
        stays visible and tappable below it, so the backdrop stops at the bar's
        top edge (--nav-bottom + --nav-h) and the sheet sits 0.5rem above that. */
-    /* visibility flips AFTER the slide-out finishes (0s delay trick) so the
-       closed sheet can never peek — translateY(135%) clears the bottom gap. */
-    /* Mobile: a single-column list. The MLB tool needs a 2-column tile grid to
-       fit ~12 tools above the nav bar; this one has a handful, and a list reads
-       better until that changes. Group headers span the row; a max-height
-       scroll is the safety net if the tool count grows. */
-    .nav-tools-menu { position: fixed; z-index: 240; background: var(--surface1); box-shadow: 0 10px 34px rgba(0,0,0,0.5); top: auto; left: var(--nav-side); right: var(--nav-side); bottom: calc(var(--nav-bottom) + var(--nav-h) + 0.5rem); min-width: 0; width: auto; border: 1px solid var(--border2); border-radius: 20px; padding: 0.55rem 0.6rem 0.65rem; opacity: 1; transform: translateY(135%); visibility: hidden; transition: transform 0.24s ease, visibility 0s linear 0.24s; box-shadow: 0 10px 34px rgba(0,0,0,0.5);
-      display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; max-height: calc(100dvh - var(--nav-bottom) - var(--nav-h) - 2rem); overflow-y: auto; -webkit-overflow-scrolling: touch; }
-    .nav-tools-menu.open { transform: none; visibility: visible; transition: transform 0.24s ease; }
-    .nav-menu-group { grid-column: 1 / -1; padding: 0.4rem 0.25rem 0.05rem; }
-    /* Phone card: chip and name on the first line, description under both, and
-       a coloured spine down the left edge so the section reads even when the
-       group header has scrolled off. */
     /* first row: chip + name + chevron; the description spans underneath */
   }
 
@@ -2761,7 +2710,6 @@
     {"nav": "due", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 3.5h11M6.5 20.5h11M8 3.5v2.6L12 12 8 17.9v2.6M16 3.5v2.6L12 12l4 5.9v2.6\"/></svg>", "name": "Due", "desc": "Red-zone work piling up with no touchdown to show for it."},
     {"nav": "milestones", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 21V3M6 4h11l-2.2 3L17 10H6\"/></svg>", "name": "Milestones", "desc": "Who's closing on 50, 100 or 150 career touchdowns."},
     {"nav": "birthdays", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 21h16\"/><path d=\"M5.5 21v-9a2.5 2.5 0 0 1 2.5-2.5h8a2.5 2.5 0 0 1 2.5 2.5v9\"/><path d=\"M5.5 15.5h13\"/><path d=\"M9 9.5V7M12 9.5V7M15 9.5V7\"/></svg>", "name": "Birthdays", "desc": "Who's celebrating on the slate, and whether it matters."},
-    {"group": "Season", "g": "g3"},
     {"nav": "futures", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M7 4h10v5a5 5 0 0 1-10 0z\"/><path d=\"M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8.5 20.5h7M10 18h4\"/></svg>", "name": "Futures", "desc": "Super Bowl, conferences, win totals and awards: every book side by side, with the market's fair.", "isNew": true}
   ] });
 </script>
