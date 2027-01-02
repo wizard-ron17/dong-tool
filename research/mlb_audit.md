@@ -142,3 +142,20 @@ and within 2 points of what hit; weight .2+ beside the market with z 2+ = adds.
 
 Before the look two things changed, on results before Aug 7: a home term beside the total (the line gives home sides .34 more runs, they really score .05 more because they skip the ninth when ahead; home
 was 4.63 against a real 4.51, now 4.53), and the hook learned the third, fourth and sixth innings. Known miss: 16+ outs 47.8 against 49.9 on 2026 (49.7 / 50.8 on 2025).
+
+### The looks at the pitcher closes (1/01, Aug 7 - Sep 27 2026, about 1,370 starts, each start's main line; no betting total / with it)
+
+| Market | Close | First look | Second look | Bar .004 |
+|---|---|---|---|---|
+| Strikeouts | .6809 | +.0330 / +.0324 | +.0164 / +.0152 | misses |
+| Outs | .6871 | +.0571 / +.0564 | +.0352 / +.0335 | misses |
+| Hits allowed | .6933 | +.0310 / +.0318 | +.0145 / +.0153 | misses |
+| Earned runs | .6833 | +.0231 / +.0181 | +.0178 / +.0128 | misses |
+| Walks | .6690 | +.0131 / +.0132 | +.0064 / +.0056 | misses |
+
+None adds beside the market. The first look showed the cause of half of it: men with few starts (openers, spot starts, back from injury), whom we gave a normal 82 pitches. `mlb_leash.py` reads relief outings and
+days off: pitches on 2026 to Aug 6 went from corr .62 to .75 (a tree model on the same inputs gets .754, so the inputs are used up), outs .53 to .61, strikeouts .48 to .50, hits .36 to .41.
+What is left: on men with 4+ starts the market still has strikeouts .506 to our .474 and outs .540 to our .498. On results alone (not prices) the simulated starters are right in level and spread.
+
+Ideas not tried: pitch limits and roles from team news, minor league outings of call-ups and rehab starts, fastball speed against his own usual, his last few starts' misses, the pen's rest. Until something closes the
+gap, pitcher markets should lean on the market, not on ours.
