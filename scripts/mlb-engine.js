@@ -11,12 +11,13 @@ const ASK = [[0, 0, 0, 0, 0, -1, -1], [1, -1, -1, -1, -1, -1, -1], [0, 1, -1, -1
 const PARK_K = [300, 300, 60, 120, 400, 150, 60], BASE_K = [[60, 150], [120, 200], [250, 400], [220, 500], [400, 900], [250, 600], [200, 400]];      // for judging a park only: enough to take out who batted there
 const logit = (p) => Math.log(p / (1 - p)), expit = (x) => 1 / (1 + Math.exp(-x)), clip = (p) => Math.min(1 - 1e-5, Math.max(1e-5, p));
 
-const newState = () => ({ bat: {}, pit: {}, pen: {}, lg: [new Float64Array(W), new Float64Array(W)], park: {}, bf: {}, penL: {}, trips: {}, spd: {}, cal: new Float64Array(2 * J) });
+const newState = () => ({ bat: {}, pit: {}, pen: {}, lg: [new Float64Array(W), new Float64Array(W)], park: {}, bf: {}, penL: {}, trips: {}, spd: {}, vel: {}, farm: {}, cal: new Float64Array(2 * J) });
 const two = (m, id) => m[id] ?? (m[id] = [new Float64Array(W), new Float64Array(W)]);      // [this season, last]
 /** A new season: this one becomes last one (and last one fades into it by `fade`). */
 function roll(st, fade = 0.6) {
   const r = (x) => { for (let i = 0; i < W; i++) { x[1][i] = x[0][i] + fade * x[1][i]; x[0][i] = 0; } };
   for (const m of [st.bat, st.pit, st.pen]) Object.values(m).forEach(r); r(st.lg); st.cal = st.cal.map((x) => x * 0.3);
+  for (const f of Object.values(st.farm)) for (let i = 0; i < 3; i++) f[i] *= 0.5;
   for (const b of Object.values(st.bf)) { b[2] = b[0] + fade * b[2]; b[3] = b[1] + fade * b[3]; b[0] = b[1] = 0; }
 }
 const LG_PRIOR = 8000, CAL_K = 300;      // trips of last season kept behind the league's rate; how slowly our own misses are believed
@@ -44,6 +45,14 @@ function add(st, a, M) {
 }
 /** A day's pitches between one batter and one arm: { b, p, pt, sp, n, sw, m, c, z, o, ch } = pitches, swings, misses, called strikes, in the zone, out of it, chases. */
 function addPitches(st, a) { const V = [[a.sw, a.m], [a.n, a.c], [a.o, a.ch], [a.z + a.o, a.z]]; for (const x of [two(st.bat, a.b), two(st.pit, a.p), a.sp ? null : two(st.pen, a.pt), st.lg]) if (x) V.forEach(([n, s], i) => { x[0][2 * (J + 7 + i)] += n; x[0][2 * (J + 7 + i) + 1] += s; }); }
+/** A day's fastballs from one arm: how many, and their speeds added up. vel = [long memory: count, sum; short memory: count, sum]. */
+function addVelo(st, p, n, s) { if (!n) return; const v = st.vel[p] ?? (st.vel[p] = [0, 0, 0, 0]); v[0] = v[0] * 0.93 + n; v[1] = v[1] * 0.93 + s; v[2] = v[2] * 0.5 + n; v[3] = v[3] * 0.5 + s; }
+/** [how hard he throws against 94 mph, how much harder than that lately], both pulled toward 0 when we've seen little of him. */
+function velo(st, p) { const v = st.vel[p]; if (!v) return [0, 0]; const l = v[1] / v[0]; return [(l - 94) / 2 * v[0] / (v[0] + 40), (v[3] / v[2] - l) * v[2] / (v[2] + 20)]; }
+/** A AAA outing: batters, strikeouts, walks. */
+function addFarm(st, p, n, k, bb) { const f = st.farm[p] ?? (st.farm[p] = [0, 0, 0]); f[0] += n; f[1] += k; f[2] += bb; }
+/** What AAA says about an arm we've hardly seen (strikeouts and walks only), fading as he faces big-league hitters. */
+function farm(st, p, j) { const f = st.farm[p]; if (!f || j > 1) return 0; const r = j ? 0.1 : 0.225, a = st.pit[p], n = a ? a[0][0] + a[1][0] : 0; return (logit((f[1 + j] + 100 * r) / (f[0] + 100)) - logit(r)) * 200 / (n + 200); }
 /** A finished start: how many batters he faced. */
 function addStart(st, p, n) { const b = st.bf[p] ?? (st.bf[p] = [0, 0, 0, 0, null]); b[0]++; b[1] += n; b[4] = b[4] == null ? n : 0.7 * b[4] + 0.3 * n; }
 /** A starting batter's trips against what his spot usually gets: lifted for a pinch hitter, or not. same = he and the starter share a side. */
@@ -55,7 +64,8 @@ function lift(st, b, same, M) { const t = st.trips[b], L = M.lift; if (!L) retur
 function usualBF(st, p) { const b = st.bf[p]; if (!b) return 21; const n = b[0] + 0.5 * b[2], m = (b[1] + 0.5 * b[3] + 4 * 21.5) / (n + 4); return b[4] == null ? m : 0.75 * m + 0.25 * b[4]; }
 
 // What moves a branch. Each is 0 on an average night, so the league's rate is the starting point.
-const FEAT = ['one', 'bat', 'sp', 'pen', 'isPen', 'batL', 'same', 'sameL', 'home', 'park', 'tto2', 'tto3', 'slot', 'temp', 'wind', 'newBat', 'newArm', 'speed', ...CH.flatMap((c) => ['bat_' + c, 'arm_' + c])];
+const FEAT = ['one', 'bat', 'sp', 'pen', 'isPen', 'batL', 'same', 'sameL', 'home', 'park', 'tto2', 'tto3', 'slot', 'temp', 'wind', 'newBat', 'newArm', 'speed', ...CH.flatMap((c) => ['bat_' + c, 'arm_' + c]), 'velo', 'veloUp', 'farm'];
+const VX = FEAT.length - 3;
 /** Which contact measures a branch uses. Blasts alone help homers, but add nothing once barrels and bat speed are in (1/01), so they are counted, not priced. */
 const QUAL = { k: [7, 8, 9], bb: [8, 9, 10], hr: [0, 3, 4, 6], hit: [1, 4], xb: [0, 2, 3], d3: [] };
 /** c = { b, p (the starter) or pt (a pen), pen, s, t (0-1: a pen's share of lefties), h, v, tto (0, 1, 2), slot, temp, wind } */
@@ -65,6 +75,7 @@ function feats(st, j, c, M) {
   const seen = (y) => y ? y[0][0] + y[1][0] : 0; x[15] = 100 / (seen(B) + 100); x[16] = c.pen ? 0 : 100 / (seen(A) + 100); if (j > 3) x[17] = ((st.spd[c.b] ?? 27.3) - 27.3) / 1.5;      // how little we've seen of each; sprint speed in ft/s
   if (j >= 3) { x[13] = (c.temp - 72) / 10; x[14] = c.wind / 10; }
   for (const i of QUAL[NODE[j]] || []) { { const b = lgRate(st, J + i), bl = logit(b), q = m.q[i]; x[18 + 2 * i] = dev(B, J + i, q[0], w, b, bl); x[19 + 2 * i] = dev(A, J + i, q[1], w, b, bl); } }
+  if (!c.pen && j < 2) { const [v, u] = velo(st, c.p); x[VX] = v; x[VX + 1] = u; x[VX + 2] = farm(st, c.p, j); }
   return { x, L };
 }
 /** Every branch's log-odds for one matchup. */
@@ -96,4 +107,4 @@ function night(st, g, M) {
   return out;
 }
 const atLeast = (D, n) => { let x = 1; for (let i = 0; i < n; i++) x -= D[i]; return Math.max(0, x); };
-export { CH, QUAL, NODE, FEAT, ASK, BRL, newState, roll, add, addPitches, newDay, addStart, addTrips, lift, usualPA, usualBF, lgRate, feats, odds, trip, night, drift, atLeast, parkDev, spread, NIGHT, ncdf, logit, expit };
+export { CH, QUAL, NODE, FEAT, ASK, BRL, newState, roll, add, addPitches, addVelo, velo, addFarm, farm, newDay, addStart, addTrips, lift, usualPA, usualBF, lgRate, feats, odds, trip, night, drift, atLeast, parkDev, spread, NIGHT, ncdf, logit, expit };
