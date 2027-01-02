@@ -126,3 +126,16 @@ Read with care: this was the closing total, and a build reads an earlier one. Ad
 clearly add beside the market (.13, was .33): part of what we'd be saying is the market's own number. The true test is April 2027.
 
 Next: move the total inside the simulation (shift both line-ups until their runs match a blend), then the pitchers' markets (earned runs need who put each runner on; the hook has to read the score).
+
+## Stage 3: starting pitchers (1/01)
+
+The total is inside the simulation now (`env`): where the market expects more runs than we do, it has really meant more homers (+.77 per ln of the gap, z 8) and fewer strikeouts (-.35, z -10), some hits
+and doubles, hardly any walks. It grades the same as the after-the-fact version: H+R+RBI +.0010, RBIs +.0016, runs +.0015.
+
+When a starter is pulled is one chance before each batter (`mlb_hook.py`, 194,000 decisions, 2024-25): pitches against his usual, runs allowed, men on, the score, the inning. On 2026: pulled 5.09%,
+priced 5.20%, right in every tenth. Strikeout stuff varies by night (`sharp` .24, set on the spread of results before Aug 7).
+
+2026 to Aug 6, ours / real a start: outs 15.23 / 15.27, strikeouts 4.74 / 4.75, hits 4.71 / 4.76, walks 1.81 / 1.78, earned runs 2.39 / 2.39. 5+ strikeouts 51.0 / 50.7, 8+ 13.3 / 13.6; 18+ outs 37.3 / 37.1.
+
+Bar, written before the pitcher closes were opened: each pitcher's main line pooled (the line most books post), log loss within .004 of the close (about 1,000 starts, so the noise is larger than for hitters)
+and within 2 points of what hit; weight .2+ beside the market with z 2+ = adds.
