@@ -8,7 +8,8 @@ Aug 7 - Sep 27 2026, all 17 player markets, starters only. Scripts that read raw
 | Input | Check | Result |
 |---|---|---|
 | Plate appearances (`.cache/savant_pa`) | vs the league's season totals, 2024 / 2025 / 2026 | PA, HR, hits, 2B, 3B all equal to the unit; no duplicates. No postseason. |
-| Starters' box scores (`mlb_hr_replay_raw`) | games per season | 2025 and 2026 complete. No 2024, and no steals or strikeouts: needs a refetch for the engine. |
+| Starters' box scores (`mlb_hr_replay_raw`) | games per season | 2025 and 2026 complete, no 2024 and no steals. Replaced by the next row. |
+| Every batter's box score (`mlb_bat_fetch.py` -> `.cache/mlb_bat`) | vs the league's totals, 2024 / 2025 / 2026 | New 1/01. PA, hits, HR, walks, strikeouts, runs, RBIs, steals, caught, total bases: all ten equal to the unit in all three seasons. |
 | Pitchers' box scores (`.cache/mlb_box`) | days per season | All three regular seasons. |
 | Closing prices | games per market | 696-698 regular-season games in each of the 17 markets. |
 
@@ -32,9 +33,24 @@ Log loss, lower is better. "Ours adds" = the weight ours earns beside the market
 | Pitcher strikeouts | 1.5 - 7.5 | 709-970 each | | | | worse on all 7 | -.21 to -.39 | REBUILD. The gap to the market is the wrong way round |
 | Steals | score | 658 | 22.0 | no price | | | | REBUILD as a price. Top fifth by score stole 22.1%, middle fifth 29.0% |
 
-2+ homers and the first homer are worked out from the home run price, so they follow its verdict. Not yet checked here: Due, Pairs, HR parlay
-correlations, batter K 2.5, homer picks (Chalk / Value).
+2+ homers and the first homer are worked out from the home run price, so they follow its verdict. 
+
+**Chalk and Value lists** (Aug 7 - Sep 27). They hit what the market said: Chalk 20.1% of 541 (market 20.1), Value 14.5% of 598 (market 14.8). Inside each list the
+market's price ranks hitters better than our score (AUC .561 / .544 and .595 / .536), and the score adds nothing certain beside it (z .8 and 1.3).
+Verdict: fine as lists of good homer spots, not an edge. Re-rank them off the new engine's price.
+
+**Due.** A long drought adds nothing beside the home run price: z -1.1 by at-bats since the last one, -1.3 against his own rate (12,470 games). The least overdue
+fifth homered 12.7% (priced 11.7), the most overdue 10.5% (priced 10.9). Verdict: keep as a watch list, never as a reason to bet.
+
+**Pairs.** Teammates who homered on the same days early in a season don't keep doing it: early surplus against late surplus, correlation +.015 over 2,239 pairs
+(noise is .021). The page says a high count means their homers "tend to cluster" and is what a parlay wants. That isn't true: reword it, or rebuild the tool off tonight's prices as soccer's Pairs is.
+
+**Homer pairs in the slip.** Two in one game landed 0.95x (+- 0.06) as often as priced, teammates and opponents alike. Verdict: keep.
 
 ## Live build vs research
 - Batter strikeouts and walks: the live build prices trips against the bullpen off a league-average pen, the research off the real opposing pen.
   It makes no difference (.6625 / .6622 and .5999 / .5999).
+- Home run price: the live build has only carried it since late September (32 rows in the benchmark window), too few to compare. Moot: it's being rebuilt, and the rebuild gets a parity replay.
+
+## The page
+`npm run check -- --only mlb` passes on desktop and phone. Still its own older copy: the Stats chart (not on `trend.js`). No tool removed: that's Ron's call.
