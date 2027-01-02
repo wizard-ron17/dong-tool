@@ -54,3 +54,24 @@ fifth homered 12.7% (priced 11.7), the most overdue 10.5% (priced 10.9). Verdict
 
 ## The page
 `npm run check -- --only mlb` passes on desktop and phone. Still its own older copy: the Stats chart (not on `trend.js`). No tool removed: that's Ron's call.
+
+# The engine (started 1/01/2027)
+
+`scripts/mlb-engine.js` (one tree per trip: strikeout, walk, hit by pitch, homer, hit, extra base, triple; then a night of trips), replayed by `research/mlb_engine.mjs`.
+The bar, set before the first run: on the main line, log loss within .002 of the close, priced within 1.5 points of what hit; "adds" = a weight of .2+ beside the market with z 2+.
+First numbers, Aug 7 - Sep 27 2026:
+
+| Market | Market LL | Ours LL | Weight beside it | Bar |
+|---|---|---|---|---|
+| Hits .5 | .6610 | .6626 | .26, z 1.6 | passes |
+| Singles .5 | .6781 | .6792 | .41, z 2.4 | passes, adds |
+| Doubles .5 | .4150 | .4161 | .16, z .7 | passes |
+| Batter strikeouts .5 | .6617 | .6616 | .50, z 4.9 | passes, adds |
+| Batter strikeouts 1.5 | .6491 | .6553 | .02 | misses |
+| Batter walks .5 | .5977 | .5995 | .32, z 3.3 | passes, adds |
+| Steals .5 (`mlb_steal.py`) | .2601 | .2603 | .51, z 4.5 | passes, adds. AUC .697, the close .701 (old score: .535 on its own list) |
+| Triples .5 (thin books) | .1073 | .1058 | .83, z 4.1 | passes, adds |
+| Total bases 1.5 | .6353 | .6379 | .00 | misses by .0006 |
+| Home run .5 | .3439 | .3464 | -.02 | misses by .0005 |
+
+Open: power needs better contact data than barrels (expected bases off the bat, downloading), hits run about 1 point high for 1+, steals must move from Python into the engine with a parity check.
