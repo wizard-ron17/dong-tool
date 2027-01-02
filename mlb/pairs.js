@@ -46,6 +46,7 @@
   /** The home card's rows: the likeliest pairs across games, whatever the tab is set to. */
   function home(n = 4) { const keep = { ...F }; Object.assign(F, { span: 'any', game: 'all', q: '' }); let L; try { L = build(bats()).slice(0, n); } finally { Object.assign(F, keep); } return L.map(x => `<div class="hm-row"><img class="hm-photo" src="${playerPhotoUrl(x.A.pid, 120)}" alt="" loading="lazy"><span class="hm-name">${esc(name(x.A))} + ${esc(name(x.B))}<span class="hm-subtle">${x.A.team} · ${x.B.team}</span></span><span class="hm-score" style="color:var(--accent)">${Odds.am(x.p)}</span></div>`).join(''); }
   const css = document.createElement('style'); css.textContent = `
+  #pairs-tonight .empty a { color: var(--accent); }
   .hz-list { display: grid; gap: 0.5rem; }
   .hz-card { display: flex; align-items: center; gap: 0.8rem; padding: 0.65rem 0.8rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
   .hz-rank { flex: 0 0 1.5rem; text-align: center; font-family: var(--font-d); font-weight: 700; color: var(--muted); }
