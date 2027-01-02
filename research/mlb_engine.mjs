@@ -22,7 +22,7 @@ function walk(onDay, M) {
   const st = E.newState(); seed(st); let i = 0, yr = P.d[0].slice(0, 4);
   while (i < N) {
     const d = P.d[i]; let e = i; while (e < N && P.d[e] === d) e++; if (d.slice(0, 4) !== yr) { E.roll(st, FADE); yr = d.slice(0, 4); }
-    if (d.slice(0, 4) !== st.y) { st.y = d.slice(0, 4); st.spd = { ...SPD[st.y], ...SPD[st.y - 1] }; }      // last season's speed where there is one: it hardly moves
+    if (d.slice(0, 4) !== st.y) { st.y = d.slice(0, 4); st.spd = { ...SPD[st.y - 2], ...SPD[st.y - 1] }; }      // past seasons only: this season's figure would hold games not played yet
     onDay(d, i, e, st); if (M) E.newDay(st, M); if (M) for (const k of BYD.get(d) || []) { const t = TH.get(S.sp[k]) ?? 0; E.addTrips(st, S.b[k], side(S.b[k], t) === t, S.pa[k], M, S.h[k], S.sl[k]); } const bf = new Map(), seen = new Map(); for (let x = i; x < e; x++) { const a = paRow(x); if (M && d > '2025-04-14') { const k = P.g[x] + '|' + a.b + '|' + a.p, n = seen.get(k) || 0; seen.set(k, n + 1); [a.temp, a.wind] = WX[P.g[x]]; a.h = P.top[x] ? 0 : 1; a.tto = a.sp ? n : 0; a.slot = SLOT.get(P.g[x] * 1e6 + a.b % 1e6) ?? 9; E.add(st, a, M); } else E.add(st, a); if (a.sp) { const k = P.g[x] + '|' + a.p; bf.set(k, (bf.get(k) || 0) + 1); } } for (const [k, n] of bf) E.addStart(st, k.split('|')[1], n);
     const q = PXD.get(d); if (q) for (let x = q[0]; x < q[1]; x++) { const r = {}; for (const k of ['b', 'p', 'pt', 'sp', 'n', 'sw', 'm', 'c', 'z', 'o', 'ch']) r[k] = I.px[k][x]; r.pt = FIX(r.pt); E.addPitches(st, r); }
     i = e;
@@ -33,7 +33,7 @@ if (process.env.QUAL) Object.assign(E.QUAL, JSON.parse(process.env.QUAL));
 const K0 = { k: [60, 120, 400], bb: [120, 200, 600], hbp: [250, 500, 1500], hr: [220, 600, 1500], hit: [450, 1500, 3000], xb: [300, 1000, 2000], d3: [200, 800, 2000] };
 const LIFT = [-0.0078, 0.3477, 0.4069, 0.0547, -0.1251];
 const Q0 = [[15, 50], [150, 400], [60, 300], [80, 400], [40, 300], [40, 300], [30, 600], [80, 150], [300, 600], [200, 400], [300, 600]];
-const blank = () => ({ w: 0.5, bfSd: 4.3, night: 0.55, fade: 0.96, calK: 300, lift: LIFT, swing: [-0.1, 0.28, 0, 0.05, 0.3, 0, 0], node: Object.fromEntries(E.NODE.map((n) => [n, { k: K0[n], q: Q0, b: new Array(NF).fill(0) }])) });
+const blank = () => ({ w: 0.5, bfSd: 4.3, form: 0.5, run: 0.985, rbi: 0.985, night: 0.55, fade: 0.96, calK: 300, lift: LIFT, swing: [-0.1, 0.28, 0, 0.05, 0.3, 0, 0], node: Object.fromEntries(E.NODE.map((n) => [n, { k: K0[n], q: Q0, b: new Array(NF).fill(0) }])) });
 // Counts behind every rate, kept raw, so shrinks can be tried without walking the seasons again
 function gather(from) {
   const R = []; const seen = new Map(); let g0 = null;
@@ -83,6 +83,17 @@ if (process.argv[2] === 'fit') {
   fs.writeFileSync(only ? C + `part-${only[0]}.json` : H + '/mlb_engine_model.json', JSON.stringify(M)); 
 } else if (process.argv[2] === 'join') {
   const M = blank(); for (const n of E.NODE) { const x = JSON.parse(fs.readFileSync(C + `part-${n}.json`)); M.node[n] = x.node[n]; M.pa = x.pa; } fs.writeFileSync(H + '/mlb_engine_model.json', JSON.stringify(M));
+} else if (process.argv[2] === 'sim') {      // sim <games each> <part> <parts> [modelOverrideJson] [name]: play every game out, one part of the games per process
+  const [, , , N0, part, parts, ov, name = 'sim'] = process.argv, { compile, play } = await import('../scripts/mlb-sim.js'), M = JSON.parse(fs.readFileSync(H + '/mlb_engine_model.json')); if (ov) Object.assign(M, JSON.parse(ov)); const R = compile(JSON.parse(fs.readFileSync(H + '/mlb_runs.json'))), out = [], t0 = Date.now(), from = M.from ?? '2025-04-01', to = M.to ?? '2027'; let bad = 0;
+  walk((d, a, z, st) => {
+    if (d < from || d >= to) return; const G = new Map(); for (const i of BYD.get(d) || []) { const g = S.g[i]; if (g % +parts !== +part) continue; if (!G.has(g)) G.set(g, [[], []]); G.get(g)[S.h[i] ? 1 : 0].push(i); }
+    for (const [g, sd] of G) {
+      if (sd.some((x) => x.length !== 9)) { bad++; continue; } const [T, W] = WX[g];
+      const sides = sd.map((x) => { x.sort((p, q) => S.sl[p] - S.sl[q]); const i0 = x[0], t = TH.get(S.sp[i0]) ?? 0, opp = FIX(S.op[i0]), l = st.penL[opp], tl = l ? l[1] / l[0] : 0.27; return { sp: S.sp[i0], tSp: t, opp, bats: x.map((i) => ({ b: S.b[i], s: side(S.b[i], t), sPen: side(S.b[i], 0) * (1 - tl) + side(S.b[i], 1) * tl })) }; });
+      const r = play(st, { pk: g, v: I.gm[g][1], temp: T, wind: W, sides }, M, R, +N0); out.push({ d, g, ids: sd.map((x) => x.map((i) => S.b[i])), sp: sides.map((x) => x.sp), ...r });
+    }
+  }, M);
+  fs.writeFileSync(C + `${name}-${part}.json`, JSON.stringify(out)); console.log('part', part, out.length, 'games, skipped', bad, Math.round((Date.now() - t0) / 1e3) + 's');
 } else {
   const M = JSON.parse(fs.readFileSync(H + '/mlb_engine_model.json')); if (process.argv[3]) Object.assign(M, JSON.parse(process.argv[3])); const OUT = process.argv[4] || 'rows.json', th = TH, by = BYD, out = [], t0 = Date.now();
   const L = { h: 4, s1: 3, d2: 2, d3: 1, hr: 2, tb: 8, k: 3, bb: 2 };

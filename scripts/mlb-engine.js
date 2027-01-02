@@ -96,4 +96,4 @@ function night(st, g, M) {
   return out;
 }
 const atLeast = (D, n) => { let x = 1; for (let i = 0; i < n; i++) x -= D[i]; return Math.max(0, x); };
-export { CH, QUAL, NODE, FEAT, ASK, BRL, newState, roll, add, addPitches, newDay, addStart, addTrips, lift, usualPA, usualBF, lgRate, feats, odds, trip, night, drift, atLeast, parkDev, logit, expit };
+export { CH, QUAL, NODE, FEAT, ASK, BRL, newState, roll, add, addPitches, newDay, addStart, addTrips, lift, usualPA, usualBF, lgRate, feats, odds, trip, night, drift, atLeast, parkDev, spread, NIGHT, ncdf, logit, expit };

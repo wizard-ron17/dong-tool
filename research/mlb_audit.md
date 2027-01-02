@@ -83,3 +83,24 @@ but bat speed carries the same information: with both in, blast's weight goes to
 **What the market knew that we didn't** (found by who it disagreed with us on): rookies, platoon bats who get pinch hit for, fast contact hitters.
 
 Open: steals into the engine file with a parity check; a grade with his usual spot instead of the real one; runs, RBIs and H+R+RBI (the game simulation).
+
+## Stage 2: the game simulation (`scripts/mlb-sim.js`, 1/01)
+
+Every game played out trip by trip. Checks on results only, 2,000 games each, ours / real:
+
+| | 2025 | 2026 to Aug 6 |
+|---|---|---|
+| Runs a team | 4.48 / 4.45 | 4.49 / 4.49 |
+| Variance of team runs | 10.2 / 10.5 | 10.3 / 10.5 |
+| Shutouts | 6.5% / 6.9% | 6.5% / 6.3% |
+| 8+ runs | 16.1% / 16.3% | 16.2% / 16.9% |
+| Extra innings | 9.1% / 8.6% | 9.1% / 8.4% |
+| 1+ run | 38.1 / 37.6 | 38.1 / 38.0 |
+| 1+ RBI | 29.9 / 29.8 | 29.8 / 29.4 |
+| H+R+RBI 2+ | 46.2 / 45.9 | 45.7 / 45.4 |
+
+Known gap: home sides score .05-.07 too few and away sides up to .11 too many. Constants (`form`, `run`, `rbi`) were picked on games before Aug 7. Good relievers in close games
+(`lev`) fixed most of the extra innings.
+
+Bar, written before the closes were opened: main line within .002 log loss of the close and within 1.5 points of what hit; an addition needs a weight of .2+ and z 2+.
+The speed leak (a rookie's full-year sprint speed) is fixed: triples went from .1046 to .1049, still ahead of the close's .1073.
