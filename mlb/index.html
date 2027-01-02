@@ -11,6 +11,7 @@
 <script src="/modal.js"></script>
 <script src="/share.js"></script>
 <script src="/board.js"></script>
+<script src="/ladder.js"></script>
 <script src="/slate.js"></script>
 <script src="/futures.js"></script>
 <script src="/backtest.js"></script>
@@ -223,7 +224,6 @@
     .status-badge.ready    { background: var(--green); }
     .status-badge.error    { background: #f05050; }
   }
-
 
   /* Desktop: segmented pill bar — 4 direct tabs + a Tools dropdown. Icons are
      mobile-only; on desktop the pills stay text. */
@@ -1616,68 +1616,13 @@
   .ms-away-num { font-family: var(--font-d); font-size: 1.6rem; font-weight: 700; color: var(--gold); line-height: 1; }
   .ms-doorstep .ms-away-num { color: #ff6b6b; }
   .ms-away-lbl { font-size: 0.630rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); margin-top: 0.12rem; white-space: nowrap; }
-  /* ── Steals ── */
-  .sb-list { display: flex; flex-direction: column; gap: 0.5rem; }
-  .sb-card { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; background: var(--surface0); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.7rem; animation: fadeIn 0.15s ease; }
-  .sb-rank { flex-shrink: 0; width: 1.1rem; text-align: center; font-family: var(--font-d); font-weight: 700; font-size: 0.9rem; color: var(--muted); }
-  .sb-rank.gold { color: var(--gold); } .sb-rank.silver { color: var(--silver); } .sb-rank.bronze { color: #c07840; }
-  .lbcp-proj { font-size: 0.630rem; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 0.03em; margin-left: 0.2rem; }
-  .sb-photo { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; object-position: center 30%; background: var(--surface2); flex-shrink: 0; }
-  .sb-body { flex: 1; min-width: 0; }
-  .sb-top { display: flex; align-items: baseline; gap: 0.4rem; flex-wrap: wrap; }
-  .sb-name { font-size: 0.82rem; font-weight: 600; color: var(--text); display: inline-flex; align-items: center; gap: 0.3rem; font-family: var(--font-d);}
+
   .sb-sub { font-size: 0.692rem; color: var(--muted); display: inline-flex; align-items: center; gap: 0.28rem; white-space: nowrap; }
-  .sb-sub .sb-dim, .sb-matchup .sb-dim { color: var(--dim); }
-  .sb-matchup { font-size: 0.704rem; color: var(--silver); margin-top: 0.2rem; display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; }
-  .sb-hand { font-size: 0.630rem; font-weight: 700; letter-spacing: 0.02em; padding: 0.04rem 0.26rem; border-radius: 3px; }
-  .sb-hand.l { color: #e08a5b; background: rgba(224,138,91,0.13); border: 1px solid rgba(224,138,91,0.32); }
-  .sb-hand.r { color: #7ba6d6; background: rgba(123,166,214,0.12); border: 1px solid rgba(123,166,214,0.3); }
-  .sb-metrics { display: flex; gap: 0.5rem; flex-shrink: 0; }
-  .sb-metric { display: flex; flex-direction: column; align-items: center; min-width: 2.1rem; }
-  .sb-metric b { font-family: var(--font-d); font-weight: 700; font-size: 0.82rem; color: var(--text); line-height: 1; }
-  .sb-metric span { font-size: 0.618rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-top: 0.15rem; }
-  .sb-score b { font-size: 1.05rem; }
-  .sb-score.great b { color: var(--accent); } .sb-score.good b { color: var(--gold); } .sb-score.ok b { color: var(--silver); }
-  .sb-card { cursor: pointer; }
-  .sb-card:hover { border-color: var(--border2); background: var(--surface1); }
-  /* Mobile: the Run/Safe/Steal metrics drop to a full-width second row so the
-     name + matchup line get the whole width instead of getting scrunched. */
-  @media (max-width: 600px) {
-    .sb-metrics { flex-basis: 100%; justify-content: space-around; margin-top: 0.4rem; padding-top: 0.45rem; border-top: 1px solid var(--border); gap: 0.4rem; }
-    .sb-metric { flex: 1; min-width: 0; }
-    .sb-metric b { font-size: 0.92rem; }
-    .sb-score b { font-size: 1.15rem; }
-  }
+
   /* Steal breakdown modal — the matchup on a diamond */
   .sb-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.66); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; animation: fadeIn 0.15s ease; }
   .sb-modal { position: relative; background: var(--surface0); border: 1px solid var(--border2); border-radius: 14px; width: 100%; max-width: 380px; padding: 1rem 1rem 1.2rem; box-shadow: 0 12px 44px rgba(0,0,0,0.55); max-height: 92vh; overflow-y: auto; }
-  .sb-modal-close { position: absolute; top: 0.45rem; right: 0.6rem; background: none; border: none; color: var(--muted); font-size: 1.35rem; line-height: 1; cursor: pointer; padding: 0.2rem; }
-  .sb-modal-close:hover { color: var(--text); }
-  .sb-modal-name { font-family: var(--font-d); font-weight: 700; font-size: 1.02rem; color: var(--text); padding-right: 1.4rem; }
-  .sb-modal-vs { font-family: var(--font-b); font-weight: 500; font-size: 0.717rem; color: var(--muted); }
-  .sb-modal-metrics { display: flex; gap: 0.55rem; margin: 0.6rem 0 0.1rem; }
-  .sb-mm { display: flex; flex-direction: column; align-items: center; background: var(--surface1); border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.75rem; }
-  .sb-mm b { font-family: var(--font-d); font-weight: 700; font-size: 1rem; color: var(--text); line-height: 1; }
-  .sb-mm span { font-size: 0.630rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-top: 0.2rem; }
-  .sb-mm-score b { font-size: 1.2rem; }
-  .sb-mm-score.great b { color: var(--accent); } .sb-mm-score.good b { color: var(--gold); } .sb-mm-score.ok b { color: var(--silver); }
-  .sb-field { position: relative; width: 100%; max-width: 320px; margin: 0.6rem auto 0; aspect-ratio: 1 / 0.96; }
-  .sb-field-grass { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 94%, rgba(51,150,86,0.24), rgba(51,150,86,0.08) 58%, transparent 74%); border-radius: 10px; }
-  .sb-basepath { position: absolute; width: 52%; aspect-ratio: 1; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(45deg); border: 2px solid rgba(214,184,142,0.45); background: rgba(196,160,110,0.06); border-radius: 6px; }
-  .sb-base { position: absolute; width: 11px; height: 11px; background: #e7e1d5; border: 1px solid rgba(0,0,0,0.28); transform: translate(-50%,-50%) rotate(45deg); border-radius: 2px; z-index: 1; }
-  .sb-base-home { left: 50%; top: 86%; } .sb-base-1b { left: 86%; top: 50%; } .sb-base-2b { left: 50%; top: 14%; } .sb-base-3b { left: 14%; top: 50%; }
-  .sb-target { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; background: rgba(242,201,76,0.92); border-color: var(--gold); box-shadow: 0 0 9px rgba(242,201,76,0.6); }
-  .sb-target span { transform: rotate(-45deg); font-size: 0.580rem; font-weight: 800; color: #1a1400; }
-  .sb-steal-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-  .sb-fp { position: absolute; width: 5.4rem; text-align: center; transform: translate(-50%,-50%); z-index: 2; }
-  .sb-fp-pitcher { left: 50%; top: 47%; } .sb-fp-catcher { left: 50%; top: 85%; } .sb-fp-runner { left: 81%; top: 50%; }
-  .sb-fp-img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: center 14%; background: var(--surface2); border: 2.5px solid var(--border2); box-shadow: 0 2px 9px rgba(0,0,0,0.5); position: relative; z-index: 1; }
-  /* Readable holder behind each player's label so the field doesn't wash it out. */
-  .sb-fp-label { margin-top: -0.35rem; padding: 0.5rem 0.4rem 0.28rem; background: var(--surface0); border: 1px solid var(--border2); border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.45); }
-  .sb-fp-role { font-size: 0.605rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .sb-fp-name { font-size: 0.800rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.05rem; font-family: var(--font-d);}
-  .sb-fp-stats { font-size: 0.649rem; color: var(--silver); line-height: 1.4; margin-top: 0.12rem; }
-  .sb-fp-nodata { color: var(--muted); font-style: italic; }
+
   /* ── Pitch Types ── */
   .pt-pitchsel { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.6rem; }
   .pt-pitch-btn { background: var(--surface1); border: 1px solid var(--border2); color: var(--dim); font-family: var(--font-b); font-size: 0.729rem; font-weight: 700; padding: 0.3rem 0.65rem; border-radius: 20px; cursor: pointer; transition: background 0.15s, color 0.15s, border-color 0.15s; }
@@ -1732,10 +1677,9 @@
   .pv-card { background: var(--surface1); border: 1px solid var(--border); border-radius: 12px; padding: 0.6rem 0.7rem; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
   .pv-card:hover { border-color: var(--muted); }
   .pv-card.open { border-color: var(--accent); background: var(--surface2); }
-  .pv-card.pv-static { cursor: default; }
-  .pv-card.pv-static:hover { border-color: var(--border); }
+
   .pv-main { display: flex; align-items: center; gap: 0.6rem; }
-  .pv-brank { font-family: var(--font-d); font-size: 0.8rem; font-weight: 700; color: var(--muted); min-width: 1.25rem; text-align: center; flex-shrink: 0; }
+
   .pv-main .mu-photo { width: 42px; height: 42px; border-width: 2px; border-style: solid; object-fit: cover; object-position: center 30%; border-radius: 50%; flex-shrink: 0; }
   .pv-id { flex: 1; min-width: 0; }
   .pv-name { font-family: var(--font-d); font-size: 0.95rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; overflow: hidden; }
@@ -1745,26 +1689,12 @@
   .pv-juice-lbl { font-size: 0.630rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 700; margin-top: 0.1rem; }
   .pv-caret { color: var(--muted); font-size: 0.754rem; transition: transform 0.18s; flex-shrink: 0; margin-left: 0.15rem; }
   .pv-card.open .pv-caret { transform: rotate(90deg); color: var(--accent); }
-  .pv-cap { font-family: var(--font-b); font-size: 0.6rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold); margin-left: 0.25rem; }
-  .pv-flags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.2rem; }
-  .pv-rankflag, .pv-capflag { font-family: var(--font-m); font-size: 0.64rem; color: var(--text); border: 1px dashed var(--border2); border-radius: 5px; padding: 0.05rem 0.3rem; white-space: nowrap; }
-  .pv-rankflag b { color: var(--accent); }
-  .pv-capflag { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, transparent); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+
   /* late-season status: a situation, not a good/bad signal — the neutral move hue */
   .pv-stflag { font-family: var(--font-m); font-size: 0.64rem; color: var(--mvc); border: 1px solid color-mix(in srgb, var(--mvc) 45%, transparent); background: color-mix(in srgb, var(--mvc) 9%, transparent); border-radius: 5px; padding: 0.05rem 0.3rem; white-space: nowrap; cursor: help; }
-  .kbb-rank { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin: 0.3rem 0 1rem; }
-  .kbb-rank th, .kbb-rank td { padding: 0.35rem 0.5rem; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  .kbb-rank th:first-child, .kbb-rank td:first-child { text-align: left; }
-  .kbb-rank th { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-  .kbb-rank td b { font-family: var(--font-d); }
+
   .pv-status { font-size: 0.630rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); background: var(--surface0); border-radius: 4px; padding: 0.06rem 0.28rem; }
-  /* Facts chips, the way the NFL boards carry them: the two or three numbers
-     behind the price, inline before it on a desktop and dropped on a phone
-     where the price and the matchup are all that fit. */
-  .pv-facts { display: flex; gap: 0.3rem; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
-  .pv-f { font-family: var(--font-m); font-size: 0.692rem; color: var(--silver); background: var(--surface2);
-          border: 1px solid var(--border); border-radius: 5px; padding: 0.1rem 0.34rem; white-space: nowrap; }
-  .pv-f b { color: var(--text-strong); font-weight: 700; }
+
   .pv-score .goodc { color: var(--good); font-size: 1.45rem; }
   .pv-score .dogc { color: var(--silver); font-size: 1.45rem; }
   .pv-score .pv-juice-lbl { text-transform: none; letter-spacing: 0.02em; font-family: var(--font-m); color: var(--dim); }
@@ -1774,7 +1704,7 @@
      broke this row before. */
   @media (max-width: 620px) {
     .pv-score .goodc, .pv-score .dogc { font-size: 1.28rem; }
-    .pv-venue, .pv-lbl-x { display: none; }
+
     .pv-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .pv-score { max-width: 45%; }
     .pv-juice-lbl { white-space: nowrap; }
@@ -1786,9 +1716,8 @@
   @media (max-width: 400px) {
     .pv-main { gap: 0.4rem; }
     .pv-main .mu-photo { width: 34px; height: 34px; }
-    .pv-brank { min-width: 0.9rem; }
+
   }
-  @media (max-width: 620px) { .pv-facts { display: none; } }
   .pv-metrics { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; margin-top: 0.5rem; padding-left: 0.1rem; }
   .pv-mtr { display: inline-flex; align-items: baseline; gap: 0.25rem; font-size: 0.717rem; }
   .pv-mtr-lbl { color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.642rem; font-weight: 700; }
@@ -1858,67 +1787,7 @@
   .ph-day-hrg-unit { font-family: var(--font-b); font-size: 0.630rem; color: var(--muted); font-weight: 400; }
   .ph-day-hits { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .ph-hit-name { font-size: 0.800rem; font-weight: 500; background: rgba(51,208,124,0.1); color: var(--good); border: 1px solid rgba(51,208,124,0.25); border-radius: 4px; padding: 0.06rem 0.35rem; display: inline-flex; align-items: center; gap: 0.22rem; font-family: var(--font-d);}
-  /* Ks / Walks results: the board lists every ranked arm, hit or miss, so a miss
-     needs a neutral chip rather than the green one .ph-hit-name assumes. */
-  .ph-hit-name.kbb-miss { background: var(--surface1); color: var(--muted); border-color: var(--border); }
-  .kbb-ct { font-family: var(--font-d); font-weight: 700; opacity: 0.85; }
-  /* The line this arm was actually graded at. It sits between his name and his
-     count, so it reads "Ragans o2.5 — 3": recessive, because the count is the
-     result and the line is the context for it. currentColor keeps it inside the
-     chip's own win/loss colour rather than introducing a third one. */
-  .kbb-line { font-family: var(--font-d); font-size: 0.72em; font-weight: 700; opacity: 0.58;
-              border-left: 1px solid currentColor; padding-left: 0.28rem; margin-left: 0.04rem; }
-  .kbb-toolbar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
-  .kbb-toolbar-lbl { font-size: 0.7rem; color: var(--dim); }
-  .kbb-lines .view-btn { font-family: var(--font-d); }
-  /* Splits the ledger where per-arm tiers end and one-number-for-everyone begins.
-     Without it the two halves read as a single ranked list and a tier gets
-     compared to a fixed line as though they were the same kind of bet. */
-  .kbb-ledger-split td { font-size: 0.67rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-                         color: var(--dim); background: var(--surface0); padding-top: 0.5rem; }
-  /* Fair price on the board's projected line — the number people actually bet.
-     Over and under are shown together: with no vig they're the same number with
-     the sign flipped, but you bet one side or the other, so both are spelled out. */
-  .pv-price { font-family: var(--font-d); font-weight: 700; color: var(--accent); }
-  .pv-price.under { color: var(--gold); }
-  .pv-ou { display: inline-flex; align-items: baseline; gap: 0.18rem; white-space: nowrap; }
-  .pv-ou-sep { color: var(--dim); font-weight: 400; }
-  /* Results ledger: every bet the board quotes, with what it actually did. */
-  /* Seven columns don't fit a phone; scroll the table, never the page. */
-  /* Where the Results tab stops grading. The board keeps going and keeps
-     working — this marks the line, it isn't a quality cliff. */
-  .pp-cut { display: flex; align-items: center; gap: 0.6rem; margin: 0.55rem 0 0.15rem; }
-  .pp-cut::before, .pp-cut::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-  .pp-cut span { font-size: 0.649rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
-  /* nowrap made this the widest thing on the page at 320px and pushed the
-     whole document sideways — let it wrap where it doesn't fit */
-  @media (max-width: 520px) { .pp-cut span { white-space: normal; text-align: center; } }
-  .pv-brank.on { color: var(--accent); }
-  .kbb-ledger-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 1rem; }
-  .kbb-ledger { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: 0.742rem; }
-  .kbb-row-sel td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
-  .kbb-dim { color: var(--muted); }
-  /* Stat strip for whichever bet the box score is currently grading. */
-  .kbb-selstat { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.704rem; color: var(--muted); margin-bottom: 0.6rem; }
-  .kbb-selstat b { font-family: var(--font-d); font-weight: 700; color: var(--text); margin-right: 0.15rem; }
-  .kbb-ledger th { font-size: 0.661rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700; text-align: right; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--border); }
-  .kbb-ledger th:first-child { text-align: left; }
-  .kbb-ledger td { padding: 0.42rem 0.5rem; border-bottom: 1px solid var(--border); text-align: right; font-family: var(--font-d); }
-  .kbb-ledger td:first-child { text-align: left; font-family: inherit; color: var(--text); }
-  .kbb-ledger tr:last-child td { border-bottom: none; }
-  .kbb-edge-pos { color: var(--accent); font-weight: 700; }
-  .kbb-edge-neg { color: var(--bad); }
-  .kbb-edge-flat { color: var(--muted); }
-  .kbb-noise { font-family: var(--font-b, inherit); font-size: 0.642rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
-  /* Pick the bet the box score grades — the board is only "green = win" relative
-     to a side you've actually chosen. */
-  .kbb-betsel { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.5rem; }
-  .kbb-bet-btn { font-size: 0.692rem; font-weight: 600; padding: 0.25rem 0.55rem; border-radius: 5px; cursor: pointer;
-                 background: var(--surface0); color: var(--muted); border: 1px solid var(--border); }
-  .kbb-bet-btn:hover { color: var(--text); border-color: var(--border2); }
-  .kbb-bet-btn.active { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); border-color: var(--accent); }
-  .kbb-note { font-size: 0.711rem; color: var(--muted); line-height: 1.5; background: var(--surface0); border: 1px solid var(--border); border-radius: 8px; padding: 0.6rem 0.7rem; margin-bottom: 1rem; }
-  .kbb-note b { color: var(--text); }
+
   .ph-hit-rank { font-weight: 700; color: var(--muted); font-size: 0.655rem; }
   .dr-chip-sub { font-size: 0.655rem; color: var(--muted); font-weight: 400; }
   .dr-wait-days { font-family: var(--font-d); font-size: 1rem; font-weight: 700; color: var(--gold); width: 2.4rem; flex-shrink: 0; }
@@ -2153,160 +2022,6 @@
   @media (max-width: 350px) {
     .sg-tabs { flex-wrap: wrap; justify-content: center; }
   }
-  /* ── Yards player card (wide) ─────────────────────────────────────────── */
-  .pm.ydm { box-sizing: border-box; max-width: 1020px; padding: 1rem 1.4rem 0.85rem; border-radius: 18px;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--surface1) 60%, var(--surface0)), var(--surface0)); }
-  .ydm-hero { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.1rem; padding: 0.1rem 2rem 0.7rem 0.2rem; border-bottom: 1px solid var(--border); margin-bottom: 0.8rem; }
-  .ydm-hero .rc-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0; }
-  .ydm-hero .rc-noface { display: flex; align-items: center; justify-content: center; font-size: 2rem; }
-  .ydm-id h2 { margin: 0; font-family: var(--font-d); font-weight: 700; font-size: clamp(1.5rem, 3.4vw, 2.3rem); color: var(--text-strong); line-height: 1.05; }
-  .ydm-meta { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.35rem; color: var(--silver); font-family: var(--font-d); font-size: 1.05rem; }
-  .ydm-meta b { color: var(--silver); } .ydm-meta span { color: var(--dim); }
-  .ydm-meta img { width: 28px; height: 28px; object-fit: contain; margin-left: 0.3rem; }
-  .ydm-meta .ydm-count { margin-left: 0.4rem; font-size: 0.78rem; color: var(--dim); }
-  .ydm-big { display: flex; align-items: center; gap: 1.2rem; padding-left: 1.3rem; border-left: 1px solid var(--border); }
-  .ydm-big div { display: flex; flex-direction: column; gap: 0.35rem; font-family: var(--font-d); font-size: 0.82rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-  .ydm-big div b { color: var(--text); font-size: 1rem; margin-left: 0.3rem; }
-  .ydm-big strong { font-family: var(--font-d); font-size: clamp(2.6rem, 6vw, 3.8rem); line-height: 1; color: var(--good); }
-  .ydm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0.8rem; align-items: start; min-width: 0; }
-  /* The ladder's sidebar is hidden below 860px, so the parlay button needs a
-     home inside the chart panel on a phone — one of the two is always shown. */
-  .pc-add.mob, .lc-add.mob, .yd-add.mob { display: none; }
-  @media (max-width: 860px) {
-    .pc-add.mob, .lc-add.mob, .yd-add.mob { display: block; margin-top: 0.7rem; }
-  }
-  /* the Lineup tab has no ladder beside it, so it takes the whole card */
-  .ydm-grid.one { grid-template-columns: minmax(0, 1fr); }
-  .ydm-main { display: grid; gap: 0.8rem; min-width: 0; }
-  .ydm-panel { background: color-mix(in srgb, var(--surface1) 55%, transparent); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 1.1rem; }
-  .ydm-panel h3 { margin: 0; font-family: var(--font-d); font-size: 1.15rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-strong); }
-  .ydm-panel h4 { margin: 0 0 0.45rem; font-family: var(--font-d); font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--silver); }
-  .ydm-panel h4.accent { color: var(--good); }
-  .ydm-chart-head p { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--muted); }
-  .ydm-chart-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 0.9rem; align-items: start; margin-top: 0.4rem; }
-  .ydc-wrap { position: relative; }
-  .ydc { width: 100%; height: auto; display: block; }
-  .ydc-grid { stroke: var(--border); stroke-width: 1; } .ydc-grid.v { stroke-dasharray: 2 4; opacity: 0.7; }
-  .ydc-ax { fill: var(--muted); font-size: 15px; font-family: var(--font-b); }
-  .ydc-curve { stroke: var(--good); stroke-width: 2.6; }
-  .ydc-med { stroke: var(--text); stroke-width: 1.4; stroke-dasharray: 4 4; opacity: 0.85; }
-  .ydc-dot { fill: var(--good); stroke: var(--surface0); stroke-width: 2; }
-  .ydc-line { stroke: var(--gold); stroke-width: 1.6; }
-  .ydc-linelbl { fill: var(--gold); font-size: 15px; font-weight: 700; font-family: var(--font-d); }
-  .ydc-tag { position: absolute; transform: translate(-50%, -100%); background: var(--surface0); border: 1px solid var(--border2); border-radius: 8px;
-    padding: 0.2rem 0.6rem; text-align: center; line-height: 1.1; pointer-events: none; }
-  .ydc-tag span { display: block; font-size: 0.7rem; color: var(--silver); } .ydc-tag b { font-family: var(--font-d); font-size: 1.2rem; color: var(--good); }
-  .ydm-probs { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-  .ydp { padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.35rem; }
-  .ydp + .ydp { border-top: 1px solid var(--border); }
-  .ydp span { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); }
-  .ydp b { font-family: var(--font-d); font-size: 1.75rem; color: var(--text-strong); line-height: 1; }
-  .ydp i { display: block; height: 7px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
-  .ydp i em { display: block; height: 100%; background: var(--good); border-radius: 4px; }
-  .ydp.under i em { background: var(--silver); opacity: 0.6; }
-  .ydp-any { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.55rem 0.9rem; border-top: 1px solid var(--border); }
-  .ydp-any span { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--silver); }
-  .ydp-any input { width: 5.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border2); border-radius: 7px; background: var(--surface0); color: var(--text-strong); font-family: var(--font-d); font-size: 1rem; text-align: right; }
-  .ydp-any input:focus { outline: none; border-color: var(--good); }
-  .ydk-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 0.5rem; }
-  .ydk { border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.4rem; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; background: var(--surface0); }
-  .ydk-ic svg { width: 22px; height: 22px; color: var(--silver); }
-  .ydk b { font-family: var(--font-d); font-size: 1.4rem; color: var(--text-strong); line-height: 1.1; }
-  .ydk > span:last-child { font-size: 0.66rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--silver); line-height: 1.2; }
-  /* The left column sets the row height; the ladder fills it. The inner box is
-     absolutely positioned so the ladder never makes the row taller. */
-  .ydm-grid { align-items: stretch; }
-  .ydm-side { position: relative; padding: 0; min-height: 420px; }
-  .ydm-side-in { position: absolute; inset: 0; padding: 1rem 1.1rem; display: flex; flex-direction: column; }
-  .ydm-side-in .ydl { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
-  .ydm-side-in .ydl-row { padding-top: 0.2rem; padding-bottom: 0.2rem; }
-  /* the deck arrows sit outside the wide card, not on top of the chart */
-  #yd-back .pk-side-prev, #pc-back .pk-side-prev { left: max(6px, calc(50% - 510px - 52px)); }
-  #yd-back .pk-side-next, #pc-back .pk-side-next { right: max(6px, calc(50% - 510px - 52px)); }
-  .ydl-help { margin: -0.3rem 0 0.8rem; font-size: 0.82rem; color: var(--muted); }
-  .ydl-head, .ydl-row { display: grid; grid-template-columns: 1.25fr 0.9fr 1fr 1fr; align-items: center; }
-  .ydl-head { padding: 0 0.8rem 0.35rem; font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-  .ydl-head span:nth-child(n+2) { text-align: right; } .ydl-head span:nth-child(2) { text-align: center; }
-  .ydl { display: grid; gap: 0.38rem; }
-  .ydl-row { background: var(--surface0); border: 1px solid var(--border); border-radius: 8px;
-    padding: 0.62rem 0.8rem; color: var(--text); font-family: var(--font-d); font-size: 1.02rem; cursor: pointer; position: relative; text-align: left; transition: border-color 0.12s, background 0.12s; }
-  .ydl-ln small { margin-left: 0.4rem; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-  .ydl-un { text-align: right; color: var(--silver); font-size: 0.92rem; }
-  .ydl-row:hover { border-color: var(--border2); }
-  .ydl-row.on { border-color: var(--good); box-shadow: 0 0 0 1px var(--good) inset; background: color-mix(in srgb, var(--good) 8%, var(--surface0)); }
-  .ydl-row.on::before { content: ''; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); border: 7px solid transparent; border-left-color: var(--good); border-right: 0; }
-  .ydl-ln { font-weight: 700; } .ydl-row.on .ydl-ln { color: var(--good); }
-  .ydl-pc { color: var(--silver); text-align: center; } .ydl-od { text-align: right; font-weight: 700; }
-  .ydm-tip { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.75rem; padding: 0.55rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; color: var(--silver); font-size: 0.92rem; }
-  .ydm-tip svg { width: 22px; height: 22px; color: var(--gold); flex: none; }
-  /* Phones: the ladder moves INTO the distribution box, under the over/under
-     panels — it drives that chart — as a thin row of swipeable chips. */
-  .ydl-mob-wrap { display: none; }
-  @media (max-width: 860px) {
-    .ydm-grid { grid-template-columns: minmax(0, 1fr); }
-    .ydm-side { display: none; }
-    .ydl-mob-wrap { display: block; margin: 0.7rem -0.8rem -0.2rem; }
-    .ydl.ydl-mob { display: flex; gap: 0.4rem; overflow-x: auto; scroll-snap-type: x proximity; padding: 0.1rem 0.8rem 0.35rem;
-      -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-    .ydl.ydl-mob::-webkit-scrollbar { display: none; }
-    .ydl-mob .ydl-row { flex: 0 0 4.3rem; display: grid; grid-template-columns: 1fr; justify-items: center; gap: 0;
-      padding: 0.32rem 0.2rem 0.3rem; border-radius: 8px; text-align: center; scroll-snap-align: center; font-size: 0.9rem; }
-    .ydl-mob .ydl-row.on::before { display: none; }
-    .ydl-mob .ydl-ln { font-size: 0.98rem; line-height: 1.15; }
-    .ydl-mob .ydl-ln small { display: none; }
-    .ydl-mob .ydl-row.on .ydl-ln::after { content: ''; }
-    .ydl-mob .ydl-pc { display: none; }
-    .ydl-mob .ydl-od { font-size: 0.82rem; line-height: 1.2; text-align: center; }
-    .ydl-mob .ydl-un { font-size: 0.7rem; line-height: 1.15; text-align: center; }
-    .ydl-mob .ydl-od::before { content: 'o '; color: var(--muted); font-weight: 400; }
-    .ydl-mob .ydl-un::before { content: 'u '; color: var(--muted); }
-  }
-  @media (max-width: 620px) {
-    .pm.ydm { padding: 1rem 0.8rem 0.9rem; }
-    .ydm-hero { grid-template-columns: auto minmax(0, 1fr); padding-right: 1.6rem; gap: 0.8rem; }
-    .ydm-hero .rc-photo { width: 64px; height: 64px; }
-    .ydm-big { grid-column: 1 / -1; border-left: none; padding-left: 0; justify-content: space-between; }
-    .ydm-chart-row { grid-template-columns: minmax(0, 1fr); }
-    .ydm-probs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .ydp { padding: 0.65rem 0.7rem; } .ydp b { font-size: 1.45rem; } .ydp span { font-size: 0.64rem; }
-    .ydp + .ydp { border-top: none; border-left: 1px solid var(--border); }
-    .ydk-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
-    .ydk { padding: 0.55rem 0.2rem; min-width: 0; } .ydk b { font-size: 1.15rem; } .ydk > span:last-child { font-size: 0.58rem; }
-    .ydm-panel { padding: 0.85rem 0.8rem; min-width: 0; }
-    /* The photo was centring against a three-line meta block, which read as
-       the name sitting above it. Top-align them and drop the venue — the line
-       that was doing the wrapping — and the whole header is two tight rows. */
-    .ydm-hero { align-items: start; gap: 0.7rem; padding: 0 1.6rem 0.6rem 0.1rem; margin-bottom: 0.7rem; }
-    .ydm-venue { display: none; }
-    .ydm-id h2 { font-size: 1.35rem; line-height: 1.1; }
-    .ydm-meta { font-size: 0.86rem; gap: 0.32rem; margin-top: 0.2rem; }
-    .ydm-meta .ydm-count { margin-left: 0.25rem; }
-    .ydm-big { margin-top: 0.15rem; align-items: baseline; }
-    .ydm-big div { gap: 0.15rem; font-size: 0.75rem; }
-    .ydm-big strong { font-size: 2.4rem; }
-    #yd-back, #lc-back { padding-left: 2.1rem; padding-right: 2.1rem; }
-    .ydl-row { padding: 0.5rem 0.65rem; font-size: 0.95rem; }
-    .ydm-tip { font-size: 0.85rem; padding: 0.6rem 0.75rem; }
-  }
-  .ydm-big strong small { font-size: 0.4em; margin-left: 0.15rem; color: var(--muted); }
-  .ydc-svgtag rect { fill: var(--surface0); stroke: var(--border2); stroke-width: 1; }
-  .ydc-svgtag-l { fill: var(--muted); font-family: var(--font-b); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-  .ydc-svgtag-v { fill: var(--good); font-family: var(--font-d); font-size: 19px; font-weight: 700; }
-  .lcb { fill: var(--silver); opacity: 0.35; }
-  .lcb.over { fill: var(--good); opacity: 0.85; }
-  /* The lineup tab reuses the board's batter rows, a touch roomier in the card */
-  .ydm-panel .pv-bat { padding: 0.36rem 0.15rem; border-bottom: 1px solid var(--border); }
-  .ydm-panel .pv-bat:last-child { border-bottom: none; }
-  .ydm-panel .pv-bat-photo { width: 30px; height: 30px; }
-  .ydm-panel .pv-bat-name { font-size: 0.86rem; }
-  .pc-rate { font-family: var(--font-d); font-weight: 700; font-size: 0.85rem; min-width: 3.1rem; text-align: right; flex-shrink: 0; }
-  .pc-rate small { display: block; font-family: var(--font-b); font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
-  .pc-rate.off { opacity: 0.5; }
-  .pc-tabs { margin: -0.15rem 0 0.7rem; }
-  /* MLB supplies its own photo tag rather than the Tud tool's .rc-photo */
-  .ydm-hero .mu-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; object-position: center 25%; margin: 0; border-width: 3px; border-style: solid; }
-  @media (max-width: 760px) { .ydm-hero .mu-photo { width: 62px; height: 62px; } }
-  @media (max-width: 520px) { .ydm-hero .mu-photo { width: 50px; height: 50px; border-width: 2px; } }
   /* ── News: injury chips, the ticker, alerts, card news ── */
   .inj-chip { font-family: var(--font-d); font-size: 0.58rem; font-weight: 800; letter-spacing: 0.04em; padding: 0.05rem 0.32rem; border-radius: 4px; margin-left: 0.3rem; white-space: nowrap; cursor: help; line-height: 1.3; }
   .inj-chip.out { background: rgba(229,83,75,0.17); color: #ff6b61; }
@@ -2406,13 +2121,18 @@
     {"nav": "picks", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"0.75\" fill=\"currentColor\"/></svg>", "name": "Dongs", "desc": "Tonight's bats, ranked by how likely each one is to go deep."},
     {"nav": "due", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 3.5h11M6.5 20.5h11M8 3.5v2.6L12 12 8 17.9v2.6M16 3.5v2.6L12 12l4 5.9v2.6\"/></svg>", "name": "Due", "desc": "Big power going quiet — barrels piling up with no homer to show."},
     {"nav": "pairs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"9\" cy=\"12\" r=\"4.75\"/><circle cx=\"15\" cy=\"12\" r=\"4.75\"/></svg>", "name": "Pairs", "desc": "Hitters who tend to leave the yard on the same night."},
+    {"group": "Player Props", "g": "g1"},
+    {"nav": "hits", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20l3-3M7 17 17.5 5.2a2 2 0 0 1 2.9 2.9L9 18.5z\"/><circle cx=\"18.5\" cy=\"18.5\" r=\"2\"/></svg>", "name": "Hits", "desc": "Hits, singles, doubles and triples, every hitter priced.", "isNew": true},
+    {"nav": "bases", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.5 20.5 12 12 20.5 3.5 12z\"/><path d=\"M12 8.5 15.5 12 12 15.5 8.5 12z\"/></svg>", "name": "Total Bases", "desc": "How many bases each hitter should pile up tonight.", "isNew": true},
+    {"nav": "runs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 11.5V5h12v6.5L12 18z\"/><path d=\"M4 21h16\"/></svg>", "name": "Runs & RBIs", "desc": "Runs, RBIs, and hits + runs + RBIs together.", "isNew": true},
+    {"nav": "steals", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 13h11M10 8l5 5-5 5\"/><path d=\"M20 4v16\"/></svg>", "name": "Steals", "desc": "Who's likeliest to swipe one, against this arm and catcher.", "isNew": true},
+    {"nav": "pitcherks", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 4v16M6 12l7-8M6 12l7 8\"/></svg>", "name": "Strikeouts", "desc": "Pitchers and hitters, each at his own line with fair odds.", "isNew": true},
+    {"nav": "pitcherwalks", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7.5\" y=\"5\" width=\"9\" height=\"14\" rx=\"1\"/><circle cx=\"3.6\" cy=\"7\" r=\"1.5\"/><circle cx=\"20.4\" cy=\"7\" r=\"1.5\"/><circle cx=\"3.6\" cy=\"17\" r=\"1.5\"/><circle cx=\"20.4\" cy=\"17\" r=\"1.5\"/></svg>", "name": "Walks", "desc": "Starters and hitters, each at his own line with fair odds.", "isNew": true},
+    {"nav": "starters", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"6.5\" r=\"3\"/><path d=\"M5 20c.6-5 3.2-7.5 7-7.5s6.4 2.5 7 7.5M3 20h18\"/></svg>", "name": "Starters", "desc": "Outs, hits allowed and earned runs for every starter.", "isNew": true},
     {"group": "Matchup Lab", "g": "g2"},
     {"nav": "matchups", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20 20 4M15 4h5v5M4 9V4h5M9 20H4v-5\"/></svg>", "name": "Matchups", "desc": "Score any hitter against any arm, in tonight's real conditions.", "isNew": true},
     {"nav": "pitchtypes", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"8\" r=\"4\"/><path d=\"M11 11l8 8M17 19l2-2\"/></svg>", "name": "Pitch Types", "desc": "What every lineup does to each pitch — and who throws it.", "isNew": true},
-    {"nav": "steals", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 13h11M10 8l5 5-5 5\"/><path d=\"M20 4v16\"/></svg>", "name": "Steals", "desc": "Tonight's likeliest base-stealers, runner against the battery.", "isNew": true},
     {"nav": "pitchervuln", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\"/></svg>", "name": "Pitcher Vuln", "desc": "The arms most likely to get taken deep tonight.", "isNew": true},
-    {"nav": "pitcherks", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 4v16M6 12l7-8M6 12l7 8\"/></svg>", "name": "Strikeouts <span class=\"nm-new\">NEW</span>", "desc": "Starters priced at their own K line, with the fair odds.", "isNew": true},
-    {"nav": "pitcherwalks", "g": "g2", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"7.5\" y=\"5\" width=\"9\" height=\"14\" rx=\"1\"/><circle cx=\"3.6\" cy=\"7\" r=\"1.5\"/><circle cx=\"20.4\" cy=\"7\" r=\"1.5\"/><circle cx=\"3.6\" cy=\"17\" r=\"1.5\"/><circle cx=\"20.4\" cy=\"17\" r=\"1.5\"/></svg>", "name": "Walks <span class=\"nm-new\">NEW</span>", "desc": "Wild arms meeting patient lineups, priced both ways.", "isNew": true},
     {"group": "Watch Lists", "g": "g3"},
     {"nav": "milestones", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 21V3M6 4h11l-2.2 3L17 10H6\"/></svg>", "name": "Milestones", "desc": "Who's a swing away from 100, 200 or 300 career homers.", "isNew": true},
     {"nav": "prospects", "g": "g3", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><path d=\"M12 3.8l2.3 5 5.4.5-4.1 3.7 1.2 5.4L12 15.6l-4.8 2.8 1.2-5.4-4.1-3.7 5.4-.5z\"/></svg>", "name": "Prospects", "desc": "Call-ups, debuts, and the first big-league bomb."},
@@ -2833,36 +2553,10 @@
     <div id="birthday-results-wrap" style="display:none"></div>
   </div>
 
-  <div id="panel-steals" class="panel">
-    <div class="due-explainer" id="steals-explainer-toggle" onclick="toggleStealsExplainer()" aria-expanded="false">
-      <div class="due-explainer-head">
-        <span class="due-explainer-title">How the Steal Board Works</span>
-        <span class="due-explainer-cta"></span>
-        <span class="due-explainer-chevron" id="steals-explainer-chevron">▶</span>
-      </div>
-      <div class="due-explainer-teaser">Today's base-stealers ranked against the battery they'll actually face — runner speed &amp; tendency vs pitcher hand and catcher arm.</div>
-      <div class="due-explainer-body" id="steals-explainer-body" style="display:none">
-        <ul>
-          <li><b>The model.</b> Backtested on this season's steals, it's two stages: <em>who runs</em> is driven by the runner (speed, lead, his own attempt rate) and the pitcher's <b>handedness</b> (lefties hold runners ~26% better); <em>whether it works</em> is driven by the <b>catcher</b> (pop time + arm → caught-stealing rate), not raw runner speed or pitcher tempo.</li>
-          <li><b>Run%.</b> How often he takes off per time on base, from his own season attempt rate, adjusted for the pitcher's hand.</li>
-          <li><b>Safe%.</b> His success rate vs <em>this</em> catcher — his steal-success blended with the catcher's caught-stealing rate (a runner × catcher log5).</li>
-          <li><b>Steal.</b> The headline rank — expected successful steals per 100 times on base (Run% × Safe%).</li>
-        </ul>
-      </div>
-    </div>
-    <div class="sub-tabs" id="steals-sub-tabs">
-      <button class="sub-btn active" id="steals-sub-board" onclick="switchStealsSub('board')">🏃 Board</button>
-      <button class="sub-btn" id="steals-sub-results" onclick="switchStealsSub('results')">Results</button>
-    </div>
-    <div id="steals-board-wrap">
-      <div class="result-meta" id="steals-meta"></div>
-      <div id="steals-content"><div class="empty">Loading data…</div></div>
-    </div>
-    <div id="steals-results-wrap" style="display:none">
-      <div class="result-meta" id="steals-results-meta"></div>
-      <div id="steals-results-content"><div class="empty">Loading data…</div></div>
-    </div>
-  </div>
+  <div id="panel-hits" class="panel"><div id="hits-content"><div class="empty">Loading data…</div></div></div>
+  <div id="panel-bases" class="panel"><div id="bases-content"><div class="empty">Loading data…</div></div></div>
+  <div id="panel-runs" class="panel"><div id="runs-content"><div class="empty">Loading data…</div></div></div>
+  <div id="panel-steals" class="panel"><div id="steals-content"><div class="empty">Loading data…</div></div></div>
 
   <div id="panel-pitchtypes" class="panel">
     <div class="due-explainer" id="pitchtypes-explainer-toggle" onclick="toggleExplainer('pitchtypes')" aria-expanded="false">
@@ -2915,79 +2609,9 @@
     <div id="pitchervuln-content"><div class="empty">Loading data…</div></div>
   </div>
 
-  <div id="panel-pitcherks" class="panel">
-    <div class="due-explainer" id="pitcherks-explainer-toggle" onclick="toggleExplainer('pitcherks')" aria-expanded="false">
-      <div class="due-explainer-head">
-        <span class="due-explainer-title">How Strikeouts Works</span>
-        <span class="due-explainer-cta"></span>
-        <span class="due-explainer-chevron" id="pitcherks-explainer-chevron">▶</span>
-      </div>
-      <div class="due-explainer-teaser">Today's starters ranked by strikeout upside — high-K arms facing whiff-prone lineups.</div>
-      <div class="due-explainer-body" id="pitcherks-explainer-body" style="display:none">
-        <ul>
-          <li><b>Exp K%</b> is the headline — the strikeout rate we'd expect in this specific matchup, via a log5 blend of the <b>pitcher's K%</b> and the <b>opponent's team K%</b> against the league baseline. Higher = a better strikeout spot.</li>
-          <li><b>~Proj Ks</b> estimates the raw strikeout count for his start: Exp K% × the batters he actually averages per start. That second number is measured, not derived from innings × a constant — the old shortcut overstated batters faced by about half a batter and mispriced the overs by 4–5 points.</li>
-          <li><b>Why season-long, not hot/cold?</b> K% is one of the fastest-stabilizing stats in baseball (reliable by ~70 batters faced), so a season rate is already trustworthy and recency mostly adds noise. Rates are lightly regressed toward league for small samples.</li>
-          <li><b>Flip the scope</b> with the By Pitcher / By Batter toggle: By Batter ranks today's <b>hitters</b> by their expected K% vs the starter they face — the likeliest bats to whiff today.</li>
-          <li><b>Ranks and the tracked set.</b> The board numbers every startable arm and marks where the <b>Results</b> tab stops grading — the top 8. Ordering keeps working past that line: over 143 replayed slates ranks 1-4 walked 10.1% of batters, 5-8 walked 9.1%, 9-12 walked 8.4%, and only at 13+ does it fall away (7.4%, then 6.7%).</li>
-          <li><b>Why eight and not twelve?</b> Because tracking deeper makes the record <em>less</em> conclusive, not more. Going deeper adds rows but dilutes the edge faster than the extra sample tightens the error bar — the strongest bet on the board measures 4.3 standard errors from zero at eight deep, 4.2 at ten, 3.8 at twelve and 3.1 at sixteen. The board's lift over the full slate slides the same way, 1.17× down to 1.08×. Eight is where the signal is sharpest, so eight is what gets logged.</li>
-          <li><b>Odds or Rate.</b> Default order is <b>~Proj</b>, the projected count, because that is what the prices are built from — sorting by rate while showing a count price put something other than the best bet at the top. <b>Rate</b> orders by Exp% instead, which answers a different question: how wild is the spot, regardless of how deep he goes. On the market itself the two are a wash (Over 1.5 hits 66.5% by projection against 65.3% by rate, inside one standard error), so pick whichever question you're asking.</li>
-          <li><b>Ranks and the tracked set.</b> The board numbers every startable arm and marks where the <b>Results</b> tab stops grading — the top 8. Ordering keeps working past that line: over 143 replayed slates ranks 1-4 walked 10.1% of batters, 5-8 walked 9.1%, 9-12 walked 8.4%, and only at 13+ does it fall away (7.4%, then 6.7%).</li>
-          <li><b>Why eight and not twelve?</b> Because tracking deeper makes the record <em>less</em> conclusive, not more. Going deeper adds rows but dilutes the edge faster than the extra sample tightens the error bar — the strongest bet on the board measures 4.3 standard errors from zero at eight deep, 4.2 at ten, 3.8 at twelve and 3.1 at sixteen. The board's lift over the full slate slides the same way, 1.17× down to 1.08×. Eight is where the signal is sharpest, so eight is what gets logged.</li>
-          <li><b>Odds or Rate.</b> Default order is <b>~Proj</b>, the projected count, because that is what the prices are built from — sorting by rate while showing a count price put something other than the best bet at the top. <b>Rate</b> orders by Exp% instead, which answers a different question: how wild is the spot, regardless of how deep he goes. On the market itself the two are a wash (Over 1.5 hits 66.5% by projection against 65.3% by rate, inside one standard error), so pick whichever question you're asking.</li>
-          <li><b>Results.</b> Every past slate is replayed and graded — the board is rebuilt from the rates that were known that morning, then checked against what those arms actually did. See the <b>Results</b> tab for the running hit rate.</li>
-          <li>Today's probable <b>starters</b> only (openers show their listed arm). Data is 2026 regular season, via MLB Stats.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="sub-tabs" id="pitcherks-sub-tabs">
-      <button class="sub-btn active" id="pitcherks-sub-board" onclick="switchKbbSub('pitcherks','board')"><img class="sp-logo" src="/icons/logo.svg" alt=""> Board</button>
-      <button class="sub-btn" id="pitcherks-sub-results" onclick="switchKbbSub('pitcherks','results')">Results</button>
-    </div>
-    <div id="pitcherks-board-wrap">
-      <div id="pitcherks-content"><div class="empty">Loading data…</div></div>
-    </div>
-    <div id="pitcherks-results-wrap" style="display:none">
-      <div class="result-meta" id="pitcherks-results-meta"></div>
-      <div id="pitcherks-results-content"><div class="empty">Loading data…</div></div>
-    </div>
-  </div>
-
-  <div id="panel-pitcherwalks" class="panel">
-    <div class="due-explainer" id="pitcherwalks-explainer-toggle" onclick="toggleExplainer('pitcherwalks')" aria-expanded="false">
-      <div class="due-explainer-head">
-        <span class="due-explainer-title">How Walks Works</span>
-        <span class="due-explainer-cta"></span>
-        <span class="due-explainer-chevron" id="pitcherwalks-explainer-chevron">▶</span>
-      </div>
-      <div class="due-explainer-teaser">Today's starters ranked by walk risk — wild arms facing patient, walk-drawing lineups.</div>
-      <div class="due-explainer-body" id="pitcherwalks-explainer-body" style="display:none">
-        <ul>
-          <li><b>Exp BB%</b> is the headline — the walk rate we'd expect in this matchup, via a log5 blend of the <b>pitcher's BB%</b> and the <b>opponent's team BB%</b> (walks drawn) against the league baseline. Higher = a wilder spot.</li>
-          <li><b>~Proj BB</b> estimates the walks for his start: Exp BB% × the batters he actually averages per start (measured, not innings × a constant).</li>
-          <li data-od><b>Projections are priced capped at 2.4.</b> Replaying every start this season, a pitcher projected above about 2.4 walks doesn't actually walk more &mdash; extreme walk rates regress, and a wild arm tends to get pulled before the walks pile up. Uncapped, arms projected 2.7+ were quoted around <b>&minus;360</b> on Over 1.5 and went over like <b>&minus;212 (68%)</b>; capped, the price is about &minus;224. The board still ranks by the raw projection, so the order doesn't change &mdash; a capped arm is marked <b>cap</b> with his raw number beside it.</li>
-          <li data-od><b>Rank history on the top 8.</b> Each of the board's top 8 carries a small flag: how the board's arm at that spot has done on <b>Over 1.5</b> across every graded slate, in odds and percent (e.g. <b>#1 o1.5 hist &minus;229 · 70%</b>). The top three have gone over about 70% of the time however steep their own price looked, so it's a useful check against the book. It's a record of the rank &mdash; it isn't part of our price. The full table is on the Results tab.</li>
-          <li><b>Late-season flags.</b> From mid-September a start can carry a status flag, off last night's standings. Measured over the last four Augusts and Septembers, every club and starter against itself: starters <b>facing an eliminated lineup</b> walk about <b>1.2 points less</b> (a lineup with nothing to play for swings early); starters on <b>clinched</b> clubs are pulled about <b>5.4 pitches early</b>, on <b>eliminated</b> clubs about 2.5. Clubs still in the race are normal &mdash; teams in the hunt don't leave starters in longer. The flags are <b>information, not price</b>: folded into the projection they pointed the right way but over-corrected on 2026's starts.</li>
-          <li><b>Ball rate</b> sits in the pitcher card: how often his pitches are called balls (league ~36%). It does carry signal beyond his walk rate, but only with the whole projection refit around it, and that version priced the top of the board too low &mdash; so it's context, not an input. Chase rate was tested too and adds nothing: it's already inside the walk rates.</li>
-          <li><b>Why season-long?</b> Like K%, walk rate stabilizes fast (~120 batters faced), so a season rate is reliable and recency mostly adds noise. Rates are lightly regressed toward league for small samples.</li>
-          <li><b>Flip the scope</b> with the By Pitcher / By Batter toggle: By Batter ranks today's <b>hitters</b> by their expected BB% vs the starter they face — the likeliest bats to draw a walk today.</li>
-          <li><b>Results.</b> Every past slate is replayed and graded — the board is rebuilt from the rates that were known that morning, then checked against what those arms actually did. See the <b>Results</b> tab for the running hit rate.</li>
-          <li>Today's probable <b>starters</b> only (openers show their listed arm). Data is 2026 regular season, via MLB Stats.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="sub-tabs" id="pitcherwalks-sub-tabs">
-      <button class="sub-btn active" id="pitcherwalks-sub-board" onclick="switchKbbSub('pitcherwalks','board')"><img class="sp-logo" src="/icons/logo.svg" alt=""> Board</button>
-      <button class="sub-btn" id="pitcherwalks-sub-results" onclick="switchKbbSub('pitcherwalks','results')">Results</button>
-    </div>
-    <div id="pitcherwalks-board-wrap">
-      <div id="pitcherwalks-content"><div class="empty">Loading data…</div></div>
-    </div>
-    <div id="pitcherwalks-results-wrap" style="display:none">
-      <div class="result-meta" id="pitcherwalks-results-meta"></div>
-      <div id="pitcherwalks-results-content"><div class="empty">Loading data…</div></div>
-    </div>
-  </div>
+  <div id="panel-pitcherks" class="panel"><div id="pitcherks-content"><div class="empty">Loading data…</div></div></div>
+  <div id="panel-pitcherwalks" class="panel"><div id="pitcherwalks-content"><div class="empty">Loading data…</div></div></div>
+  <div id="panel-starters" class="panel"><div id="starters-content"><div class="empty">Loading data…</div></div></div>
 
   <div id="panel-milestones" class="panel">
     <div class="due-explainer" id="milestones-explainer-toggle" onclick="toggleExplainer('milestones')" aria-expanded="false">
@@ -3027,6 +2651,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script src="/sgp.js"></script>
 <script src="/parlay.js"></script>
+<script src="/mlb/boards.js"></script>
 <script>
 // All data below is precomputed by scripts/build-data.js (run on a schedule via
 // GitHub Actions) and shipped as data.json. The browser only fetches + renders —
@@ -3081,8 +2706,6 @@ let birthdayById = {}; // pid -> birthday entry, for the site-wide badge
 let milestones   = []; // hitters closing in on (or just past) a round-hundred career HR total
 let milestoneSubTab = OFFSEASON ? 'reached' : 'hunt'; // 'hunt' = Closing In (default) · 'reached' = crossed this season
 let steals       = []; // today's base-stealers ranked vs the battery they'll face
-let stealsHistory = []; // past steal boards + who actually swiped a bag
-let stealsSubTab = OFFSEASON ? 'results' : 'board'; // 'board' (default) | 'results'
 let pitchArsenal = null, pitchArsenalLoading = false; // lazy-loaded pitch-arsenal.json
 let ptPitch = null;      // selected pitch type
 let ptTeam = null;       // drilled-into team (null = team leaderboard)
@@ -3091,40 +2714,6 @@ let ptView = 'pitch';    // 'pitch' (per-pitch board) | 'grid' (teams × pitches
 let ptGridMetric = 'slg'; // metric the pivot ranks by
 let ptGridPin = null;    // pinned team in the grid — highlighted so the eye can follow it as rows re-sort
 let pvOpenPid = null;    // Pitcher Vuln: which starter card is expanded to show the bats that punish him
-let ppView = 'pitcher';  // Pitcher Ks/Walks scope: 'pitcher' (rank arms) | 'batter' (rank hitters likeliest to K/walk)
-// Board ordering. Defaults to the projection because that is what the prices
-// shown are computed from — sorting by rate while displaying a count price
-// meant the top of the board wasn't the best bet on the board. Measured, the
-// two are a wash on the market itself (Over 1.5 hits 66.5% ordered by
-// projection against 65.3% by rate, inside one standard error), so this is a
-// coherence call rather than an accuracy one. Rate stays one tap away: it
-// answers a different question — how wild is the SPOT, regardless of workload.
-let ppSort = 'proj';     // 'proj' (odds) | 'exp' (rate)
-let ppSide = 'over';     // which side of the line the board quotes and adds to a parlay
-let ppLine = 'even';     // 'even' = each arm at his own nearest-even rung, or a fixed half-line for the whole board
-// How deep the Results tab grades. Mirrors KBB_TOP in scripts/build-data.js —
-// if that changes this has to, or the board's marker lies about what's logged.
-const PP_TRACKED = 8;
-// Walks projections are priced capped at 2.4 — above that a pitcher doesn't walk
-// more (full-season replay of every starter, research/mlb_kbb_replay.py). The
-// board still sorts by the RAW projection; the cap changes the price, not the
-// order. Kept in step with KBB_BB_CAP in scripts/build-data.js.
-const KBB_BB_CAP = 2.4;
-/** Walks Over 1.5 for the board's #rank arm, every graded slate: { n, hit, am } or null. */
-function walksRankRecord(rank) {
-  const t = kbbHistory?.bb?.o15ByRank?.[rank - 1];
-  if (!t || !t.n) return null;
-  const p = t.hits / t.n;
-  return { n: t.n, p, am: kbbOdds(p), priced: t.priced };
-}
-// Ks / Walks Results: the two tools each keep their own sub-tab, so switching
-// between them doesn't drag the other one onto its history view.
-let ppSub = OFFSEASON ? { pitcherks: 'results', pitcherwalks: 'results' } : { pitcherks: 'board', pitcherwalks: 'board' };
-// Which bet the Results box score grades. null = use the tab's evidence-based
-// default. Kept per tool because the answer genuinely differs: walks have a real
-// under edge, strikeouts have no side worth leaning on.
-let ppBet = { pitcherks: null, pitcherwalks: null };
-let kbbHistory = null;   // { k: {...}, bb: {...} } — replayed + graded past boards, backfilled to opening day
 let injuryStatus = {};  // pid -> { date, ilDays, reason } — only present if currently on the IL
 let dtdStatus = {};     // pid -> { status, type } — day-to-day / out / questionable (NOT on the IL), from ESPN
 let returningInjured = []; // injured hitters (IL + DTD) with ESPN's estimated return dates — Returning Boppers tool
@@ -3146,7 +2735,6 @@ let pitcherStats = {}; // pid -> { hr, hr9, ip, era } for today's probable pitch
 let teamStatus = {};   // club -> 'clinched' | 'eliminated' | 'race', going into today
 let teamOffense = { teams: {}, lg: { kPct: 0.22, bbPct: 0.083 } }; // team K%/BB% for the Pitcher Ks/Walks tools
 let batterDiscipline = {}; // pid -> { k, bb, pa } for the Ks/Walks drill-down (bats most likely to whiff/walk)
-let batterKBB = [];        // priced bats: { pid, k: [P1+, P2+, P3+], bb: [P1+, P2+], kExp, bbExp, slot, ... } (scripts/build-data.js computeBatterKBB)
 let penVuln = {};  // team abbr -> { L, R, S }: that pen's platoon vulnerability to a batter from each side (build's penPlatoon)
 let bullpens = {}; // team abbr -> [{ pid, name, hand, era, saves, holds, gamesPitched, lastOuting, pitchMix }]
 let weatherByVenue = {}; // venue -> { carry, windForL, windForR } — raw forecast, so any batter's wind can be resolved
@@ -3627,8 +3215,6 @@ function applyData(data) {
   birthdayById = {}; for (const b of birthdays) birthdayById[b.pid] = b;
   milestones = data.milestones ?? [];
   steals = data.steals ?? [];
-  stealsHistory = data.stealsHistory ?? [];
-  kbbHistory = data.kbbHistory ?? null;
   dueStreaks = data.dueStreaks ?? {}; dueHistory = data.dueHistory ?? [];
   injuryStatus = data.injuryStatus ?? {};
   dtdStatus = data.dtdStatus ?? {};
@@ -3647,7 +3233,6 @@ function applyData(data) {
   teamStatus = data.teamStatus ?? {};
   teamOffense  = data.teamOffense  ?? teamOffense;
   batterDiscipline = data.batterDiscipline ?? {};
-  batterKBB = data.batterKBB ?? [];
   bullpens = data.bullpens ?? {};
   penVuln = data.penVuln ?? {};
   weatherByVenue = data.weatherByVenue ?? {};
@@ -3683,6 +3268,7 @@ function applyData(data) {
   disableNav(false);
   document.getElementById('search-wrap').classList.add('visible');
 
+  MlbBoards.load();      // the engine's prices (mlb/engine.json); the panel on screen redraws when they land
   migrateLegacyHash();
   applyRouteState();
 }
@@ -3700,7 +3286,7 @@ function showLoadError(msg) {
 RonChrome.onTheme(() => { if (Object.keys(dailyHRs).length) renderCurrentPanel(); });   // reswap theme-matched logos
 
 // ── Nav ────────────────────────────────────────────────────────────────
-const VALID_NAVS = ['home', 'pairs', 'stats', 'recap', 'schedule', 'due', 'picks', 'matchups', 'prospects', 'daylate', 'returning', 'birthdays', 'milestones', 'steals', 'pitchtypes', 'pitchervuln', 'pitcherks', 'pitcherwalks', 'futures'];
+const VALID_NAVS = ['home', 'pairs', 'stats', 'recap', 'schedule', 'due', 'picks', 'matchups', 'prospects', 'daylate', 'returning', 'birthdays', 'milestones', 'pitchtypes', 'pitchervuln', 'futures', ...Object.keys(MlbBoards.NAV)];
 const PAIR_SIZE_TO_SLUG = { 2: 'pairs', 3: 'trios', 4: 'quads', 5: 'quints' };
 const PAIR_SLUG_TO_SIZE = { pairs: 2, trios: 3, quads: 4, quints: 5 };
 
@@ -3721,8 +3307,7 @@ function currentPath() {
   else if (activeNav === 'returning' && returningSubTab === 'results')       p += '/results';
   else if (activeNav === 'birthdays' && birthdaySubTab === 'results')        p += '/results';
   else if (activeNav === 'milestones' && milestoneSubTab === 'reached')      p += '/reached';
-  else if (activeNav === 'steals'    && stealsSubTab === 'results')          p += '/results';
-  else if (ppSub[activeNav] === 'results')                                   p += '/results';
+  else if (MlbBoards.NAV[activeNav])                                         p += MlbBoards.path(activeNav);
   else if (activeNav === 'recap'     && recapDate)                           p += '/' + recapDate;
   return p;
 }
@@ -3738,11 +3323,11 @@ function parsePath() {
   // Strip the /mlb base before parsing the tab/subview segments.
   const rel = location.pathname.startsWith(APP_BASE) ? location.pathname.slice(APP_BASE.length) : location.pathname;
   const parts = rel.replace(/^\/+|\/+$/g, '').split('/');
-  return { nav: parts[0] || 'home', sub: parts[1] || '' };
+  return { nav: parts[0] || 'home', sub: parts[1] || '', rest: parts.slice(1) };
 }
 function applyRouteState() {
   applyingRoute = true;
-  const { nav, sub } = parsePath();
+  const { nav, sub, rest } = parsePath();
   const validNav = VALID_NAVS.includes(nav) ? nav : 'home';
 
   if (validNav === 'pairs') {
@@ -3767,10 +3352,8 @@ function applyRouteState() {
     birthdaySubTab = sub === 'results' || (!sub && OFFSEASON) ? 'results' : 'today';
   } else if (validNav === 'milestones') {
     milestoneSubTab = sub === 'reached' || (!sub && OFFSEASON) ? 'reached' : 'hunt';
-  } else if (validNav === 'steals') {
-    stealsSubTab = sub === 'results' || (!sub && OFFSEASON) ? 'results' : 'board';
-  } else if (validNav === 'pitcherks' || validNav === 'pitcherwalks') {
-    ppSub[validNav] = sub === 'results' || (!sub && OFFSEASON) ? 'results' : 'board';
+  } else if (MlbBoards.NAV[validNav]) {
+    MlbBoards.route(validNav, rest);
   } else if (validNav === 'recap') {
     recapDate = /^\d{4}-\d{2}-\d{2}$/.test(sub) ? sub : null; // /recap/2026-07-10 deep-links a day
   }
@@ -3840,7 +3423,8 @@ function tbScore(r, q) {
   return s;
 }
 const TB_TOOLS = [['picks', 'Picks'], ['due', 'Due'], ['pairs', 'Pairs'], ['matchups', 'Matchups'], ['pitchtypes', 'Pitch Types'],
-                  ['steals', 'Steals'], ['pitchervuln', 'Pitcher Vuln'], ['pitcherks', 'Strikeouts'], ['pitcherwalks', 'Walks'],
+                  ['hits', 'Hits'], ['hits/singles', 'Singles'], ['hits/doubles', 'Doubles'], ['hits/triples', 'Triples'], ['bases', 'Total Bases'], ['runs', 'Runs & RBIs'],
+                  ['steals', 'Steals'], ['pitchervuln', 'Pitcher Vuln'], ['pitcherks', 'Strikeouts'], ['pitcherwalks', 'Walks'], ['starters', 'Outs, hits allowed, earned runs'],
                   ['milestones', 'Milestones'], ['prospects', 'Prospects'], ['returning', 'Returning'], ['daylate', 'Day Late'],
                   ['birthdays', 'Birthdays'], ['stats', 'Stats'], ['recap', 'Recap'], ['futures', 'Futures'], ['schedule', 'Schedule'], ['home', 'Home']];
 function siteSearch() {
@@ -3900,7 +3484,8 @@ const PAGE_TITLES = { futures: "Futures · Ron's Dong Tool",
   prospects: "Prospects · Ron's Dong Tool", daylate: "Day Late · Ron's Dong Tool",
   returning: "Returning Boppers · Ron's Dong Tool", birthdays: "Birthdays · Ron's Dong Tool",
   milestones: "Milestone Watch · Ron's Dong Tool",
-  steals: "Steal Board · Ron's Dong Tool",
+  hits: "Hits · Ron's Dong Tool", bases: "Total Bases · Ron's Dong Tool", runs: "Runs & RBIs · Ron's Dong Tool", starters: "Starters · Ron's Dong Tool",
+  steals: "Steals · Ron's Dong Tool",
   pitchtypes: "Pitch Types · Ron's Dong Tool",
   pitchervuln: "Pitcher Vuln · Ron's Dong Tool",
   pitcherks: "Strikeouts · Ron's Dong Tool",
@@ -3928,10 +3513,9 @@ function renderCurrentPanel() {
   if (activeNav === 'returning') { renderReturning(); applyReturningSub(returningSubTab); }
   if (activeNav === 'birthdays') applyBirthdaySub(birthdaySubTab);
   if (activeNav === 'milestones') applyMilestoneSub(milestoneSubTab);
-  if (activeNav === 'steals') applyStealsSub(stealsSubTab);
   if (activeNav === 'pitchtypes') renderPitchTypes();
   if (activeNav === 'pitchervuln') renderPitcherVuln();
-  if (activeNav === 'pitcherks' || activeNav === 'pitcherwalks') applyKbbSub(activeNav, ppSub[activeNav]);
+  if (MlbBoards.NAV[activeNav]) MlbBoards.render(activeNav);
 }
 window.addEventListener('popstate', applyRouteState);
 let activeStatsView = 'league';
@@ -4086,21 +3670,6 @@ function renderHome() {
       <span class="hm-score" style="color:${r.away <= 3 ? 'var(--accent)' : 'var(--gold)'}">${r.away}<span class="hm-subtle" style="font-size:0.766rem"> from ${r.next}</span></span>
     </div>`).join('');
 
-  // Strikeouts / Walks — same ranking the tools themselves use, so the home
-  // card and the board can never disagree.
-  const ppHomeRows = (kind) => {
-    const { rows, lg } = ppRankStarters(kind, 'proj');
-    const lbl = kind === 'k' ? 'K' : 'BB';
-    return rows.slice(0, 4).map(r => `
-      <div class="hm-row">
-        <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
-        <span class="hm-name">${compactPlayerName(r.name)}<span class="hm-subtle">${r.team} vs ${r.oppTeam}</span></span>
-        <span class="hm-score ${pvClass(r.exp / lg)}">${(r.exp * 100).toFixed(1)}<span class="hm-subtle" style="font-size:0.766rem">% ${lbl}</span></span>
-      </div>`).join('');
-  };
-  const ksRows = ppHomeRows('k');
-  const bbRows = ppHomeRows('bb');
-
   // Pitcher Vuln rides on matchup-cards.json, which is lazy-loaded when that
   // tool opens. The home page must not pull ~200 KB nobody asked for, so this
   // card shows real arms only if that file is already in memory and a teaser
@@ -4120,13 +3689,11 @@ function renderHome() {
       </div>`).join('')
     : '';
 
-  // Steals — today's most likely base-stealers vs their battery.
-  const sbRows = [...(steals || [])].slice(0, 4).map(r => `
-    <div class="hm-row">
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
-      <span class="hm-name">${compactPlayerName(r.name)}<span class="hm-subtle">${r.team} vs ${r.pHand}HP · ${r.sb} SB</span></span>
-      <span class="hm-score ${stealScoreClass(r.stealScore)}">${r.stealScore}</span>
-    </div>`).join('');
+  // every board the engine prices, its first four (mlb/boards.js)
+  const propCard = (nav, kind, title) => `<div class="hm-card" onclick="switchNav('${nav}')">
+        <div class="hm-head"><span class="hm-title">${title}</span><span class="hm-link">${title} →</span></div>
+        ${MlbBoards.home(kind) || "<div class='hm-subtle'>Prices come once tonight's starters are named.</div>"}
+      </div>`;
 
   // "Yesterday's Homers" only when the last completed slate was literally
   // yesterday — after an off day it's "Last Homers · <date>" instead.
@@ -4162,10 +3729,9 @@ function renderHome() {
         <div class="hm-head"><span class="hm-title">Milestone Watch 🏆</span><span class="hm-link">Milestones →</span></div>
         ${msRows || '<div class="hm-subtle">Nobody closing in on a career milestone right now.</div>'}
       </div>
-      <div class="hm-card" onclick="switchNav('pitcherks')">
-        <div class="hm-head"><span class="hm-title">Strikeouts K</span><span class="hm-link">Strikeouts →</span></div>
-        ${ksRows || '<div class="hm-subtle">No probables posted yet — fills in closer to first pitch.</div>'}
-      </div>
+      ${propCard('hits', 'h', 'Hits')}
+      ${propCard('pitcherks', 'pk', 'Strikeouts')}
+      ${propCard('runs', 'hrr', 'Runs & RBIs')}
     </div>
     <div class="hm-col">
       <div class="hm-card" onclick="switchNav('schedule')">
@@ -4176,18 +3742,14 @@ function renderHome() {
         <div class="hm-head"><span class="hm-title">Returning Boppers</span><span class="hm-link">Returning →</span></div>
         ${returningRows || '<div class="hm-subtle">Nobody due back right now.</div>'}
       </div>
-      <div class="hm-card" onclick="switchNav('steals')">
-        <div class="hm-head"><span class="hm-title">Steal Board 🏃</span><span class="hm-link">Steals →</span></div>
-        ${sbRows || '<div class="hm-subtle">No steal board yet — fills once probables are set.</div>'}
-      </div>
+      ${propCard('bases', 'tb', 'Total Bases')}
+      ${propCard('steals', 'sb', 'Steals')}
       <div class="hm-card" onclick="switchNav('matchups')">
         <div class="hm-head"><span class="hm-title">Matchups ⚔️</span><span class="hm-link">Matchups →</span></div>
         <div class="hm-subtle">Break down any batter vs any pitcher — power, platoons, arm stuff &amp; park, scored like our Picks board.</div>
       </div>
-      <div class="hm-card" onclick="switchNav('pitcherwalks')">
-        <div class="hm-head"><span class="hm-title">Walks 🎯</span><span class="hm-link">Walks →</span></div>
-        ${bbRows || '<div class="hm-subtle">No probables posted yet — fills in closer to first pitch.</div>'}
-      </div>
+      ${propCard('pitcherwalks', 'pbb', 'Walks')}
+      ${propCard('starters', 'outs', 'Starters')}
       <div class="hm-card" onclick="switchNav('pitchervuln')">
         <div class="hm-head"><span class="hm-title">Pitcher Vuln 💣</span><span class="hm-link">Pitcher Vuln →</span></div>
         ${vulnRows || '<div class="hm-subtle">Tonight\'s most HR-prone arms — ranked by velo, barrel% allowed and park. Open it to load the matchup data.</div>'}
@@ -6181,20 +5743,14 @@ function ddPitcherCell(side) {
   const sub = stat ? `<span class="dd-p-sub">${stat.hr9} HR9</span>` : '';
   return `<td class="dd-pitcher"><span class="dd-p-name">${side.probablePitcher ? nm : 'TBD'}</span>${sub}</td>`;
 }
-// The day's top strikeout and walk arms — the boards' tracked set (top
-// ${PP_TRACKED} by projection), each on his own line: the rung nearest even money.
+// The day's top eight strikeout and walk arms (mlb/boards.js), each at his own line.
 function ddPropArms() {
-  const top = (kind) => {
-    const { rows } = ppRankStarters(kind);
-    return new Map([...rows].filter(r => r.rawProj != null).sort((a, b) => b.rawProj - a.rawProj).slice(0, PP_TRACKED).map((r, i) => [String(r.pid), { r, rk: i + 1 }]));
-  };
-  return { k: top('k'), bb: top('bb') };
+  const top = (kind) => new Map(MlbBoards.top(kind, 8).map((r, i) => [r.pid, { r, rk: i + 1 }]));
+  return { k: top('pk'), bb: top('pbb') };
 }
 function ddArmLine(x, kind) {
-  // the rung nearest even money, both sides' fair odds (the %s ride in the tooltip)
-  const need = ppEven(x.r.proj), pOver = kbbWinProb(x.r.proj, need), line = need - 0.5;
-  const k = kind === 'k', unit = k ? 'K' : 'BB';
-  return `<div class="dd-lean" title="#${x.rk} on the ${k ? 'Strikeouts' : 'Walks'} board · projects ${x.r.proj.toFixed(1)} ${unit} · over ${line} ${Odds.both(pOver)}, under ${Odds.both(1 - pOver)}">${k ? '🔥' : '🚶'} ${ddLastName(playerNames[x.r.pid] || x.r.name)} ${line}${unit} o<b>${Odds.am(pOver)}</b> u<b>${Odds.am(1 - pOver)}</b></div>`;
+  const { mu, p, L, pid, name } = x.r, k = kind === 'k', unit = k ? 'K' : 'BB';
+  return `<div class="dd-lean" title="#${x.rk} on the ${k ? 'Strikeouts' : 'Walks'} board · projects ${mu.toFixed(1)} ${unit} · over ${L} ${Odds.both(p)}, under ${Odds.both(1 - p)}">${k ? '🔥' : '🚶'} ${ddLastName(playerNames[pid] || name)} ${L}${unit} o<b>${Odds.am(p)}</b> u<b>${Odds.am(1 - p)}</b></div>`;
 }
 function ddGameRows(g, arms = ddPropArms()) {
   const awayLeans = ddTeamLeans(g.away.teamAbbr), homeLeans = ddTeamLeans(g.home.teamAbbr);
@@ -7350,7 +6906,7 @@ function mlbLiveHR(pk, pid, home, pPre) {
 function mlbLiveSP(pk, pid, home, proj, line, key) {
   const bs = mlbLiveBox(pk); if (!bs) return null;
   const T = bs.teams?.[home ? 'home' : 'away'], pl = T?.players?.['ID' + pid], st = pl?.stats?.pitching; if (!st) return null;
-  const got = key === 'k' ? st.strikeOuts ?? 0 : st.baseOnBalls ?? 0, bf = st.battersFaced ?? 0, unit = key === 'k' ? 'K' : 'BB';
+  const got = { k: st.strikeOuts, bb: st.baseOnBalls, outs: st.outs, h: st.hits, er: st.earnedRuns }[key] ?? 0, bf = st.battersFaced ?? 0, unit = { k: 'K', bb: 'BB', outs: 'outs', h: 'hits', er: 'ER' }[key];
   if (got > line) return { got, p: 1, note: `${got} ${unit}` };
   const inNow = pl.gameStatus?.isCurrentPitcher || (T.pitchers || []).slice(-1)[0] === +pid;
   if (!inNow && bf > 0) return { got, out: true, note: `pulled at ${got} ${unit}` };
@@ -7363,7 +6919,7 @@ function mlbLiveSP(pk, pid, home, proj, line, key) {
  *  the matchup cards load, the rest of each lineup) and both starters' K and
  *  walk lines, with the top pick above. Graded as homers land. */
 const BX_BAT = [{ k: 'hr', lab: 'HR', title: 'Home run (fair odds)', yes: true }, { k: 'pick', lab: 'Board', title: 'Chalk: among today\'s 15 shortest fair prices. Value: on Bueno\'s longshot screen.' }];
-const BX_SP = [{ k: 'k', lab: 'K', title: 'Strikeouts' }, { k: 'bb', lab: 'BB', title: 'Walks' }];
+const BX_SP = [{ k: 'k', lab: 'K', title: 'Strikeouts' }, { k: 'bb', lab: 'BB', title: 'Walks' }, { k: 'outs', lab: 'Outs', title: 'Outs recorded' }, { k: 'h', lab: 'Hits', title: 'Hits allowed' }, { k: 'er', lab: 'ER', title: 'Earned runs' }];
 function sgPicks(g, date, S, away, home) {
   const top = schedPickStrip(g, date, S);
   const homered = (pid) => (S.box?.hrs || []).filter(h => h.pid === String(pid)).length;
@@ -7394,17 +6950,14 @@ function sgPicks(g, date, S, away, home) {
   // starters: his own K and walk lines, the rung nearest even money
   const sp = { [away]: [], [home]: [] };
   if (date === todayDate) {
-    const K = ppRankStarters('k').rows, B = ppRankStarters('bb').rows;
     for (const side of [g.away, g.home]) {
       const pid = side.probablePitcherId ? String(side.probablePitcherId) : null; if (!pid) continue;
       const cells = {};
-      for (const [k, lbl, R, unit] of [['k', 'K', K, 'strikeouts'], ['bb', 'BB', B, 'walks']]) {
-        const r = R.find(x => String(x.pid) === pid); if (r?.proj == null) continue;
-        const need = ppEven(r.proj), L = need - 0.5, p = kbbWinProb(r.proj, need);
-        cells[k] = { proj: r.proj, dp: 1, line: L, p, open: `openPitcher('${pid}')`,
-          leg: { k: `p${lbl}|${pid}|${L}|o`, n: compactPlayerName(side.probablePitcher), t: side.teamAbbr, g: [away, home].sort().join(' vs '), m: `p${lbl}`, s: `Over ${L} ${unit}`, p, i: pid } };
+      for (const [k, kind] of [['k', 'pk'], ['bb', 'pbb'], ['outs', 'outs'], ['h', 'ph'], ['er', 'er']]) {
+        const r = MlbBoards.row(pid, kind, g.gamePk); if (!r) continue;
+        cells[k] = { proj: r.mu, dp: 1, line: r.L, p: r.p, open: `MlbBoards.open('${kind}','${pid}')`, ...(k === 'k' || k === 'bb' ? { leg: MlbBoards.leg(kind, r, r.L, r.p) } : {}) };
       }
-      sp[side.teamAbbr]?.push({ name: compactPlayerName(side.probablePitcher), sub: side.probableProjected ? 'projected' : 'SP', open: `openPitcher('${pid}')`, cells });
+      sp[side.teamAbbr]?.push({ name: compactPlayerName(side.probablePitcher), sub: side.probableProjected ? 'projected' : 'SP', open: `MlbBoards.open('pk','${pid}')`, cells });
     }
   }
   // live: the pregame price stays, the live fair rides beside it (and the starters' lines grade at the final)
@@ -7415,7 +6968,7 @@ function sgPicks(g, date, S, away, home) {
     }
     for (const side of [g.away, g.home]) {
       const pid = side.probablePitcherId ? String(side.probablePitcherId) : null, r = sp[side.teamAbbr]?.[0]; if (!pid || !r) continue;
-      for (const k of ['k', 'bb']) { const c = r.cells[k]; if (!c) continue;
+      for (const k of ['k', 'bb', 'outs', 'h', 'er']) { const c = r.cells[k]; if (!c) continue;
         const lv = mlbLiveSP(g.gamePk, pid, side === g.home, c.proj, c.line, k); if (!lv) continue;
         if (S.final || lv.p === 1) c.got = lv.got; else c.live = lv.out ? { out: true, note: lv.note } : { p: lv.p, note: lv.note }; }   // over already: graded now
     }
@@ -7427,7 +6980,7 @@ function sgPicks(g, date, S, away, home) {
   const state = S.final ? 'post' : S.started ? 'live' : 'pre';
   return `${top ? `<div class="sg-sec">${top}</div>` : ''}` + RonSlate.box({ state: state === 'live' ? 'post' : state, teams,
     note: date !== todayDate ? 'The HR board as it was logged that day, graded: ✓ homered.'
-      : state === 'pre' ? `Every priced bat: our fair HR odds (the Board column marks who's on Chalk or Value; the rest of each lineup is priced once the matchup data loads${matchupCards && matchupCards !== 'error' ? '' : ' — loading'}), and both starters' K and walk lines at their even-money rung. Tap a price for the card; in parlay mode a tap adds it to the slip.`
+      : state === 'pre' ? `Every priced bat: our fair HR odds (the Board column marks who's on Chalk or Value; the rest of each lineup is priced once the matchup data loads${matchupCards && matchupCards !== 'error' ? '' : ' — loading'}), and both starters' lines, each at the number nearest even money. Tap a price for the card; in parlay mode a tap adds it to the slip.`
       : 'The board at first pitch, graded as homers land: ✓ homered.',
     empty: date === todayDate ? 'Nobody in this game is priced yet.' : 'No HR board logged for this game.' });
 }
@@ -8294,7 +7847,7 @@ function closeMfHelp() {
   document.getElementById('mf-back')?.remove();
   document.removeEventListener('keydown', mfKey);
   // The player card and pick modal also lock scroll; only release if none is up.
-  if (!document.getElementById('mp-back') && !document.getElementById('pick-modal-backdrop') && !document.getElementById('pc-back'))
+  if (!document.getElementById('mp-back') && !document.getElementById('pick-modal-backdrop') && !document.getElementById('eb-back'))
     document.body.style.overflow = '';
 }
 function factorBarsHtml(items) {
@@ -8889,16 +8442,10 @@ function mpToday(pid) {
                        val: val.pHR > 0 ? hrFair(val.pHR) : '—', foot: val.pHR > 0 ? hrFairPct(val.pHR) : '', cls: 'avg', open: `mpOpenTool('pick','${pid}','value')` });
   if (due) rows.push({ tool: 'due', lab: 'Due', sub: due.droughtBarrels ? `${due.droughtBarrels} barrels since his last homer` : 'on the drought board',
                        val: due.barrelPct != null ? due.barrelPct.toFixed(1) + '%' : '—', foot: 'barrel', cls: 'avg', open: `mpOpenTool('due','${pid}')` });
-  for (const kind of ['k', 'bb']) {
-    const { rows: rs, lg } = ppRankStarters(kind);
-    const i = rs.findIndex(r => r.pid === pid);
-    if (i < 0) continue;
-    const r = rs[i], M = PC_MKT[kind];
-    const need = r.proj != null ? ppEven(r.proj) : null;
-    rows.push({ tool: 'pp', lab: `${M.name}`, sub: r.proj != null ? `#${i + 1} today · ~${r.proj.toFixed(1)} projected` : `#${i + 1} today`,
-                val: need != null ? kbbOdds(kbbWinProb(r.proj, need)) : `${(r.exp * 100).toFixed(1)}%`,
-                foot: need != null ? `over ${need - 0.5}` : `exp ${M.lbl}%`,
-                cls: 'avg', open: `mpOpenTool('pitcher','${pid}','${kind}')` });
+  for (const kind of ['h', 'tb', 'hrr', 'bk', 'sb', 'pk', 'outs', 'pbb']) {
+    const r = MlbBoards.row(pid, kind); if (!r) continue;
+    const i = MlbBoards.rows(kind).findIndex(x => x.pid === pid), K = MlbBoards.K[kind];
+    rows.push({ tool: 'pp', lab: K.name, sub: `#${i + 1} today · ${r.mu.toFixed(K.arm ? 1 : 2)} projected`, val: Odds.am(r.p), foot: K.yes ? '1+' : `over ${r.L}`, cls: 'avg', open: `mpOpenTool('board','${pid}','${kind}')` });
   }
   // Pitcher Vuln: his homer-proneness in the park he throws in tonight, scored
   // exactly as the board scores it (stuff × park — see the home-page card).
@@ -9106,7 +8653,7 @@ window.mpOpenTool = (kind, pid, arg) => {
   closeMlbPlayer();
   if (kind === 'pick') openPickModal(pid, arg);
   else if (kind === 'due') openDueModal(pid);
-  else if (kind === 'pitcher') openPitcher(pid, arg);
+  else if (kind === 'board') MlbBoards.open(arg, pid);
   else if (kind === 'vuln') switchNav('pitchervuln');   // no per-arm card on that board
 };
 window.mpToMatchup = (pid) => {
@@ -10456,269 +10003,6 @@ function renderMilestonesReached() {
     </div>`).join('')}</div>`;
 }
 
-// ── STEALS ─────────────────────────────────────────────────────────────
-// Daily steal board: base-stealers ranked vs the battery they'll face. Server
-// ships the scored rows {runPct, successPct, stealScore, matchup fields}; this
-// is pure presentation. Steal score = expected successful steals / 100 opps.
-function toggleStealsExplainer() {
-  const body = document.getElementById('steals-explainer-body');
-  const open = body.style.display === 'none';
-  body.style.display = open ? 'block' : 'none';
-  document.getElementById('steals-explainer-chevron').classList.toggle('open', open);
-  document.getElementById('steals-explainer-toggle').setAttribute('aria-expanded', String(open));
-}
-function stealScoreClass(s) { return s >= 6 ? 'great' : s >= 3.5 ? 'good' : 'ok'; }
-const stealRankClass = rk => rk === 1 ? 'gold' : rk === 2 ? 'silver' : rk === 3 ? 'bronze' : '';
-const stealProjTag = s => s.projected ? '<span class="pick-projected" title="Lineup not posted yet — a likely-starter guess from recent playing time; drops off if he\'s not in the confirmed lineup">Projected</span>' : '';
-function stealCatLine(s) {
-  const cs = s.catCsRate != null ? `${Math.round(s.catCsRate * 100)}% CS` : '';
-  return s.catName
-    ? `🧤 ${compactPlayerName(s.catName)}${cs || s.catPop != null ? ` <span class="sb-dim">(${[cs, s.catPop != null ? `${s.catPop}s pop` : ''].filter(Boolean).join(' · ')})</span>` : ''}`
-    : `🧤 <span class="sb-dim">catcher TBD</span>`;
-}
-// Cards view (the diamond-linked card).
-function stealRow(s, rank) {
-  const cls = stealScoreClass(s.stealScore);
-  const runnerLine = [
-    s.sprint != null ? `${s.sprint} ft/s` : '',
-    `${s.sb}<span class="sb-dim">SB</span>·${s.cs}<span class="sb-dim">CS</span>`,
-    s.sec != null ? `${s.sec}ft lead` : '',
-  ].filter(Boolean).join(' · ');
-  return `<div class="sb-card" onclick="openStealModal('${s.pid}')" title="Tap for the full runner-vs-battery breakdown">
-    <span class="sb-rank ${stealRankClass(rank)}">${rank}</span>
-    <img class="sb-photo" src="${playerPhotoUrl(s.pid)}" alt="" loading="lazy">
-    <div class="sb-body">
-      <div class="sb-top"><span class="sb-name">${compactPlayerName(s.name)}${birthdayBadge(s.pid)}${stealProjTag(s)}</span><span class="sb-sub">${teamLogoImg(s.team, 'team-logo')}${s.team} · ${runnerLine}</span></div>
-      <div class="sb-matchup">vs ${compactPlayerName(s.oppName || 'TBD')} <span class="sb-hand ${s.pHand === 'L' ? 'l' : 'r'}" title="${s.pHand === 'L' ? 'Left' : 'Right'}-handed pitcher${s.pHand === 'L' ? ' — holds runners better' : ''}">${s.pHand}HP</span> · ${stealCatLine(s)}</div>
-    </div>
-    <div class="sb-metrics">
-      <div class="sb-metric"><b>${s.runPct}%</b><span>Run</span></div>
-      <div class="sb-metric"><b>${s.successPct}%</b><span>Safe</span></div>
-      <div class="sb-metric sb-score ${cls}"><b>${s.stealScore}</b><span>Steal</span></div>
-    </div>
-  </div>`;
-}
-// Table row.
-function stealTableRow(s, rank) {
-  const cls = stealScoreClass(s.stealScore);
-  return `<tr class="due-row-clickable" onclick="openStealModal('${s.pid}')">
-    <td class="lb-rank ${stealRankClass(rank)}">${rank}</td>
-    <td><div class="lb-player">
-      <img class="lb-photo" src="${playerPhotoUrl(s.pid)}" alt="">
-      <div>
-        <div class="lb-name">${compactPlayerName(s.name)}${stealProjTag(s)}</div>
-        <div class="lb-team">${teamLogoImg(s.team, 'team-logo')}${s.team} · ${s.sb}SB/${s.cs}CS${s.sprint != null ? ` · ${s.sprint} ft/s` : ''}</div>
-        <div class="pick-opp">vs ${compactPlayerName(s.oppName || 'TBD')} (${s.pHand}HP) · ${stealCatLine(s)}</div>
-      </div>
-    </div></td>
-    <td class="pick-z ${cls}">${s.stealScore}</td>
-    <td class="lb-num hr-col">${s.runPct}%</td>
-    <td class="lb-num stat-col">${s.successPct}%</td>
-  </tr>`;
-}
-// Compact row.
-function stealCompactRow(s, rank) {
-  const cls = stealScoreClass(s.stealScore);
-  return `<div class="lb-compact-row due-row-clickable" onclick="openStealModal('${s.pid}')">
-    <span class="lbcp-rank ${stealRankClass(rank)}">${rank}</span>
-    <img class="lbcp-photo" src="${playerPhotoUrl(s.pid)}" alt="">
-    <span class="lbcp-name">${compactPlayerName(s.name)}${s.projected ? '<span class="lbcp-proj" title="Projected — lineup not posted yet">proj</span>' : ''}</span>
-    ${teamLogoImg(s.team, 'lbcp-logo')}
-    <span class="lbcp-score ${cls}">${s.stealScore}</span>
-  </div>`;
-}
-function setStealSort(s) { stealSort = s; renderSteals(); }
-function shareSteals() {
-  if (!steals.length) { dtToast('No steal board to share'); return; }
-  RonShare.set('steals', () => ({ title: 'Steal Board', sub: fmtDateLong(todayDate), foot: 'Expected successful steals per 100 chances, from his speed and the battery he faces.',
-    rows: steals.map(r => ({ name: playerNames[r.pid] || r.name, img: playerPhotoUrl(r.pid), logo: teamLogoUrl(r.team),
-      line: `${r.team} vs ${compactPlayerName(r.oppName || 'TBD')}${r.pHand ? ` (${r.pHand}HP)` : ''}`, big: String(r.stealScore), small: 'steal score' })), text: shareStealsText }));
-  RonShare.open('steals');
-}
-function shareStealsText() {
-  const top = steals.slice(0, 15);
-  const lines = top.map((r, i) =>
-    `${i + 1}. ${playerNames[r.pid] || r.name} — ${r.stealScore} · ${r.team} vs ${compactPlayerName(r.oppName || 'TBD')} (${r.pHand}HP)`);
-  const more = steals.length > top.length ? `\n…+${steals.length - top.length} more` : '';
-  shareText(`🌭 Dong Tool — Steal Board · ${fmtDateLong(todayDate)}\n\n${lines.join('\n')}${more}`);
-}
-function renderSteals() {
-  const meta = document.getElementById('steals-meta');
-  const el   = document.getElementById('steals-content');
-  const dateStr = todayDate ? fmtDateLong(todayDate) : '';
-  if (!steals || !steals.length) {
-    meta.textContent = '';
-    el.innerHTML = `<div class="empty">🏃 No steal board yet — it fills once today's probable pitchers are set. Check back closer to first pitch.</div>`;
-    return;
-  }
-  // Rank always follows Steal Score (the canonical order), no matter the display sort.
-  const rankMap = {};
-  [...steals].sort((a, b) => b.stealScore - a.stealScore).forEach((r, i) => { rankMap[r.pid] = i + 1; });
-  const sorters = {
-    steal: (a, b) => b.stealScore - a.stealScore,
-    run:   (a, b) => b.runPct - a.runPct,
-    safe:  (a, b) => b.successPct - a.successPct,
-    speed: (a, b) => (b.sprint ?? 0) - (a.sprint ?? 0),
-    sb:    (a, b) => b.sb - a.sb,
-  };
-  const pool = [...steals].sort(sorters[stealSort] || sorters.steal);
-  const sortLbl = { steal: 'Steal score', run: 'run rate', safe: 'success%', speed: 'speed', sb: 'stolen bases' }[stealSort] || 'Steal score';
-  const projN = steals.filter(s => s.projected).length;
-  meta.textContent = `🏃 ${steals.length} base-stealers · sorted by ${sortLbl}${projN ? ` · ${projN} projected` : ''}${dateStr ? ` · ${dateStr}` : ''}`;
-  const sortBar = `<div class="picks-sort">
-    <span class="due-filter-label">Sort</span>
-    <button class="due-filter-chip${stealSort==='steal'?' active':''}" onclick="setStealSort('steal')">Steal</button>
-    <button class="due-filter-chip${stealSort==='run'?' active':''}" onclick="setStealSort('run')">Run%</button>
-    <button class="due-filter-chip${stealSort==='safe'?' active':''}" onclick="setStealSort('safe')">Safe%</button>
-    <button class="due-filter-chip${stealSort==='speed'?' active':''}" onclick="setStealSort('speed')">Speed</button>
-    <button class="due-filter-chip${stealSort==='sb'?' active':''}" onclick="setStealSort('sb')">SB</button>
-  </div>`;
-  el.innerHTML = `
-    ${viewSwitcherHtml('shareSteals')}
-    ${sortBar}
-    <div class="lb-views" data-view="${listView}">
-      <div class="lb-view-table tbl-scroll">
-        <table class="lb-table">
-          <thead><tr>
-            <th style="width:24px"></th>
-            <th>Runner &amp; Matchup</th>
-            <th class="r">Steal</th>
-            <th class="r">Run%</th>
-            <th class="r">Safe%</th>
-          </tr></thead>
-          <tbody>${pool.map(s => stealTableRow(s, rankMap[s.pid])).join('')}</tbody>
-        </table>
-      </div>
-      <div class="lb-view-cards">${pool.map(s => stealRow(s, rankMap[s.pid])).join('')}</div>
-      <div class="lb-view-compact"><div class="lb-compact-grid">${pool.map(s => stealCompactRow(s, rankMap[s.pid])).join('')}</div></div>
-    </div>`;
-}
-function applyStealsSub(sub) {
-  stealsSubTab = sub;
-  document.getElementById('steals-board-wrap').style.display   = sub === 'board'   ? '' : 'none';
-  document.getElementById('steals-results-wrap').style.display = sub === 'results' ? '' : 'none';
-  document.getElementById('steals-sub-board').classList.toggle('active',   sub === 'board');
-  document.getElementById('steals-sub-results').classList.toggle('active', sub === 'results');
-  if (sub === 'results') renderStealsResults(); else renderSteals();
-}
-function switchStealsSub(sub) { applyStealsSub(sub); commitRoute(); }
-
-// Results: of the runners we ranked, who actually swiped a bag once their slate
-// wrapped? Rate is over guys who PLAYED (an off day / benching isn't a miss).
-function renderStealsResults() {
-  const meta = document.getElementById('steals-results-meta');
-  const el   = document.getElementById('steals-results-content');
-  const hist = stealsHistory || [];
-  if (!hist.length) {
-    meta.textContent = '';
-    el.innerHTML = `<div class="empty">No steal results yet — the tracker fills in once a ranked slate wraps. 🏃</div>`;
-    return;
-  }
-  const all = hist.flatMap(e => e.players);
-  const played = all.filter(p => p.played);
-  const stole  = all.filter(p => p.stole);
-  const bags   = stole.reduce((s, p) => s + (p.sb || 0), 0);
-  const rate = played.length ? (100 * stole.length / played.length).toFixed(1) : '0.0';
-  const rateCls = parseFloat(rate) >= 30 ? 'great' : parseFloat(rate) >= 18 ? 'good' : 'avg';
-  meta.textContent = `🏃 ${hist.length} slate${hist.length === 1 ? '' : 's'} tracked`;
-
-  const dayRows = [...hist].reverse().map(entry => {
-    const dayPlayed = entry.players.filter(p => p.played).length;
-    const dayStole  = entry.players.filter(p => p.stole).length;
-    const names = entry.players.map(p => {
-      const state = p.stole ? `stole ${p.sb} 🏃` : p.attempted ? 'caught stealing' : p.played ? 'no attempt' : 'did not play';
-      return `<span class="ph-hit-name" title="${state}"${p.stole ? ' style="border-color:rgba(51,208,124,0.5)"' : ''}>${p.stole ? '🏃💨 ' : ''}${compactPlayerName(p.name)}${p.stole && p.sb > 1 ? ` ×${p.sb}` : ''}</span>`;
-    }).join(' ');
-    return `<div class="ph-day-row">
-      <span class="ph-day-date">${fmtDateLong(entry.date)}</span>
-      <span class="ph-day-fraction">${dayStole}/${dayPlayed || entry.players.length}</span>
-      <span class="ph-day-hits">${names || '<span style="color:var(--dim)">—</span>'}</span>
-    </div>`;
-  }).join('');
-
-  el.innerHTML = `
-    <div class="ph-summary">
-      <div class="ph-stat"><span class="ph-stat-val hrg-val ${rateCls}">${rate}%</span><span class="ph-stat-lbl">Steal Rate</span></div>
-      <div class="ph-stat"><span class="ph-stat-val">${bags}</span><span class="ph-stat-lbl">Bags Swiped 🏃</span></div>
-      <div class="ph-stat"><span class="ph-stat-val">${played.length}</span><span class="ph-stat-lbl">Ranked &amp; Played</span></div>
-      <div class="ph-stat"><span class="ph-stat-val">${hist.length}</span><span class="ph-stat-lbl">Days Tracked</span></div>
-    </div>
-    <div class="ph-buckets-head">Steal Box Score <span style="color:var(--dim);font-weight:400;text-transform:none;letter-spacing:0">· 🏃💨 = swiped a bag that day</span></div>
-    <div class="ph-days">${dayRows}</div>`;
-}
-
-// ── Steal breakdown modal — the matchup on a diamond ─────────────────────
-// Runner on first, pitcher on the mound, catcher at the plate, each with the
-// stats that drive his side of the model. Data comes straight off the board row.
-function stealDiamondPlayer(role, pid, name, stats, team) {
-  const c = (typeof TEAM_COLORS !== 'undefined' && TEAM_COLORS[team]) || 'var(--border2)';
-  const role_lbl = role === 'runner' ? 'Runner' : role === 'pitcher' ? 'Pitcher' : 'Catcher';
-  return `<div class="sb-fp sb-fp-${role}">
-    <img class="sb-fp-img" src="${playerPhotoUrl(pid)}" alt="" style="border-color:${c}">
-    <div class="sb-fp-label">
-      <div class="sb-fp-role">${role_lbl}</div>
-      <div class="sb-fp-name">${compactPlayerName(name || 'TBD')}</div>
-      <div class="sb-fp-stats">${stats.length ? stats.map(s => `<div>${s}</div>`).join('') : '<div class="sb-fp-nodata">no tracking data</div>'}</div>
-    </div>
-  </div>`;
-}
-function stealModalHtml(s) {
-  const cls = stealScoreClass(s.stealScore);
-  const runner = stealDiamondPlayer('runner', s.pid, s.name, [
-    s.sprint != null ? `🏃 ${s.sprint} ft/s` : '',
-    `${s.sb} SB · ${s.cs} CS`,
-    s.sec != null ? `${s.sec}ft lead` : '',
-  ].filter(Boolean), s.team);
-  const pitcher = stealDiamondPlayer('pitcher', s.oppPid, s.oppName, [
-    `${s.pHand}HP`,
-    s.pHand === 'L' ? 'holds runners' : 'runs freely',
-  ], s.oppTeam);
-  const catcher = stealDiamondPlayer('catcher', s.catPid, s.catName, [
-    s.catPop != null ? `🧤 ${s.catPop}s pop` : '',
-    s.catArm != null ? `${s.catArm} mph arm` : '',
-    s.catCsRate != null ? `${Math.round(s.catCsRate * 100)}% CS` : '',
-  ].filter(Boolean), s.oppTeam);
-  return `<div class="sb-modal-backdrop" id="sb-modal-backdrop" onclick="if(event.target===this)closeStealModal()">
-    <div class="sb-modal" role="dialog" aria-label="Steal breakdown">
-      <button class="sb-modal-close" onclick="closeStealModal()" aria-label="Close">×</button>
-      <div class="sb-modal-head">
-        <div class="sb-modal-name">${playerNames[s.pid] || s.name}${stealProjTag(s)} <span class="sb-modal-vs">stealing 2nd vs ${compactPlayerName(s.oppName || 'TBD')}</span></div>
-        <div class="sb-modal-metrics">
-          <div class="sb-mm"><b>${s.runPct}%</b><span>Run</span></div>
-          <div class="sb-mm"><b>${s.successPct}%</b><span>Safe</span></div>
-          <div class="sb-mm sb-mm-score ${cls}"><b>${s.stealScore}</b><span>Steal Score</span></div>
-        </div>
-      </div>
-      <div class="sb-field">
-        <div class="sb-field-grass"></div>
-        <div class="sb-basepath"></div>
-        <div class="sb-base sb-base-home"></div>
-        <div class="sb-base sb-base-1b"></div>
-        <div class="sb-base sb-base-2b sb-target"><span>2B</span></div>
-        <div class="sb-base sb-base-3b"></div>
-        <svg class="sb-steal-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <defs><marker id="sbArrow" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="var(--accent)"/></marker></defs>
-          <line x1="83" y1="49" x2="54" y2="17" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3 2.5" marker-end="url(#sbArrow)" opacity="0.85"/>
-        </svg>
-        ${pitcher}
-        ${catcher}
-        ${runner}
-      </div>
-    </div>
-  </div>`;
-}
-function openStealModal(pid) {
-  const s = (steals || []).find(x => x.pid === pid);
-  if (!s) return;
-  closeStealModal();
-  document.body.insertAdjacentHTML('beforeend', stealModalHtml(s));
-  document.body.style.overflow = 'hidden';
-}
-function closeStealModal() {
-  document.getElementById('sb-modal-backdrop')?.remove();
-  document.body.style.overflow = '';
-}
-
 // ── PITCH TYPES ────────────────────────────────────────────────────────
 // How every team (and hitter) performs vs each pitch type. Data is a separate
 // lazy-loaded file (pitch-arsenal.json): per-batter BA/SLG/whiff + barrel/
@@ -10736,8 +10020,6 @@ async function ensurePitchArsenal() {
   finally { pitchArsenalLoading = false; }
   if (activeNav === 'pitchtypes') renderPitchTypes();
   if (activeNav === 'pitchervuln') renderPitcherVuln();
-  if (activeNav === 'pitcherks') renderPitcherKs();
-  if (activeNav === 'pitcherwalks') renderPitcherWalks();
 }
 const PT_COLS = [
   { k:'ba',        lbl:'BA',      hi:true,  fmt:v=>v!=null?v.toFixed(3).replace(/^0/,''):'—' },
@@ -10915,104 +10197,7 @@ function renderPitcherVuln() {
   }).join('');
   el.innerHTML = meta + `<div class="pv-list">${cards}</div>`;
 }
-// ── PITCHER Ks / WALKS ──────────────────────────────────────────────────
-// Today's starters ranked by expected K% (or BB%) in the matchup — a log5 blend
-// of the pitcher's season rate and the opponent lineup's rate vs league. K% and
-// BB% stabilize fast, so season-long is the base (recency mostly adds noise);
-// small samples are lightly regressed toward league. Shares Pitcher Vuln's card CSS.
-// Sort is shared with the Results tab, so the box score reads in the same order
-// as the board it grades — switching it on either side moves both.
-function ppSetSort(v) {
-  ppSort = v;
-  if (ppSub[activeNav] === 'results') { renderKbbResults(activeNav); return; }
-  if (activeNav === 'pitcherks') renderPitcherKs(); else renderPitcherWalks();
-}
-function ppSetSide(v) { ppSide = v; if (activeNav === 'pitcherks') renderPitcherKs(); else renderPitcherWalks(); }
-function ppSetLine(v) { ppLine = v === 'even' ? 'even' : +v; if (activeNav === 'pitcherks') renderPitcherKs(); else renderPitcherWalks(); }
-// Rungs worth offering on this slate: one either side of the projections
-// actually on the board, so the chips are lines these arms could plausibly
-// land on rather than a fixed list that is mostly dead on any given day.
-function ppRungs(rows) {
-  const projs = rows.filter(r => r.proj != null).map(r => r.proj);
-  if (!projs.length) return [];
-  const lo = Math.max(0.5, Math.floor(Math.min(...projs)) - 0.5);
-  const hi = Math.floor(Math.max(...projs)) + 1.5;
-  const out = [];
-  for (let L = lo; L <= hi && out.length < 7; L += 1) out.push(L);
-  return out;
-}
-function ppSetView(v) { ppView = v; if (activeNav === 'pitcherks') renderPitcherKs(); else renderPitcherWalks(); }
-function renderPitcherKs() { renderPitcherProp('k'); }
-function renderPitcherWalks() { renderPitcherProp('bb'); }
-
-// ── Prop lines + prices ─────────────────────────────────────────────────
-// The two half-numbers straddling a pitcher's projection, as the whole number he
-// needs to clear each: a 9.2 projection is Over 8.5 and Over 9.5, a 2.4 is Over
-// 1.5 and Over 2.5.
-//
-// A fixed pair per market (5.5/6.5 for K, 1.5/2.5 for BB) worked in the middle
-// and fell apart at the ends — strikeout projections span 2.2 to 10.9, so an
-// elite arm at 9.2 was quoted -886 on Over 5.5 and a soft one at 3.5 was +1388
-// on Over 6.5. No book hangs those and nobody bets them. Books move the line to
-// the pitcher; so do we. In the common cases this reproduces the old pairs
-// exactly, so the middle of the board looks unchanged.
-const kbbNeeds = proj => { const n = Math.max(1, Math.floor(proj)); return [n, n + 1]; };
-// The rungs Results grades. "his" is the one the BOARD leads with — whichever of
-// his two rungs sits nearest even money (see ppEven) — and it is not a fixed
-// position: for a 2.4 projection that's the low rung, for a 2.6 the high one. It
-// belongs here because it's the price the tool actually quotes; without it the
-// ledger graded two lines the board never headlines and none that it does.
-const KBB_TIERS = ['his', 'low', 'high'];
-/** The number this arm has to reach for tier `i`. */
-const kbbNeedAt = (r, i) => i === 0 ? ppEven(r.proj) : kbbNeeds(r.proj)[i - 1];
-/**
- * The rungs Results grades, as {key, lbl, fixed, need(row)}.
- *
- * Two kinds, and the difference is the whole point. A TIER moves with the arm —
- * "low" is whichever half-number sits under his own projection, so it's 1.5 for
- * most starters but 0.5 for a soft one, and a single walk cashes that. Useful
- * for asking whether the pricing holds up; useless for asking "how did over 1.5
- * do", because half the sample wasn't on 1.5.
- *
- * A FIXED rung is one number for everybody, which is what a book actually posts
- * and what you bet. Range comes from the projections themselves — a rung either
- * side of the middle 90% — so it covers the lines arms really land near without
- * offering a 0.5 nobody would quote a strikeout pitcher at.
- */
-function kbbRungs(graded) {
-  const tiers = KBB_TIERS.map((key, i) => ({ key, lbl: key, fixed: null, need: r => kbbNeedAt(r, i) }));
-  const projs = graded.map(r => r.proj).sort((a, b) => a - b);
-  if (!projs.length) return tiers;
-  const q = f => projs[Math.floor(f * (projs.length - 1))];
-  const lo = Math.max(0.5, Math.floor(q(0.05)) - 0.5);
-  const hi = Math.floor(q(0.95)) + 1.5;
-  const fixed = [];
-  for (let L = lo; L <= hi && fixed.length < 8; L += 1)
-    fixed.push({ key: String(L), lbl: String(L), fixed: L, need: () => L + 0.5 });
-  return [...tiers, ...fixed];
-}
-// A replayed day in the board's current order. The comparator is ppRankStarters'
-// verbatim — two orderings of the same board that could disagree would be worse
-// than not offering the sort at all. Copies, because d.board is loaded data.
-const kbbSortBoard = (board) => [...board].sort(ppSort === 'proj'
-  ? (a, b) => (b.rawProj ?? b.proj ?? -1) - (a.rawProj ?? a.proj ?? -1) || b.exp - a.exp
-  : (a, b) => b.exp - a.exp);
-// Which of the two graded rungs to lead with: the one priced nearest even
-// money, the way every NFL board picks its line. Quoting a -450 favourite as
-// the headline told you nothing — the number worth reading is the one the
-// projection actually sits on. Restricted to the rungs Results grades, so the
-// board and the history can never drift apart.
-const ppEven = (proj) => kbbNeeds(proj).reduce((best, n) =>
-  Math.abs(kbbWinProb(proj, n) - 0.5) < Math.abs(kbbWinProb(proj, best) - 0.5) ? n : best);
-// Books only post half numbers, so a push cannot happen: "Over 1.5" is cleared
-// by 2. (An earlier version graded act > proj, which made a 2.1 projection need
-// 3 and called an exact 2.0 a push — both wrong.)
-const kbbHit = (act, need) => act >= need;
-// P(X >= n) for a Poisson with mean mu. This is what separates a 1.6 projection
-// from a 1.9 one: both round to "Over 1.5", but the 1.9 arm is likelier to get
-// there, and the price says so (-176 vs -125). Parameter-free on purpose — a
-// fitted correction helped strikeouts out of sample but hurt walks, so the tab
-// tracks the model's calibration instead of tuning a constant into it.
+// P(X >= n) for a Poisson with mean mu (live prices for a starter's remaining batters)
 function poissonAtLeast(mu, n) {
   if (!(mu > 0)) return n <= 0 ? 1 : 0;
   if (n <= 0) return 1;
@@ -11020,7 +10205,6 @@ function poissonAtLeast(mu, n) {
   for (let i = 1; i <= n - 1; i++) { term = term * mu / i; cdf += term; }
   return Math.min(1, Math.max(0, 1 - cdf));
 }
-const kbbWinProb = (proj, need) => proj == null ? null : poissonAtLeast(proj, need);
 // Fair American odds — no vig, so a book will always price worse than this.
 /** A matchup factor's colour: 1.03x and up helps the hitter (green; brighter from
  *  1.05x), 0.97x and down hurts him (red), and the band between reads yellow: a 0.99
@@ -11062,336 +10246,6 @@ const hrPOf = (pid) => ((picks || []).find(r => r.pid === String(pid)) || (value
 const hrFairCell = (p, cls = 'lb-num') => `<td class="${cls} pick-fair" title="${p > 0 ? hrFairPct(p) + ' to homer · ' : ''}${HR_FAIR_TIP}">${p > 0 ? `${kbbOdds(p)}<small class="pick-fair-pct">${hrFairPct(p)}</small>` : '—'}</td>`;
 const kbbOdds = p => Odds.am(p);
 
-// ── Ks / Walks results ──────────────────────────────────────────────────
-// Unlike the other Results tabs, this one isn't logged forward from the day it
-// shipped — the build replays every past slate from the rates known that morning
-// and grades the board it would have produced. So it opens with a full season of
-// history instead of an empty shell.
-function applyKbbSub(nav, sub) {
-  ppSub[nav] = sub;
-  document.getElementById(nav + '-board-wrap').style.display   = sub === 'board'   ? '' : 'none';
-  document.getElementById(nav + '-results-wrap').style.display = sub === 'results' ? '' : 'none';
-  document.getElementById(nav + '-sub-board').classList.toggle('active',   sub === 'board');
-  document.getElementById(nav + '-sub-results').classList.toggle('active', sub === 'results');
-  if (sub === 'results') renderKbbResults(nav);
-  else if (nav === 'pitcherks') renderPitcherKs();
-  else renderPitcherWalks();
-}
-function switchKbbSub(nav, sub) { applyKbbSub(nav, sub); commitRoute(); }
-// Grade the box score as whichever bet you'd actually be placing.
-function setKbbBet(nav, bet) { ppBet[nav] = bet; renderKbbResults(nav); }
-
-/**
- * Walks Over 1.5 by board rank — the board's own order (raw projection), every
- * graded slate, priced as the board prices it (capped). A record of how each
- * spot on the board has actually done, shown next to the price rather than
- * folded into it: the top three have gone over at nearly the same rate however
- * steep their price looked.
- */
-function walksRankTable(h) {
-  const R = h?.o15ByRank;
-  if (!R?.length) return '';
-  const pc = v => (v * 100).toFixed(1) + '%';
-  return `<div class="ph-buckets-head">Over 1.5 by Board Rank <span style="color:var(--dim);font-weight:400;text-transform:none;letter-spacing:0">· the board's order, every graded slate · shown beside our price, not part of it</span></div>
-    <div class="kbb-ledger-wrap"><table class="kbb-rank">
-      <thead><tr><th>Rank</th><th>Starts</th><th>Went over</th><th>Hit like</th><th>We priced (capped)</th></tr></thead>
-      <tbody>${R.map(t => { const p = t.hits / t.n; return `<tr>
-        <td><b>#${t.rank}</b></td><td class="kbb-dim">${t.n}</td>
-        <td><b>${pc(p)}</b></td><td><b>${kbbOdds(p)}</b></td>
-        <td class="kbb-dim">${kbbOdds(t.priced)} · ${pc(t.priced)}</td></tr>`; }).join('')}</tbody>
-    </table></div>`;
-}
-function renderKbbResults(nav) {
-  const isK = nav === 'pitcherks';
-  const meta = document.getElementById(nav + '-results-meta');
-  const el   = document.getElementById(nav + '-results-content');
-  const h    = kbbHistory?.[isK ? 'k' : 'bb'];
-  if (!h || !h.days?.length) {
-    meta.textContent = '';
-    el.innerHTML = `<div class="empty">No graded slates yet — the tracker fills in once the season has enough games to rank a board. ${RonChrome.logo('mlb')}</div>`;
-    return;
-  }
-  const lbl = isK ? 'K' : 'BB', word = isK ? 'strikeout' : 'walk';
-  const pct = v => (v * 100).toFixed(1) + '%';
-  // Everything shown is recomputed from the rows actually on screen rather than
-  // read off aggregate fields. The page deploys the instant it's pushed but
-  // data.json only refreshes on the next cron build, so a newly added aggregate
-  // reads `undefined` for up to half an hour — which is exactly how this tab
-  // once rendered a confident "0%". Deriving from h.days can't desync from the
-  // chips underneath it and can't be broken by a build that hasn't run yet.
-  const rows = h.days.flatMap(d => d.board);
-  const graded = rows.filter(r => r.proj != null);
-  // Graded two ways, because they answer different questions. A tier follows the
-  // arm; a fixed rung is one number for everyone, which is the bet you can
-  // actually place and the only way to ask "how has over 1.5 done".
-  const lines = kbbRungs(graded);
-  const needAt = (r, i) => lines[i].need(r);
-  // What line each rung usually turns out to be, so the labels stay concrete.
-  // A fixed rung is always itself; only a tier has a "usually".
-  const modalLine = i => {
-    if (lines[i].fixed != null) return lines[i].fixed;
-    if (!graded.length) return null;
-    const tally = {};
-    for (const r of graded) { const n = needAt(r, i); tally[n] = (tally[n] || 0) + 1; }
-    return +Object.keys(tally).reduce((a, b) => tally[b] > tally[a] ? b : a) - 0.5;
-  };
-  const lineRec = lines.map((rung, i) => ({
-    tier: rung.key, lbl: rung.lbl, fixed: rung.fixed, i, modal: modalLine(i),
-    hit: graded.length ? 100 * graded.filter(r => kbbHit(r.act, needAt(r, i))).length / graded.length : null,
-    priced: graded.length ? 100 * graded.reduce((a, r) => a + kbbWinProb(r.proj, needAt(r, i)), 0) / graded.length : null,
-  }));
-  // Both sides of every line. The under is the exact complement — same price with
-  // the sign flipped, and an edge that mirrors the over's — but it's a different
-  // bet, and when the over is priced rich the under is where the value sits.
-  //
-  // Every edge carries its standard error, because most of them are noise. On
-  // this sample a 1.5-point edge is about one SE — indistinguishable from zero —
-  // and showing it in green next to a genuine 4.6 would invite betting on
-  // nothing. Only edges clearing 2 SE are presented as real.
-  const ledger = lineRec.flatMap(l => l.hit == null ? [] : [
-    { bet: `Over ${l.tier}`,  tier: l.tier, lbl: l.lbl, fixed: l.fixed, i: l.i, modal: l.modal, side: 'over',  hit: l.hit,       priced: l.priced },
-    { bet: `Under ${l.tier}`, tier: l.tier, lbl: l.lbl, fixed: l.fixed, i: l.i, modal: l.modal, side: 'under', hit: 100 - l.hit, priced: 100 - l.priced },
-  ]).map(b => {
-    const p = b.hit / 100;
-    const se = graded.length ? 100 * Math.sqrt(p * (1 - p) / graded.length) : Infinity;
-    const edge = b.hit - b.priced;
-    // ROI staking one unit on this bet every time, paid at our own fair price.
-    // Computed per pick rather than from the aggregate, because each start is
-    // quoted at its own number and a longshot win pays far more than a chalk one.
-    // That reordering is the point: a 1.5-point edge on a +147 dog returns more
-    // than the same edge on a -180 favourite.
-    //
-    // ROI carries its own standard error, and it's much wider on longshots
-    // because the payouts are. Without that, Over 6.5 K reads +7.6% — the best
-    // number on the strikeout board — when it's 1.6 SE from zero, i.e. nothing.
-    const wins = [], pays = [];
-    for (const r of graded) {
-      const need = needAt(r, b.i);
-      const over = kbbHit(r.act, need);
-      const won = b.side === 'over' ? over : !over;
-      const q = b.side === 'over' ? kbbWinProb(r.proj, need) : 1 - kbbWinProb(r.proj, need);
-      wins.push(won ? 1 : 0);
-      pays.push(won && q > 0 ? (1 - q) / q : -1);
-    }
-    const n = pays.length || 1;
-    const roi = pays.reduce((a, x) => a + x, 0) / n;
-    const sd = n > 1 ? Math.sqrt(pays.reduce((a, x) => a + (x - roi) ** 2, 0) / (n - 1)) : 0;
-    const roiSe = sd / Math.sqrt(n);
-    return {
-      ...b, edge, se, sig: se > 0 && Math.abs(edge) / se >= 2,
-      w: wins.reduce((a, x) => a + x, 0), l: n - wins.reduce((a, x) => a + x, 0),
-      roi: 100 * roi, roiSe: 100 * roiSe, roiSig: roiSe > 0 && Math.abs(roi / roiSe) >= 2,
-      // The actionable number: any book price better than this is +EV at the
-      // rate this bet has actually hit.
-      breakeven: kbbOdds(p),
-    };
-  });
-  // The default bet is the one there's actually evidence for. With no significant
-  // edge anywhere it falls back to the primary over rather than inventing a lean.
-  // A bet has to clear 2 SE on BOTH the hit rate and the ROI to count. They
-  // measure nearly the same thing but disagree at the margins, and requiring
-  // both keeps a longshot whose return is inflated by a couple of lucky payouts
-  // from being promoted to "the play".
-  const real = ledger.filter(b => b.sig && b.roiSig && b.roi > 0);
-  const best = real.length ? real.reduce((a, b) => b.roi > a.roi ? b : a) : null;
-  // Falling back to the board's own quote rather than a rung it never headlines.
-  const defBet = best ? best.bet : 'Over his';
-  // "Over 1.5" for a fixed rung; "Over low line" for a tier, where the word
-  // "line" is doing real work — it isn't a number.
-  const betLabel = b => b.fixed != null ? `${b.side === 'over' ? 'Over' : 'Under'} ${b.fixed}` : `${b.bet} line`;
-  const sel = ledger.find(b => b.bet === ppBet[nav]) || ledger.find(b => b.bet === defBet) || ledger[0];
-  const bAct = rows.reduce((a, r) => a + r.act, 0), bBF = rows.reduce((a, r) => a + r.bf, 0);
-  const sAct = h.days.reduce((a, d) => a + d.slateK, 0), sBF = h.days.reduce((a, d) => a + d.slateBF, 0);
-  const boardRate = bBF ? bAct / bBF : 0, slateRate = sBF ? sAct / sBF : 0;
-  const expMean = rows.length ? rows.reduce((a, r) => a + r.exp, 0) / rows.length : 0;
-  const lift = slateRate ? boardRate / slateRate : 1;
-  // Lift is the honest headline: the board's arms vs the arms it picked FROM,
-  // not vs the league (which includes starters the tool never would have shown).
-  const liftCls = lift >= 1.15 ? 'great' : lift >= 1.06 ? 'good' : lift >= 0.98 ? 'avg' : 'bad';
-  meta.textContent = `${h.days.length} slates replayed · top ${Math.round(rows.length / h.days.length)} arms each`;
-
-  // Expected-vs-actual is a real miss worth showing rather than burying: ranking
-  // the top of a slate selects for arms whose estimate is running high, so Exp%
-  // sits a touch above what the board delivers.
-  const bias = expMean && boardRate ? (boardRate / expMean - 1) * 100 : 0;
-  // The projection is also too WIDE, not merely high — the biggest projections
-  // miss by the most. Saying "shade everything down" would be wrong; the fade is
-  // specifically on the top of the board.
-  const pMean = graded.length ? graded.reduce((a, r) => a + r.proj, 0) / graded.length : 0;
-  const side = g => g.length ? { proj: g.reduce((a, r) => a + r.proj, 0) / g.length, act: g.reduce((a, r) => a + r.act, 0) / g.length } : null;
-  const pbLo = side(graded.filter(r => r.proj <  pMean)), pbHi = side(graded.filter(r => r.proj >= pMean));
-  // Only claim the projection is too wide when it measurably is. Fixing the
-  // batters-faced estimate flattened this out for strikeouts (6.64 → 6.58 is not
-  // "falling short"), and a sentence that fires regardless of the numbers is
-  // just decoration that will eventually be wrong.
-  const relMiss = s => s.act / s.proj - 1;
-  const wide = pbLo && pbHi && relMiss(pbHi) < -0.02 && (relMiss(pbLo) - relMiss(pbHi)) >= 0.04;
-  const spread = wide ? `
-    That miss isn't spread evenly: arms we project <b>below</b> the board average land about where we say
-    (${pbLo.proj.toFixed(2)} → ${pbLo.act.toFixed(2)}), while the <b>biggest</b> projections fall furthest short
-    (${pbHi.proj.toFixed(2)} → ${pbHi.act.toFixed(2)}). The fade belongs on the top of the board, not on all of it.` : '';
-  const note = `<div class="kbb-note">
-    <b>How to read this.</b> Each past slate's board is rebuilt from only what was known that morning, then graded.
-    The board's arms combined for a <b>${pct(boardRate)} ${lbl}%</b> against <b>${pct(slateRate)}</b> for every
-    rankable starter on those same slates — a <b>${lift.toFixed(2)}×</b> edge, so the ranking is finding real ${word} spots.
-    The ledger grades two different things, and the difference matters.
-    <b>Tiers follow the arm.</b> Each is quoted at the two half-numbers straddling <b>his own</b> ~Proj ${lbl} — a
-    ${isK ? '9.2' : '2.4'} projection gets Over ${isK ? '8.5' : '1.5'} and Over ${isK ? '9.5' : '2.5'} — so
-    <b>his</b> line is whichever of the two prices nearest even money${lineRec[0]?.modal != null ? ` (usually ${lineRec[0].modal})` : ''}
-    and is the one the board leads with; <b>low</b> is the half-number under his projection${lineRec[1]?.modal != null ? ` (usually ${lineRec[1].modal})` : ''}
-    and <b>high</b> the one above${lineRec[2]?.modal != null ? ` (usually ${lineRec[2].modal})` : ''}.
-    Read those as "does the pricing hold up", not as a bet: a tier is a different number for different arms, so the
-    <b>low</b> tier quietly drops a soft ${isK ? 'starter' : 'arm'} to ${isK ? 'O3.5' : 'O0.5'} where ${isK ? 'four strikeouts' : 'a single walk'} cashes it.
-    <b>Fixed lines are one number for everyone</b> — ${isK ? 'Over 5.5' : 'Over 1.5'} means Over ${isK ? '5.5' : '1.5'}
-    for every arm on the board, which is what a book posts and what you actually bet. They're the rows to read if you
-    want a record you could have run. The range covers the middle of the projections; outside it the price is chalk or
-    a longshot nobody hangs.
-    Half numbers mean no pushes, and with no vig the under is just the over's price with the sign flipped.
-    ${best ? `<b>Which way to lean:</b> ${betLabel(best)}, at <b>${best.roi > 0 ? '+' : ''}${best.roi.toFixed(1)}%</b> ROI
-      (${best.w}–${best.l}, ${best.hit.toFixed(1)}% against ${best.priced.toFixed(1)}% priced). Read the
-      <b>break-even</b> column before betting it: that's the worst price still profitable at the rate it has actually hit —
-      <b>${best.breakeven}</b> here — so a book offering better than that is value, and worse is not.
-      ROI reorders these: the same edge on a longshot returns more than on a favourite, which is why a small edge on a
-      plus-money line can outrank a bigger one on chalk.`
-      : `<b>Which way to lean: neither.</b> Every edge and every ROI here is inside two standard errors of zero — on
-      this sample that's a coin flip dressed up as a signal. Note some ROIs still look big: a longshot's payouts swing
-      hard, so its return needs a much wider error bar before it means anything, and the ledger marks those "noise"
-      rather than letting the number sell itself.`}
-    Its <b>Exp ${lbl}%</b> ran ${pct(expMean)}, about <b>${Math.abs(bias).toFixed(0)}% ${bias < 0 ? 'above' : 'below'}</b> what actually landed —
-    picking the top of a slate selects for arms whose estimate is running hot.${spread}
-  </div>`;
-
-  // Chips are graded on whichever bet is selected, not always the over. Colouring
-  // by the over while the ledger says to bet the under was a straight
-  // contradiction — a green board next to advice to fade it.
-  const won = r => { const o = kbbHit(r.act, needAt(r, sel.i)); return sel.side === 'over' ? o : !o; };
-  const dayRows = h.days.map(d => {
-    const wins = d.board.filter(won).length;
-    // Same order the live board is in, so a day here reads down the ranking you
-    // were just looking at. The replayed board arrives sorted by rate; ordering
-    // by odds is the board's own default and has to be applied on this side.
-    const names = kbbSortBoard(d.board).map(r => {
-      const hit = won(r);
-      const prices = r.proj == null ? '' : ' · ' + kbbNeeds(r.proj).map(need => {
-        const p = kbbWinProb(r.proj, need), over = kbbHit(r.act, need);
-        return `${need - 0.5}: O ${kbbOdds(p)} ${over ? '✓' : '✗'} / U ${kbbOdds(1 - p)} ${over ? '✗' : '✓'}`;
-      }).join('  ·  ');
-      const title = `${r.name} — ${r.act} ${lbl} in ${r.ip} IP vs ${r.opp}`
-        + (r.proj != null ? ` (proj ${r.proj})` : '') + prices + ` · Exp ${pct(r.exp)}`;
-      // His own number, not the tier's usual one — the chip is coloured by a bet
-      // at THIS line, so the line has to be on it or the colour is unexplained.
-      const L = r.proj == null ? null : needAt(r, sel.i) - 0.5;
-      return `<span class="ph-hit-name${hit ? '' : ' kbb-miss'}" title="${title}">${compactPlayerName(r.name)}`
-        + (L == null ? '' : ` <span class="kbb-line">${sel.side === 'over' ? 'o' : 'u'}${L}</span>`)
-        + ` <span class="kbb-ct">${r.act}</span></span>`;
-    }).join(' ');
-    return `<div class="ph-day-row">
-      <span class="ph-day-date">${fmtDateLong(d.date)}</span>
-      <span class="ph-day-fraction">${wins}/${d.board.length}</span>
-      <span class="ph-day-hits">${names}</span>
-    </div>`;
-  }).join('');
-
-  el.innerHTML = note + `
-    <div class="ph-summary">
-      <div class="ph-stat"><span class="ph-stat-val hrg-val ${liftCls}">${lift.toFixed(2)}×</span><span class="ph-stat-lbl">Edge vs Slate</span></div>
-      <div class="ph-stat"><span class="ph-stat-val">${pct(boardRate)}</span><span class="ph-stat-lbl">Board ${lbl}%</span></div>
-      <div class="ph-stat"><span class="ph-stat-val hrg-val ${best ? 'good' : 'avg'}">${best ? '+' + best.roi.toFixed(1) + '%' : 'none'}</span><span class="ph-stat-lbl">${best ? `ROI · ${betLabel(best)}` : 'No Side Worth It'}</span></div>
-      <div class="ph-stat"><span class="ph-stat-val">${h.days.length}</span><span class="ph-stat-lbl">Slates Tracked</span></div>
-    </div>
-    ${isK ? '' : walksRankTable(h)}
-    <div class="ph-buckets-head">Line Ledger <span style="color:var(--dim);font-weight:400;text-transform:none;letter-spacing:0">· 1u on every board arm at our own fair price · noise = inside 2 standard errors</span></div>
-    <div class="kbb-ledger-wrap"><table class="kbb-ledger">
-      <thead><tr><th>Bet</th><th>Record</th><th>Hit</th><th>Priced</th><th>Edge</th><th>ROI</th><th>Break-even</th></tr></thead>
-      <tbody>${ledger.map((b, k) => {
-        // One divider where the per-arm tiers end and the fixed lines begin, so
-        // the two halves of the table can't be mistaken for one list.
-        const head = (b.fixed != null && ledger[k - 1]?.fixed == null)
-          ? `<tr class="kbb-ledger-split"><td colspan="7">Fixed lines — every arm at the same number</td></tr>` : '';
-        return head + `<tr${b.bet === sel.bet ? ' class="kbb-row-sel"' : ''}>
-        <td>${b.fixed != null
-          ? `${b.side === 'over' ? 'Over' : 'Under'} <b>${b.fixed}</b>`
-          : `${b.bet} line${b.modal != null ? ` <span class="kbb-dim">(${b.side === 'over' ? 'O' : 'U'}${b.modal})</span>` : ''}`}</td>
-        <td class="kbb-dim">${b.w}–${b.l}</td>
-        <td>${b.hit.toFixed(1)}%</td>
-        <td class="kbb-dim">${b.priced.toFixed(1)}%</td>
-        <td class="${!b.sig ? 'kbb-edge-flat' : b.edge > 0 ? 'kbb-edge-pos' : 'kbb-edge-neg'}" title="${Math.abs(b.edge / b.se).toFixed(1)} standard errors from zero">${b.edge > 0 ? '+' : ''}${b.edge.toFixed(1)}</td>
-        <td class="${!b.roiSig ? 'kbb-edge-flat' : b.roi > 0 ? 'kbb-edge-pos' : 'kbb-edge-neg'}" title="±${b.roiSe.toFixed(1)}% standard error · ${Math.abs(b.roi / b.roiSe).toFixed(1)} SE from zero">${b.roi > 0 ? '+' : ''}${b.roi.toFixed(1)}%${b.roiSig ? '' : ' <span class="kbb-noise">noise</span>'}</td>
-        <td class="kbb-dim" title="Any book price better than this is +EV at the rate this bet has actually hit">${b.breakeven}</td>
-      </tr>`;
-      }).join('')}</tbody>
-    </table></div>
-    <div class="ph-buckets-head">Board Box Score <span style="color:var(--dim);font-weight:400;text-transform:none;letter-spacing:0">· grading <b style="color:var(--text)">${betLabel(sel)}</b>${sel.fixed != null ? ' — every arm at that number' : sel.modal != null ? ` (usually ${sel.side === 'over' ? 'O' : 'U'}${sel.modal}) — each arm at his own number` : ''} · green = that bet won</span></div>
-    <div class="kbb-toolbar">
-      <div class="view-switch">
-        <button class="view-btn${ppSort === 'proj' ? ' active' : ''}" onclick="ppSetSort('proj')" title="Order each day by projected ${lbl}, as the board does">Odds</button>
-        <button class="view-btn${ppSort === 'exp' ? ' active' : ''}" onclick="ppSetSort('exp')" title="Order each day by Exp ${lbl}%, as the board does">Rate</button>
-      </div>
-      <span class="kbb-toolbar-lbl">same order as the board</span>
-    </div>
-    <div class="kbb-toolbar kbb-betbar">
-      <div class="view-switch kbb-sides">
-        <button class="view-btn${sel.side === 'over' ? ' active' : ''}" onclick="setKbbBet('${nav}','Over ${sel.tier}')">Over</button>
-        <button class="view-btn${sel.side === 'under' ? ' active' : ''}" onclick="setKbbBet('${nav}','Under ${sel.tier}')">Under</button>
-      </div>
-      <div class="view-switch kbb-lines">
-        ${lineRec.filter(l => l.fixed == null).map(l => `<button class="view-btn${sel.tier === l.tier ? ' active' : ''}" onclick="setKbbBet('${nav}','${sel.side === 'over' ? 'Over' : 'Under'} ${l.tier}')" title="${l.tier === 'his' ? 'Each arm at the rung the board quotes him on' : `Each arm at the half-number ${l.tier === 'low' ? 'under' : 'over'} his own projection`}">${l.tier === 'his' ? 'His line' : l.tier === 'low' ? 'Low' : 'High'}</button>`).join('')}
-      </div>
-      <div class="view-switch kbb-lines">
-        ${lineRec.filter(l => l.fixed != null).map(l => `<button class="view-btn${sel.tier === l.tier ? ' active' : ''}" onclick="setKbbBet('${nav}','${sel.side === 'over' ? 'Over' : 'Under'} ${l.tier}')" title="Grade every arm at ${l.fixed}">${l.fixed}</button>`).join('')}
-      </div>
-    </div>
-    <div class="kbb-selstat">
-      <span><b class="kbb-dim">${sel.w}–${sel.l}</b> record</span>
-      <span><b>${sel.hit.toFixed(1)}%</b> hit</span>
-      <span><b class="${!sel.roiSig ? 'kbb-edge-flat' : sel.roi > 0 ? 'kbb-edge-pos' : 'kbb-edge-neg'}">${sel.roi > 0 ? '+' : ''}${sel.roi.toFixed(1)}%</b> ROI ${sel.roiSig ? '' : '<span class="kbb-noise">noise</span>'}</span>
-      <span><b class="kbb-dim">${sel.roi > 0 ? '+' : ''}${(sel.roi * (sel.w + sel.l) / 100).toFixed(1)}u</b> at 1u a start</span>
-      <span title="Any book price better than this is +EV at the rate this bet has actually hit"><b>${sel.breakeven}</b> break-even</span>
-    </div>
-    <div class="ph-days">${dayRows}</div>`;
-}
-// Today's starters ranked for one of the two markets. Extracted so the home
-// page and the tool itself cannot drift apart — a home card computing its own
-// version of this would eventually disagree with the board it links to.
-function ppRankStarters(kind, sort = ppSort) {
-  const isK = kind === 'k';
-  const rateKey = isK ? 'kPct' : 'bbPct';
-  const lg = teamOffense.lg?.[rateKey] ?? (isK ? 0.22 : 0.083);
-  const K0 = isK ? 70 : 120; // regression pseudo-batters (K% stabilizes faster than BB%)
-  const log5 = (p, t, l) => { const num = (p * t) / l, den = num + ((1 - p) * (1 - t)) / (1 - l); return den ? num / den : p; };
-  const rows = [];
-  for (const g of (todaySchedule || [])) {
-    for (const [me, opp] of [[g.home, g.away], [g.away, g.home]]) {
-      const pid = me.probablePitcherId ? String(me.probablePitcherId) : null;
-      if (!pid) continue;
-      const ps = pitcherStats[pid];
-      if (!ps || !ps.bf) continue;
-      const t = teamOffense.teams?.[opp.teamAbbr]?.[rateKey];
-      if (t == null) continue;
-      const cnt = isK ? (ps.k ?? 0) : (ps.bb ?? 0);
-      const raw = cnt / ps.bf;
-      const pRate = (cnt + K0 * lg) / (ps.bf + K0);       // shrunk toward league
-      const exp = log5(pRate, t, lg);
-      // an announced opener (mlb/pitching-overrides.json) is priced for his stint, not a start
-      const projBF = me.openerIP ? me.openerIP * 4.242
-                   : ps.avgStartBF != null ? ps.avgStartBF
-                   : ps.avgStartIP ? ps.avgStartIP * 4.242 : null;
-      const rawProj = projBF != null ? exp * projBF : null;
-      rows.push({ pid, name: playerNames[pid] || pid, opener: me.openerIP || null, team: me.teamAbbr, oppTeam: opp.teamAbbr, venue: g.venue,
-                  status: g.status, throws: me.probablePitcherThrows, raw, tRate: t, exp, bf: projBF,
-                  own: teamStatus[me.teamAbbr] || null, oppStatus: teamStatus[opp.teamAbbr] || null,
-                  rawProj, proj: rawProj != null && !isK ? Math.min(rawProj, KBB_BB_CAP) : rawProj,
-                  lineupPids: opp.lineup?.length ? opp.lineup.map(b => String(b.pid)) : null });
-    }
-  }
-  // A null projection (no start history) can't be ordered by odds, so it falls
-  // to the bottom rather than to the top as a bare comparison would put it.
-  rows.sort(sort === 'proj'
-    ? (a, b) => (b.rawProj ?? -1) - (a.rawProj ?? -1) || b.exp - a.exp
-    : (a, b) => b.exp - a.exp);
-  return { rows, lg, K0, log5 };
-}
-
 // Late-season matchups, measured in research/mlb_motivation.py (Aug-Sep
 // 2023-26, every club and starter against itself). SHOWN, NOT PRICED: folded
 // into the projection, the effects pointed the right way but over-corrected on
@@ -11411,8 +10265,7 @@ function kbbStatusFlags(r, isK) {
   return f.map(([t, tip]) => `<span class="pv-stflag" title="${tip}">${t}</span>`).join('');
 }
 
-/** Which market the open tool is about — the card opens on that tab. */
-const ppKind = () => (activeNav === 'pitcherwalks' ? 'bb' : 'k');
+// the player card's tile icons
 const PC_ICON = {
   bars: '<path d="M5 20V11M12 20V5M19 20v-7"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
@@ -11424,466 +10277,6 @@ const PC_ICON = {
 };
 const ydIco = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${PC_ICON[k]}</svg>`;
 
-// ── Pitcher card ──────────────────────────────────────────────────────────
-// The Tud tool's Yards/Receptions card, on this side of the site. Same
-// question, same shape of answer: a count with a distribution around it, the
-// ladder of lines priced off it, and the numbers the projection came from.
-//
-// Tabs carry the two markets (this arm's strikeouts AND his walks — they are
-// the same start, so quoting both in one card is strictly more useful than two
-// boards), plus the lineup he faces, which used to be an accordion on the
-// board and is better as a tab than as a row that pushes the board around.
-const pc = { pid: null, tab: 'k', line: null };
-const PC_MKT = { k: { lbl: 'K', unit: 'strikeouts', word: 'strikeout', name: 'Strikeouts' },
-                 bb: { lbl: 'BB', unit: 'walks', word: 'walk', name: 'Walks' } };
-const pcKind = () => (pc.tab === 'lineup' ? ppKind() : pc.tab);
-const pcRow = (kind = pcKind()) => ppRankStarters(kind, 'proj').rows.find(r => r.pid === pc.pid);
-const pcDeck = () => ppRankStarters(pcKind()).rows;
-
-/** Poisson(mu) probabilities, with the tail folded into the last bucket. */
-function pcPmf(mu) {
-  const K = Math.max(6, Math.ceil(mu + 4 * Math.sqrt(Math.max(mu, 1)) + 1));
-  const out = []; let term = Math.exp(-mu);
-  for (let k = 0; k <= K; k++) { out.push(term); term = term * mu / (k + 1); }
-  const s = out.reduce((a, b) => a + b, 0);
-  out[out.length - 1] += Math.max(0, 1 - s);
-  return out;
-}
-// Priced through the board's own function, not by summing the chart, so the
-// card and the board can never quote the same bet differently.
-const pcOver = (mu, L) => Math.min(0.995, Math.max(0.005, kbbWinProb(mu, Math.floor(L) + 1)));
-const pcLines = (mu) => { const out = []; for (let L = 0.5; L <= Math.ceil(mu) + 4.5; L++) out.push(L); return out; };
-function pcEvenLine(mu) {
-  const all = pcLines(mu);
-  return all.reduce((best, L) => Math.abs(pcOver(mu, L) - 0.5) < Math.abs(pcOver(mu, best) - 0.5) ? L : best, all[0]);
-}
-
-function pcChart(mu, pmf) {
-  const W = 560, H = 242, L = 46, Rr = 14, T = 34, B = 30;
-  const K = pmf.length - 1, pct = pmf.map(v => v * 100);
-  const ymaxRaw = Math.max(...pct) * 1.15;
-  const ystep = ymaxRaw > 40 ? 20 : ymaxRaw > 20 ? 10 : ymaxRaw > 8 ? 5 : 2;
-  const ymax = Math.ceil(ymaxRaw / ystep) * ystep;
-  const bw = (W - L - Rr) / (K + 1);
-  const X = (k) => L + k * bw, Y = (y) => T + (1 - y / ymax) * (H - T - B);
-  let cdf = 0, med = 0;
-  for (let k = 0; k <= K; k++) { cdf += pmf[k]; if (cdf >= 0.5) { med = k; break; } }
-  let grid = '';
-  for (let y = 0; y <= ymax + 1e-9; y += ystep)
-    grid += `<line x1="${L}" x2="${W - Rr}" y1="${Y(y)}" y2="${Y(y)}" class="ydc-grid"/><text x="${L - 6}" y="${Y(y) + 4}" class="ydc-ax" text-anchor="end">${y}%</text>`;
-  const every = K > 24 ? 5 : K > 12 ? 2 : 1;
-  const bars = pct.map((v, k) => {
-    const over = k > pc.line, x = X(k) + bw * 0.12, w = bw * 0.76;
-    return `<rect x="${x.toFixed(1)}" y="${Y(v).toFixed(1)}" width="${w.toFixed(1)}" height="${(Y(0) - Y(v)).toFixed(1)}" rx="3" class="lcb${over ? ' over' : ''}"><title>${k}${k === K ? '+' : ''}: ${v.toFixed(1)}%</title></rect>`
-      + (k % every === 0 ? `<text x="${(X(k) + bw / 2).toFixed(1)}" y="${H - 10}" class="ydc-ax" text-anchor="middle">${k}${k === K && K > 3 ? '+' : ''}</text>` : '');
-  }).join('');
-  const mx = X(med) + bw / 2, my = Y(pct[med]);
-  const lx = X(Math.floor(pc.line) + 1), away = lx <= mx ? -1 : 1;
-  const mark = `<line x1="${lx}" x2="${lx}" y1="${T}" y2="${H - B}" class="ydc-line"/><text x="${lx + away * 6}" y="${H - B - 8}" class="ydc-linelbl" text-anchor="${away < 0 ? 'end' : 'start'}">o${pc.line}</text>`;
-  // The median tag is drawn INSIDE the svg rather than as an absolutely
-  // positioned div: a div is a fixed pixel height over a chart that scales with
-  // the card, so on a phone it climbed out of the plot and landed on the
-  // paragraph above it. In here it scales with everything else and is clamped
-  // to the plot area, so it cannot collide with anything outside the chart.
-  const tw = 78, th = 38;
-  const tx = Math.min(W - Rr - tw / 2, Math.max(L + tw / 2, mx));
-  const ty = Math.max(T + 2, my - th - 7);
-  const tag = `<g class="ydc-svgtag"><rect x="${(tx - tw / 2).toFixed(1)}" y="${ty.toFixed(1)}" width="${tw}" height="${th}" rx="8"/>
-    <text x="${tx.toFixed(1)}" y="${(ty + 14).toFixed(1)}" text-anchor="middle" class="ydc-svgtag-l">Median</text>
-    <text x="${tx.toFixed(1)}" y="${(ty + 31).toFixed(1)}" text-anchor="middle" class="ydc-svgtag-v">${med}</text></g>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="ydc" role="img" aria-label="Distribution">${grid}${bars}${mark}${tag}</svg>`;
-}
-
-function pcSide(mu) {
-  const p = pcOver(mu, pc.line), pick = pcEvenLine(mu), all = pcLines(mu);
-  let rungs = all.filter(x => { const px = pcOver(mu, x); return (px > 0.03 && px < 0.97) || Math.abs(x - pc.line) < 0.01; });
-  if (rungs.length < 4) rungs = all;
-  if (rungs.length > 8) {
-    let i = Math.max(0, rungs.findIndex(x => Math.abs(x - pick) < 0.01) - 3);
-    rungs = rungs.slice(Math.min(i, rungs.length - 8), Math.min(i, rungs.length - 8) + 8);
-  }
-  if (!rungs.some(x => Math.abs(x - pc.line) < 0.01)) rungs.push(pc.line), rungs.sort((a, b) => a - b);   // a line typed in Any line
-  const ladder = rungs.map(x => {
-    const px = pcOver(mu, x), on = Math.abs(x - pc.line) < 0.01;
-    return `<button class="ydl-row${on ? ' on' : ''}" onclick="pcSetLine(${x})" aria-pressed="${on}">
-      <span class="ydl-ln">${x}${Math.abs(x - pick) < 0.01 ? '<small>even</small>' : ''}</span>
-      <span class="ydl-pc">${Math.round(px * 100)}%</span>
-      <span class="ydl-od ${px >= 0.5 ? 'goodc' : 'dogc'}">${kbbOdds(px)}</span>
-      <span class="ydl-un">${kbbOdds(1 - px)}</span></button>`;
-  }).join('');
-  return {
-    probs: `<div class="ydp"><span>Probability of going over ${pc.line}</span><b>${Math.round(p * 100)}%</b><i><em style="width:${(p * 100).toFixed(1)}%"></em></i></div>
-            <div class="ydp under"><span>Probability of going under ${pc.line}</span><b>${Math.round((1 - p) * 100)}%</b><i><em style="width:${((1 - p) * 100).toFixed(1)}%"></em></i></div>
-            <label class="ydp-any"><span>Any line</span><input id="ydl-any" type="number" inputmode="decimal" step="0.5" min="0.5" max="19.5" placeholder="${pc.line}"
-              onkeydown="if(event.key==='Enter')pcAnyLine(this)" onchange="pcAnyLine(this)"></label>`,
-    ladder,
-  };
-}
-
-/** The lineup he faces, with each bat's strikeout AND walk rate. */
-function pcLineup(r) {
-  const { lg: lgK } = ppRankStarters('k'), { lg: lgB } = ppRankStarters('bb');
-  const pids = (r.lineupPids || projectedLineupFor(r.oppTeam) || []).map(String);
-  const kind = pcKind(), isK = kind === 'k';
-  const bats = pids.map(pid => {
-    const bd = batterDiscipline[pid];
-    return { pid, name: playerNames[pid] || pid,
-             k: (bd && bd.pa) ? bd.k / bd.pa : null, bb: (bd && bd.pa) ? bd.bb / bd.pa : null, pa: bd?.pa };
-  }).sort((a, b) => ((isK ? b.k : b.bb) ?? -1) - ((isK ? a.k : a.bb) ?? -1));
-  if (!bats.length) return '<div class="pv-bat-empty">No lineup posted yet — check back closer to game time.</div>';
-  const cell = (v, lgv, lbl, on) => `<span class="pc-rate${on ? '' : ' off'}${v != null && on ? ' ' + pvClass(v / lgv) : ''}">${v != null ? (v * 100).toFixed(1) + '%' : '—'}<small>${lbl}</small></span>`;
-  return bats.map((b, i) => `<div class="pv-bat">
-    <span class="pv-bat-rank">${i + 1}</span>
-    <img class="pv-bat-photo" src="${playerPhotoUrl(b.pid)}" alt="" loading="lazy">
-    <span class="pv-bat-name">${compactPlayerName(b.name)}</span>
-    <span class="pv-bat-hr">${b.pa ? b.pa + ' PA' : ''}</span>
-    ${cell(b.k, lgK, 'K%', isK)}${cell(b.bb, lgB, 'BB%', !isK)}
-  </div>`).join('');
-}
-
-function pcAddBtn(r, mu) {
-  if (!(mu > 0)) return '';
-  return parAddPair(pcOverLeg(r, mu), (side) => `pcAddLeg('${side}')`, { line: pc.line });
-}
-function pcOverLeg(r, mu) {
-  const M = PC_MKT[pcKind()];
-  return { k: `p${M.lbl}|${r.pid}|${pc.line}|o`, n: compactPlayerName(r.name), t: r.team,
-           g: [r.team, r.oppTeam].sort().join(' vs '), m: `p${M.lbl}`,
-           s: `Over ${pc.line} ${M.unit}`, p: pcOver(mu, pc.line), i: r.pid };
-}
-function pcAddLeg(side) {
-  const r = pcRow(); if (!r || r.proj == null) return;
-  if (!PARLAY.on) parMode(true);
-  parToggleLeg(parSideLeg(pcOverLeg(r, r.proj), side, false));
-  document.querySelectorAll('.pc-add').forEach(el => { el.innerHTML = pcAddBtn(r, r.proj); });
-}
-
-function pcMetrics(r) {
-  const kind = pcKind(), M = PC_MKT[kind], { lg } = ppRankStarters(kind);
-  const pct = (v) => (v * 100).toFixed(1) + '%';
-  const out = [['target', pct(r.exp), `Exp ${M.lbl}%`], ['bars', pct(r.raw), `His ${M.lbl}%`],
-               ['team', pct(r.tRate), `${r.oppTeam} ${M.lbl}%`], ['trend', pct(lg), `League ${M.lbl}%`]];
-  if (r.bf != null) out.push(['clock', r.bf.toFixed(1), 'Batters / start']);
-  const ps = pitcherStats[r.pid];
-  if (ps?.bf) out.push(['ball', String(ps.bf), 'Batters faced, season']);
-  // ball rate: how often he misses the zone's call. A context number, not a
-  // price input (research/mlb_walks_discipline.py); the league runs ~36%.
-  if (ps?.pitches >= 300 && ps.strikes != null) out.push(['target', pct(1 - ps.strikes / ps.pitches), 'Ball rate (lg ~36%)']);
-  return out.map(([ic, v, l]) => `<div class="ydk"><span class="ydk-ic">${ydIco(ic)}</span><b>${v}</b><span>${l}</span></div>`).join('');
-}
-
-function pcRender() {
-  const r = pcRow(); if (!r) return;
-  const kind = pcKind(), M = PC_MKT[kind];
-  const deck = pcDeck(), at = deck.findIndex(x => x.pid === pc.pid);
-  const mu = r.proj;
-  const tabs = `<div class="sub-tabs pc-tabs">
-    ${Object.entries(PC_MKT).map(([k, m]) => `<button class="sub-btn${pc.tab === k ? ' active' : ''}" onclick="pcSetTab('${k}')">${m.name}</button>`).join('')}
-    <button class="sub-btn${pc.tab === 'lineup' ? ' active' : ''}" onclick="pcSetTab('lineup')">Lineup</button>
-  </div>`;
-  const hand = r.throws ? `<span class="pk-hand ${r.throws.toLowerCase()}">${r.throws}</span>` : '';
-  const hero = `
-    <button class="pm-x" onclick="closePc()" aria-label="Close">×</button>
-    <header class="ydm-hero">
-      ${muPhotoTag(r.pid, r.team)}
-      <div class="ydm-id"><h2>${compactPlayerName(r.name)}</h2>
-        <div class="ydm-meta">${hand}<span>•</span>${r.team} vs ${r.oppTeam}${r.venue ? `<span class="ydm-venue"> · ${r.venue}</span>` : ''}
-          ${at >= 0 ? `<span class="ydm-count">${at + 1} / ${deck.length}</span>` : ''}
-          <button class="mp-hub" onclick="pcToPlayer('${r.pid}')" title="His card — season, and every homer he's allowed">His card →</button></div></div>
-      <div class="ydm-big"><div><span>Projected ${M.unit}${kind === 'bb' && r.rawProj > KBB_BB_CAP ? ` <span class="pv-cap" title="Above ${KBB_BB_CAP} a pitcher doesn't walk more in practice — priced as ${KBB_BB_CAP}">cap · ${r.rawProj.toFixed(1)} raw</span>` : ''}</span><span>Exp ${M.lbl}% <b>${(r.exp * 100).toFixed(1)}</b></span></div>
-        <strong>${mu != null ? mu.toFixed(1) : '—'}</strong></div>
-    </header>`;
-
-  let body;
-  if (pc.tab === 'lineup') {
-    body = `<div class="ydm-grid one"><div class="ydm-main">
-      <section class="ydm-panel">
-        <div class="ydm-chart-head"><div><h3>${r.oppTeam} lineup</h3>
-          <p>Who he faces, ranked by ${M.word} rate${r.lineupPids ? '' : ' — projected, no lineup posted yet'}. His own rate is blended against these bats to price the card.</p></div></div>
-        ${pcLineup(r)}
-      </section>
-    </div></div>
-    <footer class="ydm-tip">${ydIco('bulb')}<span>Each bat's season rate over <b>${M.lbl === 'K' ? 'strikeouts' : 'walks'}</b> per plate appearance, coloured against the league. The lineup is half of the log5 blend — the arm is the other half.</span></footer>`;
-  } else if (mu == null) {
-    body = `<div class="ydm-grid one"><div class="ydm-main"><section class="ydm-panel">
-      <div class="empty">No start history yet, so there is nothing to price. His rates are on the board.</div>
-    </section></div></div>`;
-  } else {
-    if (pc.line == null) pc.line = pcEvenLine(mu);
-    const pmf = pcPmf(mu), side = pcSide(mu);
-    let c = 0, p10 = null, p90 = null;
-    pmf.forEach((v, k) => { c += v; if (p10 == null && c >= 0.1) p10 = k; if (p90 == null && c >= 0.9) p90 = k; });
-    body = `
-      <div class="ydm-grid">
-        <div class="ydm-main">
-          <section class="ydm-panel">
-            <div class="ydm-chart-head"><div><h3>${M.unit} distribution</h3>
-              <p>Poisson spread around his projection — what a start with this many expected ${M.unit} actually produces</p></div></div>
-            <div class="ydm-chart-row">
-              <div class="ydc-wrap" id="pc-chart">${pcChart(mu, pmf)}</div>
-              <div class="ydm-probs" id="pc-probs">${side.probs}</div>
-            </div>
-            <div class="ydl-mob-wrap"><div class="ydl ydl-mob" id="pc-ladder-m">${side.ladder}</div></div>
-            <div class="pc-add mob">${pcAddBtn(r, mu)}</div>
-          </section>
-          <section class="ydm-panel ydm-keys"><h4>Key metrics</h4><div class="ydk-row">${pcMetrics(r)}</div></section>
-        </div>
-        <aside class="ydm-panel ydm-side"><div class="ydm-side-in">
-          <h4 class="accent">The ladder</h4>
-          <p class="ydl-help">Tap a line to see it on the chart. Fair odds, no vig.</p>
-          <div class="ydl-head"><span>Line</span><span>Chance</span><span>Over</span><span>Under</span></div>
-          <div class="ydl" id="pc-ladder">${side.ladder}</div>
-          <div class="pc-add desk">${pcAddBtn(r, mu)}</div>
-        </div></aside>
-      </div>
-      <footer class="ydm-tip">${ydIco('bulb')}<span>Most starts land between about <b>${p10}</b> and <b>${p90}</b>. Priced off his own ${M.lbl}% blended (log5) against the lineup he faces and how deep he goes — <b>${r.bf != null ? r.bf.toFixed(1) : '—'}</b> batters a start. Fair odds, no vig.</span></footer>`;
-  }
-  document.querySelector('#pc-back .ydm').innerHTML = hero + tabs + body;
-  const back = document.getElementById('pc-back');
-  back.querySelector('.pk-side-prev').disabled = at <= 0;
-  back.querySelector('.pk-side-next').disabled = at < 0 || at >= deck.length - 1;
-  pcCenter();
-}
-function pcCenter() {
-  const box = document.getElementById('pc-ladder-m'), on = box?.querySelector('.ydl-row.on');
-  if (!box || !on || box.scrollWidth <= box.clientWidth) return;
-  box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
-}
-function pcRefresh() {
-  const r = pcRow(); if (!r || r.proj == null) return;
-  const pmf = pcPmf(r.proj), side = pcSide(r.proj);
-  const set = (id, h) => { const el = document.getElementById(id); if (el) el.innerHTML = h; };
-  set('pc-chart', pcChart(r.proj, pmf)); set('pc-probs', side.probs);
-  set('pc-ladder', side.ladder); set('pc-ladder-m', side.ladder);
-  document.querySelectorAll('.pc-add').forEach(el => { el.innerHTML = pcAddBtn(r, r.proj); });
-  pcCenter();
-}
-function pcSetTab(t) {
-  const was = pcKind();
-  pc.tab = t;
-  // Each market has its own scale — a line that was even money on strikeouts is
-  // nonsense on walks, so switching markets re-picks the even line.
-  if (t !== 'lineup' && t !== was) { const r = pcRow(); pc.line = r && r.proj != null ? pcEvenLine(r.proj) : null; }
-  pcRender();
-}
-function pcSetLine(x) { pc.line = x; pcRefresh(); }
-// the card's Any line box (as /ladder.js RonLadder.any): 6 or 6.5 -> 6.5, counts never push
-function pcAnyLine(el) { const v = parseFloat(el.value); if (Number.isFinite(v)) pcSetLine(Math.min(19.5, Math.max(0.5, Math.floor(v) + 0.5))); }
-function pcStep(d) {
-  const deck = pcDeck(), at = deck.findIndex(x => x.pid === pc.pid), nx = deck[at + d];
-  if (!nx) return;
-  pc.pid = nx.pid;
-  pc.line = nx.proj != null ? pcEvenLine(nx.proj) : null;
-  pcRender();
-}
-function pcKey(e) {
-  if (e.key !== 'Escape' && e.target.closest?.('input, textarea, select')) return;   // typing in the Any line box
-  if (e.key === 'Escape') closePc();
-  else if (e.key === 'ArrowLeft') pcStep(-1);
-  else if (e.key === 'ArrowRight') pcStep(1);
-}
-function openPitcher(pid, tab) {
-  pc.pid = String(pid);
-  pc.tab = tab || ppKind();
-  const r = pcRow(); if (!r) return;
-  pc.line = r.proj != null ? pcEvenLine(r.proj) : null;
-  if (!document.getElementById('pc-back')) {
-    document.body.insertAdjacentHTML('beforeend', `
-      <div class="pm-back" id="pc-back" onclick="if(event.target===this)closePc()">
-        <button class="pk-side-nav pk-side-prev" onclick="pcStep(-1)" aria-label="Previous">‹</button>
-        <button class="pk-side-nav pk-side-next" onclick="pcStep(1)" aria-label="Next">›</button>
-        <div class="pm ydm" role="dialog" aria-modal="true"></div>
-      </div>`);
-    document.addEventListener('keydown', pcKey);
-    document.body.style.overflow = 'hidden';
-  }
-  pcRender();
-}
-function closePc() {
-  document.getElementById('pc-back')?.remove();
-  document.removeEventListener('keydown', pcKey);
-  document.body.style.overflow = '';
-  pc.pid = null;
-}
-/** Out of the market and onto the man. The player card links back the other way. */
-window.pcToPlayer = (pid) => { closePc(); openMlbPlayer(pid); };
-
-function renderPitcherProp(kind) {
-  const isK = kind === 'k';
-  const el = document.getElementById((isK ? 'pitcherks' : 'pitcherwalks') + '-content');
-  if (!el) return;
-  const { rows, lg, K0, log5 } = ppRankStarters(kind);
-  const lbl = isK ? 'K' : 'BB', word = isK ? 'strikeout' : 'walk';
-  const toggle = `<div class="lb-toolbar"><div class="view-switch">
-    <button class="view-btn${ppView === 'pitcher' ? ' active' : ''}" onclick="ppSetView('pitcher')">By Pitcher</button>
-    <button class="view-btn${ppView === 'batter' ? ' active' : ''}" onclick="ppSetView('batter')">By Batter</button>
-  </div>${ppView === 'pitcher' ? `<div class="view-switch">
-    <button class="view-btn${ppSort === 'proj' ? ' active' : ''}" onclick="ppSetSort('proj')" title="Order by projected ${lbl} — the number the prices are built from">Odds</button>
-    <button class="view-btn${ppSort === 'exp' ? ' active' : ''}" onclick="ppSetSort('exp')" title="Order by Exp ${lbl}% — how wild the spot is, regardless of how deep he goes">Rate</button>
-  </div>` : ''}${ppView === 'pitcher' ? `<div class="view-switch">
-    <button class="view-btn${ppSide === 'over' ? ' active' : ''}" onclick="ppSetSide('over')" title="Quote and add the over">Over</button>
-    <button class="view-btn${ppSide === 'under' ? ' active' : ''}" onclick="ppSetSide('under')" title="Quote and add the under">Under</button>
-  </div>` : ''}${ppView === 'pitcher' ? `<div class="view-switch pp-lines">
-    <button class="view-btn${ppLine === 'even' ? ' active' : ''}" onclick="ppSetLine('even')" title="Each arm at whichever graded rung sits nearest even money">His line</button>
-    ${ppRungs(rows).map(L => `<button class="view-btn${ppLine === L ? ' active' : ''}" onclick="ppSetLine(${L})" title="Price every arm at ${L}">${L}</button>`).join('')}
-  </div>` : ''}${RonChrome.freshHtml()}</div>`;
-  if (ppView === 'batter') { el.innerHTML = toggle + ppBatterBoard(isK, lg, K0, log5, lbl, word) + RonBacktest.html(isK ? 'batter_k' : 'batter_bb'); return; }
-  if (!rows.length) { el.innerHTML = toggle + '<div class="empty">No probable starters with data posted yet — check back closer to game time.</div>'; return; }
-  const meta = `<div class="pt-meta">Today's starters by <b>${ppSort === 'proj' ? `~Proj ${lbl}` : `Exp ${lbl}%`}</b>${ppSort === 'proj'
-      ? ` — the projected count for his start, which is what the prices are built from.`
-      : ` — a log5 blend of the pitcher's ${lbl}% and the opponent lineup's ${word} rate vs league, ignoring how deep he goes.`}
-    ${ppLine === 'even'
-      ? `Each arm is quoted at <b>his own line</b> — whichever graded rung sits nearest even money — so the price you read is the one worth reading.`
-      : `Every arm priced at <b>${ppSide === 'over' ? 'over' : 'under'} ${ppLine}</b>. Tap <b>His line</b> to put each back on his own nearest-even rung.`}
-    Ranked <b>1-${rows.length}</b>; the <b>Results</b> tab grades the top <b>${PP_TRACKED}</b>, marked below. The ordering keeps
-    working past that line — ranks 9-12 still ${isK ? 'strike out' : 'walk'} more than 13+ — it just isn't what we log.</div>`;
-  // The board's rank by raw projection — its default order — whatever the view is sorted by.
-  const projRank = new Map([...rows].filter(r => r.rawProj != null).sort((a, b) => b.rawProj - a.rawProj).map((r, i) => [r.pid, i + 1]));
-  const cards = rows.map((r, i) => {
-    const cls = pvClass(r.exp / lg);
-    const capped = !isK && r.rawProj != null && r.rawProj > KBB_BB_CAP;
-    const rk = !isK ? projRank.get(r.pid) : null, rec = rk && rk <= PP_TRACKED ? walksRankRecord(rk) : null;
-    const rankFlag = rec ? `<span class="pv-rankflag" title="Over 1.5 walks for the board's #${rk} arm, every graded slate this season (${rec.n} starts): went over ${(rec.p * 100).toFixed(1)}% of the time. A record of the rank, not part of our price.">#${rk} o1.5 hist <b>${rec.am}</b> · ${(rec.p * 100).toFixed(0)}%</span>` : '';
-    const hand = r.throws ? `<span class="pk-hand ${r.throws.toLowerCase()}">${r.throws}</span>` : '';
-    const statusChip = (r.status && r.status !== 'Pre-Game') ? `<span class="pv-status">${r.status === 'Final' ? 'Final' : 'Live'}</span>` : '';
-    const mtr = (l, v) => `<span class="pv-mtr"><span class="pv-mtr-lbl">${l}</span><span class="pv-mtr-val">${v}</span></span>`;
-    // His own line: the graded rung nearest even money, quoted on the side the
-    // board is set to. That price is the card's headline when the board is
-    // ordered by odds, and the whole card is the parlay leg — a row-sized
-    // checkbox rather than a price you have to hit.
-    const unit = isK ? 'strikeouts' : 'walks', over = ppSide === 'over';
-    const need = r.proj == null ? null : (ppLine === 'even' ? ppEven(r.proj) : ppLine + 0.5);
-    const L = need == null ? null : need - 0.5;
-    const pOver = need == null ? null : kbbWinProb(r.proj, need);
-    const p = pOver == null ? null : (over ? pOver : 1 - pOver);
-    // The companion price: on his own line, the other graded rung; on a fixed
-    // line, his own line — so the card always says what you are giving up.
-    const alt = r.proj == null ? null
-      : ppLine === 'even' ? kbbNeeds(r.proj).find(n => n !== need)
-      : (ppEven(r.proj) === need ? null : ppEven(r.proj));
-    const pAlt = alt == null ? null : (() => { const q = kbbWinProb(r.proj, alt); return over ? q : 1 - q; })();
-    const leg = p == null ? '' : parAttr({ k: `p${lbl}|${r.pid}|${L}|${over ? 'o' : 'u'}`, n: compactPlayerName(r.name),
-      t: r.team, g: [r.team, r.oppTeam].sort().join(' vs '), m: `p${lbl}`,
-      s: `${over ? 'Over' : 'Under'} ${L} ${unit}`, p, i: r.pid });
-    const byOdds = ppSort === 'proj' && p != null;
-    const priceTip = `On a ${r.proj?.toFixed(1)} projection: ${((pOver ?? 0) * 100).toFixed(0)}% to reach ${need}+ ${lbl}, `
-      + `${((1 - (pOver ?? 0)) * 100).toFixed(0)}% to stay under. Fair odds, no vig — a book prices worse on both sides.`;
-    return `${i === PP_TRACKED ? `<div class="pp-cut"><span>tracked set ends — ${PP_TRACKED} deep is what Results grades</span></div>` : ''}
-    <div class="pv-card" onclick="openPitcher('${r.pid}')"${leg}>
-      <div class="pv-main">
-        <span class="pv-brank${i < PP_TRACKED ? ' on' : ''}">${i + 1}</span>
-        ${muPhotoTag(r.pid, r.team)}
-        <div class="pv-id">
-          <div class="pv-name">${compactPlayerName(r.name)}${injChip(r.pid)} ${hand}${statusChip}${r.opener ? ` <span class="pk-opener-badge" title="Announced opener — priced for ${r.opener} innings, not a start">OPENER · ${r.opener} IP</span>` : ''}</div>
-          <div class="pv-sub">${teamLogoImg(r.team, 'team-logo')}${r.team} vs ${r.oppTeam}${r.venue ? `<span class="pv-venue"> · ${r.venue}</span>` : ''}</div>
-          ${(() => { const st = kbbStatusFlags(r, isK); return rankFlag || capped || st ? `<div class="pv-flags">${rankFlag}${capped ? `<span class="pv-capflag" title="Raw projection ${r.rawProj.toFixed(1)} walks — priced as ${KBB_BB_CAP}">cap · ${r.rawProj.toFixed(1)} raw</span>` : ''}${st}</div>` : ''; })()}
-        </div>
-        <div class="pv-facts">
-          ${r.proj == null ? '' : `<span class="pv-f${capped ? ' pv-capped' : ''}" title="${capped
-            ? `Raw projection ${r.rawProj.toFixed(1)} walks — priced as ${KBB_BB_CAP}. Above ${KBB_BB_CAP} a pitcher doesn't walk more in practice: extreme walk rates regress and wild arms get pulled early (graded on every start this season).`
-            : `Projected ${word}s for his start — every price is built from this one number`}"><b>${r.proj.toFixed(1)}</b> proj</span>`}
-          <span class="pv-f" title="His own ${lbl}% this season, before the matchup"><b>${(r.raw * 100).toFixed(1)}%</b> his ${lbl}%</span>
-          <span class="pv-f" title="The lineup he faces — their ${word} rate, against a ${(lg * 100).toFixed(1)}% league average"><b>${(r.tRate * 100).toFixed(1)}%</b> ${r.oppTeam} ${lbl}%</span>
-        </div>
-        <div class="pv-score">
-          ${byOdds
-            ? `<span class="pv-juice ${p < 0.5 ? 'dogc' : 'goodc'}" title="${priceTip}">${kbbOdds(p)}</span>
-               <span class="pv-juice-lbl">${over ? 'over' : 'under'} ${L}<span class="pv-lbl-x"> · proj ${r.proj.toFixed(1)}</span></span>`
-            : `<span class="pv-juice hrg-val ${cls}">${(r.exp * 100).toFixed(1)}%</span>
-               <span class="pv-juice-lbl">Exp ${lbl}%${p == null ? '' : ` · ${kbbOdds(p)} ${over ? 'o' : 'u'}${L}`}</span>`}
-        </div>
-        <span class="pv-caret">▶</span>
-      </div>
-      <div class="pv-metrics">
-        ${byOdds ? mtr(`Exp ${lbl}%`, `${(r.exp * 100).toFixed(1)}%`) : mtr(`~Proj ${lbl}`, r.proj != null ? r.proj.toFixed(1) : '—')}
-        ${p == null ? '' : mtr(`${over ? 'Under' : 'Over'} ${L}`, `<span class="pv-price${over ? ' under' : ''}">${kbbOdds(1 - p)}</span>`)}
-        ${pAlt == null ? '' : mtr(`${over ? 'Over' : 'Under'} ${alt - 0.5}`, `<span class="pv-price${over ? '' : ' under'}">${kbbOdds(pAlt)}</span>`)}
-        ${mtr('Lg', `${(lg * 100).toFixed(1)}%`)}
-      </div>
-    </div>`;
-  }).join('');
-  el.innerHTML = toggle + meta + `<div class="pv-list">${cards}</div>` + RonBacktest.html(isK ? 'pitcher_k' : 'pitcher_bb');
-}
-// Batter view: rank today's hitters by their expected K% / BB% vs the starter
-// they face — the flip side of the pitcher board. batter rate × pitcher rate via
-// log5, both lightly regressed. Flat list (no drill; the matchup is the pitcher).
-function ppBatterBoard(isK, lg, K0, log5, lbl, word) {
-  const brows = [], seen = new Set();
-  // the build prices every lineup bat for the game (his plate appearances, starter
-  // then pen): research/mlb_batter_kbb.py, calibrated walk-forward on 2026
-  const priced = batterKBB.length ? new Map(batterKBB.map(r => [String(r.pid), r])) : null;
-  const key = isK ? 'k' : 'bb';
-  for (const g of (todaySchedule || [])) {
-    for (const [me, opp] of [[g.home, g.away], [g.away, g.home]]) {
-      // me = batting side, opp = pitching side
-      const spid = opp.probablePitcherId ? String(opp.probablePitcherId) : null;
-      if (!spid) continue;
-      const ps = pitcherStats[spid];
-      if (!ps || !ps.bf) continue;
-      const pCnt = isK ? (ps.k ?? 0) : (ps.bb ?? 0);
-      const pRate = (pCnt + K0 * lg) / (ps.bf + K0);
-      const bats = me.lineup?.length ? me.lineup.map(b => ({ pid: String(b.pid), bats: b.bats }))
-                                     : (projectedLineupFor(me.teamAbbr) || []).map(pid => ({ pid: String(pid), bats: null }));
-      for (const { pid, bats: hnd } of bats) {
-        if (seen.has(pid)) continue; seen.add(pid);
-        const bd = batterDiscipline[pid];
-        if (!bd || !bd.pa) continue;
-        const bCnt = isK ? bd.k : bd.bb;
-        const bRate = (bCnt + K0 * lg) / (bd.pa + K0);
-        brows.push({ pid, name: playerNames[pid] || pid, team: me.teamAbbr, opp: opp.teamAbbr, hand: hnd, spid, spName: playerNames[spid] || spid,
-                     throws: opp.probablePitcherThrows, bRaw: bCnt / bd.pa, pRaw: pCnt / ps.bf, exp: log5(bRate, pRate, lg),
-                     fair: priced?.get(pid) || null });
-      }
-    }
-  }
-  if (!brows.length) { return '<div class="empty">No lineups with data posted yet — check back closer to game time.</div>'; }
-  brows.sort((a, b) => (b.fair?.[key + 'Exp'] ?? b.exp) - (a.fair?.[key + 'Exp'] ?? a.exp));
-  // Each bat on his own line, as on the pitcher board: the rung (0.5 / 1.5 / 2.5) whose
-  // price is nearest even money, quoted on the board's Over/Under side. A bat who is
-  // -300 to strike out once is a fair coin to strike out twice.
-  const over = ppSide === 'over', u = isK ? 'K' : 'BB';
-  const evenRung = (arr) => arr.reduce((best, q, j) => Math.abs(q - 0.5) < Math.abs(arr[best] - 0.5) ? j : best, 0);
-  const side = (q) => over ? q : 1 - q;
-  const meta = priced
-    ? `<div class="pt-meta">Today's hitters by expected ${isK ? 'strikeouts' : 'walks'}, each on his own line: the one nearest even money, quoted on the <b>${over ? 'over' : 'under'}</b>. Built from his ${lbl}% against this starter for the plate appearances he'll get off him, then the pen, over the PAs his lineup spot usually gets. Calibrated on every 2026 batter-game it never saw.</div>`
-    : `<div class="pt-meta">Today's hitters by <b>Exp ${lbl}%</b> — their season ${lbl}% blended (log5) against the starter they face. Higher = likeliest to ${word} today.</div>`;
-  const mtr = (l, v) => `<span class="pv-mtr"><span class="pv-mtr-lbl">${l}</span><span class="pv-mtr-val">${v}</span></span>`;
-  const cards = brows.map((r, i) => {
-    const cls = pvClass(r.exp / lg);
-    const hand = r.hand ? `<span class="pk-hand ${r.hand.toLowerCase()}">${r.hand}</span>` : '';
-    // the card is the parlay leg, on the line it quotes (correlations: parlay.js, research/sgp_mlb_batter.py)
-    const leg = !r.fair ? '' : (() => { const arr = r.fair[key], j = evenRung(arr), L = j + 0.5;
-      return parAttr({ k: `b${lbl}|${r.pid}|${L}|${over ? 'o' : 'u'}`, n: compactPlayerName(r.name), t: r.team,
-        g: [r.team, r.opp].sort().join(' vs '), m: `b${lbl}`, s: `${over ? 'Over' : 'Under'} ${L} ${isK ? 'strikeouts' : 'walks'}`, p: side(arr[j]), i: r.pid }); })();
-    return `<div class="pv-card" onclick="openPitcher('${r.spid}','lineup')"${leg}>
-      <div class="pv-main">
-        <span class="pv-brank">${i + 1}</span>
-        ${muPhotoTag(r.pid, r.team)}
-        <div class="pv-id">
-          <div class="pv-name">${compactPlayerName(r.name)}${injChip(r.pid)} ${hand}</div>
-          <div class="pv-sub">${teamLogoImg(r.team, 'team-logo')}${r.team} vs ${compactPlayerName(r.spName)}${r.throws ? ` (${r.throws}HP)` : ''}</div>
-        </div>
-        <div class="pv-score">
-          ${r.fair ? (() => { const arr = r.fair[key], j = evenRung(arr), L = j + 0.5;
-            return `<span class="pv-juice hrg-val ${cls}" title="Fair odds (no vig): ${over ? 'over' : 'under'} ${L} ${isK ? 'strikeouts' : 'walks'}, the line nearest even money for him">${Odds.inline(side(arr[j]))}</span>
-          <span class="pv-juice-lbl">${over ? 'o' : 'u'}${L} ${u} fair</span>`; })()
-          : `<span class="pv-juice hrg-val ${cls}">${(r.exp * 100).toFixed(1)}%</span>
-          <span class="pv-juice-lbl">Exp ${lbl}%</span>`}
-        </div>
-      </div>
-      <div class="pv-metrics">
-        ${r.fair ? (() => { const arr = r.fair[key], j = evenRung(arr);
-          // the other rungs, same side, so the card shows what the next line pays
-          return arr.map((q, i) => i === j ? '' : mtr(`${over ? 'o' : 'u'}${i + 0.5} ${u}`, Odds.inline(side(q)))).join('')
-            + mtr(`Exp ${isK ? 'Ks' : 'walks'}`, r.fair[key + 'Exp'].toFixed(2)) + (r.fair.slot ? mtr('Slot', r.fair.slot) : ''); })() : ''}
-        ${mtr(`Batter ${lbl}%`, `${(r.bRaw * 100).toFixed(1)}%`)}
-        ${mtr(`Pitcher ${lbl}%`, `${(r.pRaw * 100).toFixed(1)}%`)}
-        ${mtr('Lg', `${(lg * 100).toFixed(1)}%`)}
-      </div>
-    </div>`;
-  }).join('');
-  return meta + `<div class="pv-list">${cards}</div>`;
-}
 function renderPitchTypes() {
   const el = document.getElementById('pitchtypes-content');
   if (!pitchArsenal) { ensurePitchArsenal(); el.innerHTML = '<div class="empty">Loading pitch data… <span class="pt-hint">(first open pulls a one-time file)</span></div>'; return; }

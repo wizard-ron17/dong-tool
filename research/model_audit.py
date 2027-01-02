@@ -270,33 +270,33 @@ def mlb_live():
                             base=float(y2.mean()), auc=auc(s2, y2), skill=None, brier_skill=None, ece=None, top10=None, top10_priced=None,
                             lift=None, bottom10=None, note="live, within the Value list"))
         print(f"  MLB HR Value (live)  n {len(y2)}  hit {y2.mean() * 100:.1f}%  AUC within {auc(s2, y2):.3f}")
-    st = [(x["stealScore"], float(x["stole"])) for day in d.get("stealsHistory", []) for x in day["players"] if x.get("played")]
-    if st:
-        s3, y3 = np.array([r[0] for r in st]), np.array([r[1] for r in st])
-        RESULTS.append(dict(sport="MLB", market="Stolen base", line="1+ SB", tool="Steals", n=len(y3), seasons=f"{len(d['stealsHistory'])} live days",
-                            base=float(y3.mean()), auc=auc(s3, y3), skill=None, brier_skill=None, ece=None, top10=float(y3[s3 >= np.quantile(s3, 0.9)].mean()),
-                            top10_priced=None, lift=float(y3[s3 >= np.quantile(s3, 0.9)].mean() / y3.mean()), bottom10=None, note="live, players who played; score not a probability"))
-        print(f"  MLB Steals (live)  n {len(y3)}  stole {y3.mean() * 100:.1f}%  AUC {auc(s3, y3):.3f}")
-    # Ks and walks, every start the board priced (kbbHistory.days: projection and
-    # what he did), scored like the other models at a fixed headline line
-    # (strikeouts o5.5, walks o1.5), priced the way the board prices it: Poisson
-    # off the projection. A fixed line is the fair test of ranking; the board's
-    # own line sits at each pitcher's projection, where every start is near a
-    # coin flip by design. The board's live check at its two lines rides along.
-    for key, lab, L in (("k", "Pitcher strikeouts", 5.5), ("bb", "Pitcher walks", 1.5)):
-        H = d.get("kbbHistory", {}).get(key)
-        if not H: continue
-        P, Y = [], []
-        for day in H.get("days", []):
-            for r in day.get("board", []):
-                if r.get("proj") is None or r.get("act") is None: continue
-                P.append(poisson.sf(int(L), float(r["proj"]))); Y.append(float(r["act"] > L))
-        score("MLB", lab, f"o{L}", P, Y, f"{len(H['days'])} live days", tool="Pitchers",
-              note=f"live board, every start it priced ({len(H['days'])} days, its top arms each day), graded at o{L}")
-        R = RESULTS[-1]; R["seasons"] = f"{len(H['days'])} live days"
-        R["cal"] = [(t["tier"], t["modelWin"], t["hits"] / t["n"]) for t in H["lineStats"]]
-        R["proj_bias"] = H["projBias"]
-        print(f"    board's own lines: " + "  ".join(f"{t}: priced {a * 100:.1f}% hit {b * 100:.1f}%" for t, a, b in R["cal"]))
+
+
+# The engine (1/02): every 2026 game replayed by the finished model from what was known before it, the real line-up and the closing total in.
+# First: node research/mlb_engine.mjs sim 4000 <0-4> 5 '' site, and python3 research/mlb_record_truth.py
+def mlb_engine():
+    C = os.path.join(HERE, ".cache/mlb_engine/"); T = json.load(open(C + "truth.json")); P = {}
+    BAT = dict(h=0, s1=1, d2=2, d3=3, tb=5, r=6, rbi=7, hrr=8, k=9, bb=10); ARM = dict(outs=0, k=1, h=2, bb=3, er=4)
+    L = [("b", "h", 1, "Hits", "Hits"), ("b", "h", 2, "2+ hits", "Hits"), ("b", "s1", 1, "Singles", "Hits"), ("b", "d2", 1, "Doubles", "Hits"), ("b", "d3", 1, "Triples", "Hits"), ("b", "tb", 2, "Total bases", "Total Bases"),
+         ("b", "r", 1, "Runs", "Runs & RBIs"), ("b", "rbi", 1, "RBIs", "Runs & RBIs"), ("b", "hrr", 2, "H+R+RBI", "Runs & RBIs"), ("b", "k", 1, "Batter strikeouts", "Strikeouts"), ("b", "bb", 1, "Batter walks", "Walks"),
+         ("a", "k", 6, "Pitcher strikeouts", "Strikeouts"), ("a", "bb", 2, "Pitcher walks", "Walks"), ("a", "outs", 18, "Pitcher outs", "Starters"), ("a", "h", 5, "Hits allowed", "Starters"), ("a", "er", 3, "Earned runs", "Starters")]
+    add = lambda m, D, n, y: P.setdefault(m, []).append((sum(D[n:]), float(y >= n)))
+    for f in range(5):
+        for g in json.load(open(C + f"site-{f}.json")):
+            if g["d"] < "2026": continue
+            for h in (0, 1):
+                for b, D in zip(g["ids"][h], g["bat"][h]):
+                    t = T["bat"].get(f"{g['g']}|{b}")
+                    if not t: continue
+                    for w, k, n, m, _ in L:
+                        if w == "b": add(m, D[k], n, t["y"][BAT[k]])
+                    if t["sb"] is not None: P.setdefault("Stolen base", []).append((t["sb"], float(t["y"][11] > 0)))
+                t = T["arm"].get(f"{g['g']}|{g['sp'][h]}")
+                for w, k, n, m, _ in L:
+                    if w == "a" and t: add(m, g["arm"][h][k], n, t["y"][ARM[k]])
+    for m, n, w, tool in [(m, n, w, tool) for w, k, n, m, tool in L] + [("Stolen base", 1, "b", "Steals")]:
+        A = np.array(P[m]); score("MLB", m, f"o{n - .5:g}" if w == "a" or n > 1 else "1+", A[:, 0], A[:, 1], 1, tool=tool,
+              note="every 2026 game, starters only, replayed with what was known before first pitch and the closing total; parts of the model were chosen on games before Aug 7")
 
 
 # ── NBA ─────────────────────────────────────────────────────────────────────
@@ -364,6 +364,8 @@ def season():
         Q = D[D.k == k]; score("NFL", m, "yes", Q.p, Q.y, Q.season.nunique(), tool="Futures", note="all 32 clubs, two weeks before the regular season ends, 2006 to 2025; team strength from closing spreads, no futures prices in it")
 
 
+if __name__ == "__main__" and _ARGV[1:] == ["mlb-engine"]:
+    print("MLB engine"); guard("mlb engine", mlb_engine); merge_report(); sys.exit(0)
 if __name__ == "__main__" and _ARGV[1:] == ["season"]:
     print("NFL season"); guard("season", season); merge_report(); sys.exit(0)
 if __name__ == "__main__" and _ARGV[1:] == ["finals"]:
@@ -396,6 +398,6 @@ if __name__ == "__main__":
     print("NBA"); [guard(n, f) for n, f in (("threes", nba_threes), ("points", nba_points), ("ddtd", nba_ddtd), ("first", nba_first))]
     print("Final scores"); guard("finals", finals); guard("season", season)
     print("Soccer"); guard("soccer", soccer)
-    print("MLB"); guard("mlb", mlb_live)
+    print("MLB"); guard("mlb", mlb_live); guard("mlb engine", mlb_engine)
     json.dump(RESULTS, open(os.path.join(HERE, "model_audit.json"), "w"), indent=1, default=float)
     print(f"\nwrote research/model_audit.json — {len(RESULTS)} markets")

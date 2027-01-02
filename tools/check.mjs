@@ -96,7 +96,7 @@ function braceDepth(css) {
 // ── browser ───────────────────────────────────────────────────────────────
 const ROUTES = [
   ['root', '/'], ['root', '/models/'],
-  ['mlb', '/mlb/'], ['mlb', '/mlb/picks'], ['mlb', '/mlb/due'], ['mlb', '/mlb/futures?pub'],
+  ['mlb', '/mlb/'], ['mlb', '/mlb/picks'], ['mlb', '/mlb/due'], ['mlb', '/mlb/hits'], ['mlb', '/mlb/starters/runs/results'], ['mlb', '/mlb/pitcherks/hitters'], ['mlb', '/mlb/futures?pub'],
   ['nfl', '/nfl/'], ['nfl', '/nfl/picks'], ['nfl', '/nfl/fantasy'], ['nfl', '/nfl/yards/pass'], ['nfl', '/nfl/futures?pub'],
   ['nhl', '/nhl/'], ['nhl', '/nhl/picks'], ['nhl', '/nhl/points'], ['nhl', '/nhl/futures?pub'],
   ['nba', '/nba/'], ['nba', '/nba/threes'], ['nba', '/nba/points'], ['nba', '/nba/recap'], ['nba', '/nba/futures?pub'], ['nba', '/nba/player/4065648'],

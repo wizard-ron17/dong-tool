@@ -215,7 +215,19 @@ def soccer(files):
     return out
 
 
-SPORTS = {'NBA': nba, 'NHL': nhl, 'NFL': nfl, **{k: (lambda f=f: soccer([f])) for k, f in SOC.items()}, 'Soccer': lambda: soccer(list(SOC.values()))}
+def mlb():
+    """The MLB engine's boards, each man at the line he was quoted (mlb/engine-record.json, graded by the build). The 2026 replay isn't live, so it's left out."""
+    R = load('mlb/engine-record.json'); out = {}
+    N = dict(h='Hits', s1='Singles', d2='Doubles', d3='Triples', tb='Total bases', r='Runs', rbi='RBIs', hrr='H+R+RBI', bk='Batter strikeouts', bbb='Batter walks', sb='Steals', pk='Pitcher strikeouts', pbb='Pitcher walks', outs='Outs', ph='Hits allowed', er='Earned runs')
+    for d, rows in R['nights'].items():
+        if R.get('replay') and d <= R['replay']: continue
+        for r in rows:
+            for k, v in r[7].items():
+                if k in N: out.setdefault(N[k], []).append((d, v[2], int(v[3] >= v[1])))
+    return out
+
+
+SPORTS = {'MLB': mlb, 'NBA': nba, 'NHL': nhl, 'NFL': nfl, **{k: (lambda f=f: soccer([f])) for k, f in SOC.items()}, 'Soccer': lambda: soccer(list(SOC.values()))}
 
 
 def main():

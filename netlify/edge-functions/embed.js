@@ -25,11 +25,15 @@ const ROUTES = {
   returning: { title: "Returning Boppers · Ron's Dong Tool", desc: "Injured sluggers on their way back and the first-games-back home-run window." },
   birthdays: { title: "Birthdays · Ron's Dong Tool", desc: "Which boppers are celebrating a birthday today 🎂." },
   milestones: { title: "Milestone Watch · Ron's Dong Tool", desc: "Hitters closing in on a career home-run milestone — 100, 200, 300 and up — plus who just crossed one 🏆." },
-  steals:     { title: "Steal Board · Ron's Dong Tool", desc: "Today's base-stealers ranked against the battery they'll face — runner speed & tendency vs pitcher hand and catcher arm 🏃." },
+  hits:       { title: "Hits · Ron's Dong Tool", desc: "Hits, singles, doubles and triples for every hitter tonight: projection, his line and fair odds, graded every night." },
+  bases:      { title: "Total Bases · Ron's Dong Tool", desc: "How many bases each hitter should pile up tonight, with fair odds at every line." },
+  runs:       { title: "Runs & RBIs · Ron's Dong Tool", desc: "Runs, RBIs and hits + runs + RBIs for every hitter tonight, with fair odds at every line." },
+  steals:     { title: "Steals · Ron's Dong Tool", desc: "Who is likeliest to steal a base tonight, against this arm and this catcher, with fair odds." },
+  pitcherks:  { title: "Strikeouts · Ron's Dong Tool", desc: "Every starter and every hitter tonight, each at his own strikeout line with fair odds." },
+  pitcherwalks: { title: "Walks · Ron's Dong Tool", desc: "Every starter and every hitter tonight, each at his own walk line with fair odds." },
+  starters:   { title: "Starters · Ron's Dong Tool", desc: "Outs, hits allowed and earned runs for every starting pitcher tonight, with fair odds at every line." },
   pitchtypes: { title: "Pitch Types · Ron's Dong Tool", desc: "How every MLB team and hitter performs against each pitch type this season — BA, SLG, barrel%, and more, by pitch." },
   pitchervuln: { title: "Pitcher Vuln · Ron's Dong Tool", desc: "Tonight's starters ranked by how homer-prone they are — arm stuff (velo + barrel%-allowed) × park — plus the bats that punish each one ⚾." },
-  pitcherks:  { title: "Strikeouts · Ron's Dong Tool", desc: "Today's best strikeout matchups — by pitcher or by batter: high-K arms vs whiff-prone lineups, and the hitters likeliest to strike out." },
-  pitcherwalks: { title: "Walks · Ron's Dong Tool", desc: "Today's best walk matchups — by pitcher or by batter: wild arms vs patient lineups, and the hitters likeliest to draw a walk." },
 };
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -214,6 +218,7 @@ function labels(pathname, title) {
 function cardFor(pathname, title, desc) {
   const segs = (pathname || '/').split('/').filter(Boolean), lg = segs[0] === 'soccer' && SOCCER_LG[segs[1]] ? segs.splice(1, 1)[0] : null;     // a league link's tool is its next part
   const sub = segs[0] === 'nfl' && segs[1] === 'yards' && segs.length === 3 && ['pass', 'rush', 'rec', 'rr'].includes(segs[2]);   // /nfl/yards/<market>
+  if (segs[0] === 'mlb' && segs.length === 3 && ['hits', 'runs', 'starters', 'pitcherks', 'pitcherwalks'].includes(segs[1])) segs.splice(1, 2, `${segs[1]}-${segs[2]}`);      // /mlb/hits/doubles
   if (!(segs.length === 2 || sub) || !SPORT[segs[0]] || !/^[a-z-]+$/.test(segs[1])) return null;
   const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });   // a new URL each day, so crawlers re-fetch
   const q = new URLSearchParams({ d: day, t: title.split(' · ')[0], s: desc });

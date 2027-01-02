@@ -15,6 +15,9 @@ import calibration_watch as W
 EDGE = [0, .05, .1, .2, .35, .5, .65, .8, 1.0001]; NB = len(EDGE) - 1; KEEP = 40
 # the loaders' market -> (sport, tool on the site, label)
 A = {
+ 'MLB': {'Hits': ('hits', 'Hits'), 'Singles': ('hits', 'Singles'), 'Doubles': ('hits', 'Doubles'), 'Triples': ('hits', 'Triples'), 'Total bases': ('bases', 'Total bases'), 'Runs': ('runs', 'Runs'), 'RBIs': ('runs', 'RBIs'), 'H+R+RBI': ('runs', 'H+R+RBI'),
+         'Batter strikeouts': ('pitcherks', 'Batter strikeouts'), 'Batter walks': ('pitcherwalks', 'Batter walks'), 'Steals': ('steals', 'Steals'), 'Pitcher strikeouts': ('pitcherks', 'Pitcher strikeouts'), 'Pitcher walks': ('pitcherwalks', 'Pitcher walks'),
+         'Outs': ('starters', 'Outs'), 'Hits allowed': ('starters', 'Hits allowed'), 'Earned runs': ('starters', 'Earned runs')},
  'NHL': {'Anytime goal': ('picks', 'Anytime goal'), '2+ goals': ('picks', '2+ goals'), 'Hat trick': ('picks', 'Hat trick'), 'First goal': ('picks', 'First goal'), 'Last goal': ('picks', 'Last goal'),
          '1st-period goal': ('picks', '1st-period goal'), 'Power-play goal': ('picks', 'Power-play goal'), 'Shots on goal over the line': ('shots', 'Shots on goal'), 'Hits over the line': ('hits', 'Hits'),
          'Blocks over the line': ('blocks', 'Blocked shots'), 'Saves over the line': ('saves', 'Saves'), 'Goals allowed over the line': ('allowed', 'Goals allowed'),

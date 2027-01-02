@@ -49,7 +49,8 @@ const data = (sport, lg) => cached('data:' + sport + (lg || ''), 5 * 60e3, async
   if (sport === 'soccer') return soccerData(lg);
   const r = await fetch(`${DATA_RAW}/${sport}/data.json`); if (!r.ok) throw new Error('data ' + r.status); const d = await r.json();
   if (sport === 'mlb') { const get = (f) => fetch(`${DATA_RAW}/mlb/${f}`).then(x => x.ok ? x.json() : null).catch(() => null);
-    if ((await get('lockout.json'))?.photos === false) d._espn = (await get('faces.json'))?.f || null; }
+    if ((await get('lockout.json'))?.photos === false) d._espn = (await get('faces.json'))?.f || null;
+    d._eng = await get('engine.json'); }
   return d;
 });
 /** An image as a data URI (satori won't fetch remote WebP, and a dead headshot mustn't sink the card). */
@@ -80,6 +81,9 @@ const nflFace = (d, pid) => (d.headshots?.[pid] || '').replace('f_auto,q_auto', 
 const nflCol = (d, t) => d.teamColors?.[t]?.[0] || GREEN;
 const nhlFace = (r) => r.mug || null;
 const nbaFace = (pid) => `https://a.espncdn.com/i/headshots/nba/players/full/${pid}.png`;
+const MLB_ENGINE = { hits: ['Hits', 'h', 'Hits'], 'hits-singles': ['Singles', 's1', 'Singles'], 'hits-doubles': ['Doubles', 'd2', 'Doubles'], 'hits-triples': ['Triples', 'd3', 'A triple', 0, 1], bases: ['Total Bases', 'tb', 'Total bases'],
+  runs: ['Runs', 'r', 'Runs'], 'runs-rbis': ['RBIs', 'rbi', 'RBIs'], 'runs-hrr': ['H+R+RBI', 'hrr', 'Hits + runs + RBIs'], steals: ['Steals', 'sb', 'A stolen base', 0, 1], pitcherks: ['Strikeouts', 'k', 'Starting pitchers', 1], 'pitcherks-hitters': ['Strikeouts', 'k', 'Hitters'],
+  pitcherwalks: ['Walks', 'bb', 'Starting pitchers', 1], 'pitcherwalks-hitters': ['Walks', 'bb', 'Hitters'], starters: ['Outs', 'outs', 'Starting pitchers', 1], 'starters-hits': ['Hits Allowed', 'h', 'Starting pitchers', 1], 'starters-runs': ['Earned Runs', 'er', 'Starting pitchers', 1] };      // route: title, engine key, small print, a starter's, yes / no
 /** MLB's own, or ESPN's while MLB serves everyone one generic picture (the lockout; mlb/index.html playerPhotoUrl). */
 const mlbFace = (d, pid) => d._espn ? (d._espn[pid] ? `https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${d._espn[pid]}.png&w=180&h=180&scale=crop` : null) : `https://img.mlbstatic.com/mlb-photos/image/upload/w_180,q_auto:best/v1/people/${pid}/headshot/67/current`;
 const BOARDS = {
@@ -155,6 +159,7 @@ const BOARDS = {
   mlb: {
     picks: (d) => mlbHr(d, d.picks, 'HR Picks', 'Home run · fair odds'),
     value: (d) => mlbHr(d, d.value, 'Value Bats', 'Longer shots in great spots · fair odds'),
+    ...Object.fromEntries(Object.entries(MLB_ENGINE).map(([k, a]) => [k, (d) => mlbEngine(d, ...a)])),
     due: (d) => ({ title: 'Most Due', sub: 'Home run droughts against proven power', when: dayLbl(d.todayDate),
       rows: top(d.dueRows, r => r.dueScore).map(r => ({ face: mlbFace(d, r.pid), name: r.name, meta: `${r.team} · ${r.hrs} HR`, val: String(r.droughtABs), unit: 'AB since a HR' })) }),
   },
@@ -163,6 +168,12 @@ const YD = { pass: ['Passing Yards', 'Starting QBs'], rush: ['Rushing Yards', 'P
 function nflYards(d, m) {
   return { title: YD[m][0], sub: `${YD[m][1]} · median and mean`, when: `Week ${d.picks?.week}`,
     rows: top(d.yards?.[m], r => r.mu).map(r => ({ face: nflFace(d, r.pid), name: r.name, meta: `${r.pos} · ${vs(r)}`, val: String(Math.round(r.mu)), unit: `median ${Math.round(r.med)}`, color: nflCol(d, r.team) })) };
+}
+/** The engine's boards (mlb/engine.json), each man at the line nearest even, as mlb/boards.js draws them. */
+function mlbEngine(d, title, key, unit, arm, yes) {
+  const E = d._eng, now = new Date(), rows = E?.date !== d.todayDate ? [] : E.games.filter(g => !g.started && new Date(g.start) > now).flatMap(g => [0, 1].flatMap(h => { const t = [g.away, g.home], who = arm ? [g.arms[h]].filter(Boolean) : g.bats[h];
+    return who.filter(b => b[key] != null).map(b => { const ov = [b[key]].flat(), i = ov.reduce((m, p, j) => Math.abs(p - 0.5) < Math.abs(ov[m] - 0.5) ? j : m, 0); return { b, mu: arm ? b.avg?.[key] ?? 0 : ov.reduce((s, p) => s + p, 0), p: ov[i], L: i + 0.5, team: t[h], opp: t[1 - h], home: h, foe: arm ? null : g.arms[1 - h]?.n }; }); }));
+  return { title, sub: `${unit} \u00b7 fair odds`, when: dayLbl(d.todayDate), rows: top(rows, r => r.mu).map(r => ({ face: mlbFace(d, r.b.id), name: r.b.n, meta: r.foe ? `${r.team} vs ${r.foe}` : vs(r), val: odds(r.p), unit: `${yes ? '1+' : 'o' + r.L} \u00b7 ${r.mu.toFixed(arm ? 1 : 2)} projected` })) };
 }
 function mlbHr(d, list, title, sub) {
   return { title, sub, when: dayLbl(d.todayDate), rows: (list || []).slice(0, 5).map(r => ({ face: mlbFace(d, r.pid), name: d.playerNames?.[r.pid] || r.pid,

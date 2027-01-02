@@ -280,7 +280,7 @@
     NFL: { ico: '<img class="sp-logo" src="/icons/nfl-logo.svg" alt="">', name: 'NFL', app: '/nfl/', blurb: 'Nine seasons of nflverse play-by-play and snap counts. Touchdowns are the flagship; the yardage markets are harder by design (see the note on their lines).' },
     NHL: { ico: '<img class="sp-logo" src="/icons/nhl-logo.svg" alt="">', name: 'NHL', app: '/nhl/', blurb: 'The NHL\'s own API, three seasons of every skater and goalie game. Ice time is the single most reliable input in any sport we model.' },
     NBA: { ico: '<img class="sp-logo" src="/icons/nba-logo.svg" alt="">', name: 'NBA', app: '/nba/', blurb: 'ESPN box scores, five seasons. Minutes drive nearly everything, which is why the ranking numbers run high: the market knows minutes too.' },
-    MLB: { ico: '<img class="sp-logo" src="/icons/logo.svg" alt="">', name: 'MLB', app: '/mlb/', blurb: 'Scored from the site\'s own live, graded history this season rather than a backtest. The HR boards publish a score, not a probability, so they get ranking numbers only.' },
+    MLB: { ico: '<img class="sp-logo" src="/icons/logo.svg" alt="">', name: 'MLB', app: '/mlb/', blurb: 'One model prices every hitter and starting pitcher market by playing out the game. It\'s scored on all of 2026 played again, using only what was known before each game plus the closing total. The two homer lists are scored on their live picks; they publish a score, not a probability, so they get ranking numbers only.' },
     Soccer: { ico: '<img class="sp-logo" src="/icons/soccer-logo.svg" alt="">', name: 'Soccer', app: '/soccer/', blurb: 'ESPN box scores from eight competitions: the five big European leagues, the Champions League, the Europa League and MLS. Whether a player starts matters most, so every price is "if he plays" and sharpens when lineups post.' },
   };
   const ICO = Object.fromEntries(Object.entries(SPORT).map(([k, v]) => [k, v.ico]));
@@ -337,9 +337,23 @@
     'NBA|First basket': 'Who wins the tip (the jumpers\' records), the betting line for the better offense, then, among his team\'s starters, his own first-basket record, his shot volume and his FG%. Even knowing the tip in advance wouldn\'t push this much higher: it\'s close to a lottery.',
     'MLB|HR Picks (Chalk)': 'The Pick Score: base power, the pitcher\'s homer-proneness and pitch mix, platoon, park and weather. Scored <b>within</b> the ~16 best bats of each day, where every name is already a good one.',
     'MLB|HR Picks (Value)': 'The longer-odds list: the same factors aimed at prices the market leaves long.',
-    'MLB|Stolen base': 'His steal rate, the catcher and pitcher\'s control of the running game, and his chances of being on first.',
-    'MLB|Pitcher strikeouts': '<b>Batters faced × strikeout rate</b> against the actual lineup, with the pen taking over. Scored here at a fixed o5.5 for every starter (the fair test of ranking); the board\'s own lines, which sit at each pitcher\'s projection, are graded live below. The average projection has run 6.00 against 5.96 actual.',
-    'MLB|Pitcher walks': 'Batters faced × walk rate against the lineup\'s discipline. <b>Walks barely repeat</b>: a pitcher\'s projection and his actual walks correlate at only 0.13, so this is a thin market for any model. The high line has run about 2.6 points over.',
+    'MLB|Hits': '<b>Every trip to the plate, one at a time</b>: strikeout, walk, homer, then whether a ball in play falls. His record and the pitcher\'s, each pulled toward average, how hard he hits it, the park, the weather and the platoon side. His trips come from the spot he bats in and the runs his team is expected to score.',
+    'MLB|2+ hits': 'The same night, two or more.',
+    'MLB|Singles': 'The same trips to the plate, counting singles only. Contact bats who rarely strike out lead it.',
+    'MLB|Doubles': 'The same trips, counting doubles: hard contact in the air and a big outfield. They come and go, so nobody\'s price strays far from the average.',
+    'MLB|Triples': 'The same trips, counting triples: <b>sprint speed</b> and the park do nearly all the work.',
+    'MLB|Total bases': 'The same trips with a single worth 1, a double 2, a triple 3 and a homer 4.',
+    'MLB|Runs': '<b>The whole game played out thousands of times</b>, batter by batter, with the real line-ups. A run needs the men behind him, so his spot and his team\'s expected runs matter most.',
+    'MLB|RBIs': 'The same games played out: who is on base when he bats.',
+    'MLB|H+R+RBI': 'Hits, runs and RBIs added up inside the same played-out game, so they rise and fall together as they really do.',
+    'MLB|Batter strikeouts': '<b>His strikeout rate against this arm\'s</b>, plus how often each of them misses or gets missed pitch by pitch, then the bullpen.',
+    'MLB|Batter walks': 'His walk rate against this arm\'s, plus how often he chases and how often the pitcher throws strikes.',
+    'MLB|Stolen base': 'How often he runs and how often he makes it, his speed, the pitcher and the catcher behind the plate, and his chances of being on base with second open.',
+    'MLB|Pitcher strikeouts': '<b>Two questions</b>: how many batters he faces (his usual pitch count, days off, how the game is going) and how often this line-up strikes out against him.',
+    'MLB|Pitcher walks': 'The same start played out, counting walks.',
+    'MLB|Pitcher outs': 'The same start played out: when his manager comes to get him, from his pitch count, the runs in, the score and the inning.',
+    'MLB|Hits allowed': 'The same start played out, counting hits.',
+    'MLB|Earned runs': 'The same start played out, with runners he leaves behind charged to him if the bullpen lets them in.',
   };
   // One model priced at several lines is one card with a line switch. "market": [model, line label]
   const GROUP = {
@@ -347,6 +361,7 @@
     'NHL|Points': ['Points', '1+'], 'NHL|Points 2+': ['Points', '2+'],
     'NBA|Made threes 1+': ['Made threes', '1+'], 'NBA|Made threes 2+': ['Made threes', '2+'], 'NBA|Made threes 3+': ['Made threes', '3+'],
     'Soccer|Anytime goal': ['Goals', '1+'], 'Soccer|2+ goals': ['Goals', '2+'], 'Soccer|Hat trick': ['Goals', '3+'], 'Soccer|Shots 1+': ['Shots', '1+'], 'Soccer|Shots 2+': ['Shots', '2+'], 'Soccer|Shots 3+': ['Shots', '3+'], 'Soccer|On target 1+': ['Shots on target', '1+'], 'Soccer|On target 2+': ['Shots on target', '2+'],
+    'MLB|Hits': ['Hits', '1+'], 'MLB|2+ hits': ['Hits', '2+'],
     'NBA|Points 20+': ['Points', '20+'], 'NBA|Points 25+': ['Points', '25+'],
   };
   function groups(A) {
@@ -418,7 +433,7 @@
       ${m.auc != null && m.cal ? `<div class="cal">${m.cal.map(([k, pr, act]) => `<div class="cal-row"><span>board's ${k}</span><span>priced <b>${pc(pr)}</b></span><span>hit <b>${pc(act)}</b></span></div>`).join('')}</div>` : ''}
       ${(HOW[m.sport + '|' + m.market] ?? HOW[m.sport + '|' + g.ms[0].market]) ? `<div class="m-how">${HOW[m.sport + '|' + m.market] ?? HOW[m.sport + '|' + g.ms[0].market]}</div>` : ''}
       ${m.note ? `<div class="m-note">${esc(m.note)}</div>` : ''}
-      <div class="m-foot"><span>${m.n.toLocaleString()} ${m.sport === 'MLB' ? 'graded' : 'walk-forward'} predictions</span><span>${typeof m.seasons === 'number' ? m.seasons + ' season' + (m.seasons === 1 ? '' : 's') : esc(m.seasons)}</span></div>
+      <div class="m-foot"><span>${m.n.toLocaleString()} ${/^HR Picks/.test(m.market) ? 'graded' : 'walk-forward'} predictions</span><span>${typeof m.seasons === 'number' ? m.seasons + ' season' + (m.seasons === 1 ? '' : 's') : esc(m.seasons)}</span></div>
     </div>`;
   }
 
@@ -464,8 +479,10 @@
     ['Soccer', 'Premier League goals and shots vs closing lines', 'even', 'Over 100 games this season, a player who <b>started</b> is priced about as well by the market as by us: even on goals (<b>.2902</b> vs <b>.2896</b>), the market a little better on shots. Players who come off the bench are priced like starters right up to kickoff, but that isn\'t free money: Bovada voids his shots bets unless he starts, ProphetX, Novig and Polymarket void everything, and the margins are big.'],
     ['Soccer', 'Assists, 2+ goals and first goal vs closing lines', 'even', 'Premier League and MLS, 282 games this season, players who <b>started</b>: even on all three. Assists <b>.2589</b> vs <b>.2567</b> in England and <b>.2827</b> vs <b>.2815</b> in MLS, first goal <b>.1628</b> vs <b>.1629</b>. That\'s after taking the books\' margin out, and it\'s a big one: a starter\'s 2+ goals price implied about three times what landed in England, his assist price about twice. Hat tricks are too rare to call: 1,115 starters a book had at +9900 or shorter, the prices implied <b>23</b>, <b>6</b> landed, and we said <b>7</b>.'],
     ['Soccer', 'Player cards vs closing lines', 'even', 'Premier League and MLS, 265 games this season, players who <b>started</b>: <b>.4291</b> vs <b>.4273</b> in England, <b>.4119</b> vs <b>.4107</b> in MLS, both too close to call. The two mixed did a little better than either. Books charge a lot here: their prices implied about <b>23%</b>, and about <b>15%</b> were booked.'],
+    ['MLB', 'Hitter props vs closing lines (Aug 7 to Sep 27, 2026)', 'even', 'Seven weeks, log loss on each market\'s main line, ours then the close. Hits <b>.6620</b> / <b>.6610</b>, singles <b>.6785</b> / <b>.6781</b>, strikeouts <b>.6620</b> / <b>.6617</b>, walks <b>.5986</b> / <b>.5977</b>, steals <b>.2603</b> / <b>.2601</b>, runs <b>.6494</b> / <b>.6479</b>, RBIs <b>.5991</b> / <b>.5973</b>: level, or a hair behind. Triples were ours (<b>.1049</b> / <b>.1073</b>), where few books post a price. Runs and RBIs use the market\'s own game total. We looked at these weeks several times while building, so the real test is April 2027.'],
+    ['MLB', 'Starting pitcher props vs closing lines (Aug 7 to Sep 27, 2026)', 'mkt', 'About 1,370 starts. The close was sharper on outs (by <b>.019</b> of log loss), strikeouts (<b>.009</b>), earned runs (<b>.008</b>) and walks (<b>.007</b>), and hits allowed was close (<b>.005</b>). Books know pitch limits and plans we can\'t see.'],
     ['MLB', 'Home runs vs Kalshi', 'even', 'Across the late-season slates, our HR prices and Kalshi\'s mid were close, one night slightly ours (<b>.458</b> vs <b>.467</b> log loss). Homer-adjacent markets (4+ total bases, 3+ hits+runs+RBIs) were priced fair.'],
-    ['MLB', 'Strikeouts vs Kalshi', 'mkt', 'On the one fully graded slate Kalshi\'s mid beat us (<b>.529</b> vs <b>.552</b>) on a high-strikeout night. Our K ladders are calibrated overall (see the live grading above); the disagreement is per-pitcher.'],
+    ['MLB', 'Strikeouts vs Kalshi', 'mkt', 'On the one fully graded slate Kalshi\'s mid beat us (<b>.529</b> vs <b>.552</b>) on a high-strikeout night. That was the old strikeout model; the new one is graded against sportsbook closing lines above.'],
   ];
   const VERD = { us: ['v-us', 'Ours better'], mkt: ['v-mkt', 'Market better'], even: ['v-even', 'Even'], add: ['v-add', 'Market better, ours adds'] };
   document.getElementById('mkt').innerHTML = MKT.map(([sp, h, v, p]) => `<div class="row"><div><div class="who">${ICO[sp]} ${sp}</div><span class="verdict ${VERD[v][0]}">${VERD[v][1]}</span></div><div><h4>${h}</h4><p>${p}</p></div></div>`).join('');
@@ -484,6 +501,7 @@
     : `<div class="vc-r"><span>${esc(r.m)}</span><span class="vc-v vc-${r.v}">${RonVs.WORD[r.v]}</span><small>ours <b>${l4(r.ours)}</b>, close <b>${l4(r.close)}</b>${r.n ? ` on ${r.n.toLocaleString()} lines` : ''}${r.w != null ? ` · blend ${Math.round(r.w * 100)}% ours` : ''}</small></div>`;
   function drawTrack(R, V) {
     const nav = {}; for (const r of R.rows) ((nav[r.s.toLowerCase()] ??= {})[r.t] ??= []).push(r);
+    if (nav.mlb && !TRS.some(([k]) => k === 'mlb')) TRS.push(['mlb', 'MLB']);      // joins once its season has live grades
     const live = R.rows.reduce((a, r) => a + r.n, 0);
     document.getElementById('s-live').textContent = fmtN(live);
     document.getElementById('tr-sub').textContent = `this season, ${live.toLocaleString()} live prices through ${dt(new Date(Date.parse(R.at) - 864e5).toISOString().slice(0, 10))}`;
@@ -496,7 +514,7 @@
     let sel = (location.hash.match(/^#t-(\w+)-/) || [])[1] || 'nhl';
     const show = (sp) => { sel = sp; jump.innerHTML = TRS.map(([k, l]) => `<button aria-pressed="${k === sp}" data-s="${k}">${ICO[l]} ${l}</button>`).join('');
       el.innerHTML = `<div class="tr-g">${Object.entries(names[sp] || {}).map(([k, nm]) => card(sp, k, nm)).join('')}</div>`;
-      const G = V?.GAMES[sp]; document.getElementById('tr-note').innerHTML = V ? `Closing-line grades: ${G} games, ${V.SINCE_OF[sp] || V.SINCE} to ${V.TO_OF[sp] || V.AS_OF}. We call it <b>ours</b> or <b>the close</b> only when the gap is bigger than chance would explain; otherwise it's even.${sp === 'soccer' ? ' Soccer\'s live record is small so far: most of it is MLS, with the European leagues added on December 26.' : ''} MLB\'s 2026 record is in its scorecard above; it starts again in March.` : ''; };
+      const G = V?.GAMES[sp]; document.getElementById('tr-note').innerHTML = V && !G ? 'Live prices against results. Not graded against the closing line yet.' : V ? `Closing-line grades: ${G} games, ${V.SINCE_OF[sp] || V.SINCE} to ${V.TO_OF[sp] || V.AS_OF}. We call it <b>ours</b> or <b>the close</b> only when the gap is bigger than chance would explain; otherwise it's even.${sp === 'soccer' ? ' Soccer\'s live record is small so far: most of it is MLS, with the European leagues added on December 26.' : ''} MLB\'s 2026 record is in its scorecard above; it starts again in March.` : ''; };
     jump.onclick = (e) => { const b = e.target.closest('button[data-s]'); if (b) show(b.dataset.s); };
     const go = () => { const m = location.hash.match(/^#t-(\w+)-(\w+)$/); if (!m) return; if (m[1] !== sel) show(m[1]); const c = document.getElementById(location.hash.slice(1)); if (c) { c.classList.add('hl'); c.scrollIntoView({ block: 'start' }); } };
     show(TRS.some(([k]) => k === sel) ? sel : 'nhl'); go(); addEventListener('hashchange', go);
