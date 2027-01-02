@@ -157,5 +157,27 @@ None adds beside the market. The first look showed the cause of half of it: men 
 days off: pitches on 2026 to Aug 6 went from corr .62 to .75 (a tree model on the same inputs gets .754, so the inputs are used up), outs .53 to .61, strikeouts .48 to .50, hits .36 to .41.
 What is left: on men with 4+ starts the market still has strikeouts .506 to our .474 and outs .540 to our .498. On results alone (not prices) the simulated starters are right in level and spread.
 
-Ideas not tried: pitch limits and roles from team news, minor league outings of call-ups and rehab starts, fastball speed against his own usual, his last few starts' misses, the pen's rest. Until something closes the
-gap, pitcher markets should lean on the market, not on ours.
+### Ideas tried after that (1/01), each judged on results only: 2025, then 2026 to Aug 6
+
+| Idea | Result |
+|---|---|
+| Fastball speed, and lately against his usual | real for strikeouts (z 5.5 and 3.4 on trips), nothing for homers or hits |
+| A call-up's AAA strikeout and walk rates | real, close to one for one (1.15, z 8; walks 1.00, z 4.6), fading as he faces big-league hitters |
+| Rehab and minor league outings, short rest, a worked bullpen | real for pitches thrown: corr .748 to .760 (tree model .764) |
+| How often he has got through six | real: he's left in longer; 18+ outs slope 1.32 to 1.19 |
+| Our own recent strikeout misses, recent swing-and-miss | nothing |
+
+Starts on 2026 to Aug 6, correlation with the result: strikeouts .504 to .525, outs .609 to .618, hits .408 to .418, walks .315 to .322, earned runs .249 to .259.
+
+Third and last look at the closes, no betting total / with it, main lines (+- is one standard error, clustered by game):
+
+| Market | Gap | Bar .004 | Beside the market |
+|---|---|---|---|
+| Hits allowed | +.0040 / +.0051 (+-.0045) | at the mark without the total | .34, z 2.2 |
+| Walks | +.0071 / +.0065 (+-.0043) | misses | .10 |
+| Earned runs | +.0121 / +.0076 (+-.003) | misses | none |
+| Strikeouts | +.0089 / +.0088 (+-.0046) | misses | .19, z 1.1 |
+| Outs | +.0197 / +.0188 (+-.0075) | misses | .14, z 1.3 |
+
+Three looks at one seven-week window: read the hits allowed result as "may help", not proven. These closes are used up; the next grade is April 2027. Until then strikeouts, outs, walks and earned runs lean
+on the market's price, with ours beside it. Not tried: announced pitch limits and roles from team news (no free feed known), AAA rates for hitters just called up.
