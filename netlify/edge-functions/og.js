@@ -43,7 +43,9 @@ async function soccerData(lg) {
   const ks = lg ? [lg] : Object.keys(SOCCER);
   const got = (await Promise.all(ks.map(async (k) => { try { const r = await fetch(`${DATA_RAW}/soccer/${SOCCER[k][0]}`); return r.ok ? [k, await r.json()] : null; } catch { return null; } }))).filter(Boolean);
   const live = got.filter(([, d]) => (d.goals?.rows || []).some(r => new Date(r.start) > new Date())), use = live.length ? live : got;
-  return { lgName: use.length > 2 ? 'All leagues' : use.map(([k]) => SOCCER[k][1]).join(' · ') || 'Soccer', goals: { from: use.map(([, d]) => d.goals?.from).filter(Boolean).sort()[0], rows: use.flatMap(([, d]) => d.goals?.rows || []).map(r => ({ ...r, face: soccerFace(F, r) })) } };
+  const f = use.filter(([, d]) => d.fun), faced = (k) => f.flatMap(([, d]) => (k === 'due' ? d.fun.due?.g : d.fun[k]) || []).map(r => ({ ...r, face: soccerFace(F, r) }));
+  return { today: use[0]?.[1].today, fun: { due: { g: Object.values(Object.fromEntries(faced('due').sort((a, b) => b.start.localeCompare(a.start)).map(r => [r.pid, r]))) }, milestones: faced('milestones').sort((a, b) => a.away - b.away || b.now - a.now) },
+    lgName: use.length > 2 ? 'All leagues' : use.map(([k]) => SOCCER[k][1]).join(' · ') || 'Soccer', goals: { from: use.map(([, d]) => d.goals?.from).filter(Boolean).sort()[0], rows: use.flatMap(([, d]) => d.goals?.rows || []).map(r => ({ ...r, face: soccerFace(F, r) })) } };
 }
 const data = (sport, lg) => cached('data:' + sport + (lg || ''), 5 * 60e3, async () => {
   if (sport === 'soccer') return soccerData(lg);
@@ -143,6 +145,10 @@ const BOARDS = {
       rows: (d.fun?.milestones || []).slice(0, 5).map(r => ({ face: nbaFace(r.pid), name: r.name, meta: `${r.team} · ${r.career.toLocaleString()} career`, val: String(r.away), unit: `from ${r.next.toLocaleString()}` })) }),
   },
   soccer: {
+    due: (d) => ({ title: 'Due', sub: `${d.lgName} · games without a goal`, when: dayLbl(d.goals?.from),
+      rows: top((d.fun?.due?.g || []).filter(r => new Date(r.start) > new Date()), r => r.p).map(r => ({ face: r.face, name: r.name, meta: `${r.pos} · ${vs(r)} · ${odds(r.p)} to score`, val: `${r.n}${r.more ? '+' : ''}`, unit: 'games without' })) }),
+    milestones: (d) => ({ title: 'Milestone Watch', sub: `${d.lgName} · closing on a round number`, when: dayLbl(d.today),
+      rows: (d.fun?.milestones || []).slice(0, 5).map(r => ({ face: r.face, name: r.name, meta: `${r.team} · ${r.now} ${{ g: 'goals', a: 'assists', gp: 'games' }[r.stat]}`, val: String(r.away), unit: `from ${r.next}` })) }),
     shots: (d) => ({ title: 'Shots', sub: `${d.lgName} · projected shots, next game`, when: dayLbl(d.goals?.from),
       rows: top((d.goals?.rows || []).filter(r => r.sh && new Date(r.start) > new Date()), r => r.sh.mu).map(r => ({ face: r.face,
         name: r.name, meta: `${r.pos} · ${vs(r)}`, val: r.sh.mu.toFixed(1), unit: `shots · ${r.sot.mu.toFixed(1)} on target` })) }),

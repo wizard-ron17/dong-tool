@@ -113,6 +113,9 @@ const SOCCER_ROUTES = {
   cards:      { title: "Cards · Ron's Goal Tool", desc: "Every {L} player priced to be booked in his next game — the fouls he gives away, his cards, his minutes and how often this opponent gets men carded." },
   assists:    { title: "Assists · Ron's Goal Tool", desc: "Every {L} player priced to set up a goal in his next game — the chances he makes, his minutes and the goals the line expects from his team." },
   pairs:      { title: "Pairs · Ron's Goal Tool", desc: "Two {L} players, priced together: a goal and the teammate who sets it up, both to score, both on target — in the same game, priced as the pair really lands, or across games and leagues." },
+  due:        { title: "Due · Ron's Goal Tool", desc: "{L} players on long runs without a goal, an assist or a card, with his price next game (and why nobody is owed one)." },
+  milestones: { title: "Milestones · Ron's Goal Tool", desc: "{L}: who's closing on a round number of career goals, assists or games, and who just got there 🏆." },
+  birthdays:  { title: "Birthdays · Ron's Goal Tool", desc: "{L} birthdays this week, who plays on the day, and whether birthday boys actually score 🎂." },
   schedule:   { title: "Schedule · Ron's Goal Tool", desc: "Every {L} game with its three-way moneyline, total and the goals each side is expected to score, plus form and the box score." },
 };
 

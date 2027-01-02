@@ -24,6 +24,7 @@ import { clubFinals, cupSummary, clubKey } from './soccer-cup.js';
 import { freshGoalState, applyGoalGame, goalFeatures, teamFeatures, cupFeatures, goalPrice, goalFactors, GOALS_VERSION, cardFeatures, cardTeam, cardLine } from './soccer-goals.js';
 import { fileURLToPath } from 'node:url';
 import { openLinks } from './soccer-links.js';
+import { buildFun } from './soccer-fun.js';
 import { shotLadder, muRole, levelOf } from './soccer-shots.js';
 import { goalProps, assistPrice } from './soccer-props.js';
 import { cardPrice } from './soccer-cards.js';
@@ -153,7 +154,7 @@ async function build(L) {
   const seen = new Set(state.done);
   const recapOld = readJSON(RECAP_PATH, { games: {} });
   const recapFrom = shiftDate(today, -RECAP_DAYS);
-  const todo = finals.filter(f => !seen.has(f.id));
+  const todo = finals.filter(f => !seen.has(f.id) && !/all-star/.test(f.slug || ''));       // an all-star game is nobody's season
   const recapTodo = finals.filter(f => f.date >= recapFrom && !recapOld.games?.[f.id]);
   const want = [...new Map([...todo, ...recapTodo].map(f => [f.id, f])).values()];
   const got = new Map(await pool(want, 6, async (f) => {
@@ -410,12 +411,18 @@ async function build(L) {
     console.log(`Final scores: ${n} games (${nx} with both lineups), ${rated} new finals rated`);
   } catch (e) { console.warn(`Final scores not built: ${e.message}`); }
 
+  const nl = LK.save();
+  let fun = readJSON(OUT, {}).fun || null;       // the watch lists (soccer-fun.js): a bad day there keeps the last ones
+  try {
+    fun = await buildFun({ L, file: F, dir: new URL('../soccer/', import.meta.url), season: +season.slice(0, 4) || seasonOf(L, today), today, rosters, squad, state, apps: GS.players, rows: goals?.rows || [], schedule, games: recapGames, prices: readJSON(GOAL_HIST, { days: {} }).days });
+  } catch (e) { console.warn(`Watch lists not built: ${e.message}`); }
+
   const data = { generated: new Date().toISOString(), today, league: L.name, lg: L.key, season, seasonStart, calendar: L.cup ? [...new Set(schedule.map(g => g.date))] : calendar, nextDay,
-    leadersFrom: fromPrev ? state.prev.season : season, teams, schedule, recap, leaders, goals, score };
+    leadersFrom: fromPrev ? state.prev.season : season, teams, schedule, recap, leaders, goals, score, fun };
   fs.writeFileSync(OUT, JSON.stringify(data));
   fs.writeFileSync(STATE_PATH, JSON.stringify(state));
   fs.writeFileSync(GOAL_STATE, JSON.stringify(GS));
-  const nl = LK.save(), PR = LK.pairs(goals?.rows || []);
+  const PR = LK.pairs(goals?.rows || []);
   fs.writeFileSync(F('pairs.json'), JSON.stringify(PR));
   console.log(`Pairs: ${nl} games of this league's own links, ${Object.keys(PR.set).length} set-up pairs and ${Object.keys(PR.both).length} who scored together, since ${PR.from}`);
   console.log(`Wrote ${fileOf(L, 'data.json')} — ${Object.keys(teams).length} teams, ${schedule.length} scheduled, ${recap.length} recapped, ${leaders.length} players (${fromPrev ? 'last season' : 'this season'})`);
