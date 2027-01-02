@@ -1,0 +1,4 @@
+// Every minor league line by day, 2024-26, off the live build's own reader.   node research/mlb_minors_days.mjs   -> .cache/mlb_minors/days/{date}.json (resumes; about 8 minutes)
+import fs from 'node:fs'; import { readMinors, pool } from '../scripts/mlb-day.js';
+const O = new URL('.cache/mlb_minors/days/', import.meta.url); fs.mkdirSync(O, { recursive: true }); const D = []; for (const y of [2024, 2025, 2026]) for (let t = Date.parse(`${y}-03-26`); t <= Date.parse(`${y}-09-30`); t += 864e5) D.push(new Date(t).toISOString().slice(0, 10));
+const todo = D.filter((d) => !fs.existsSync(new URL(d + '.json', O))); let n = 0, bad = 0; await pool(todo, 4, async (d) => { try { fs.writeFileSync(new URL(d + '.json', O), JSON.stringify(await readMinors(d))); } catch (e) { bad++; console.log(d, e.message); } if (++n % 50 === 0) console.log(n, 'of', todo.length); }); console.log('done', n, 'failed', bad);

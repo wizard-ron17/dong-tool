@@ -13,8 +13,9 @@ def feats(h, day, D, L, ns, pen3=0):
 if __name__ == '__main__':
     H, R, K = {}, [], []
     F = {}
-    for f in glob.glob(C + 'mlb_minors/*.json'):
-        for p, v in json.load(open(f)).items(): F.setdefault(int(p), []).extend([a[0], pd.Timestamp(a[0]), a[1] or 0, int(bool(a[2])), 1] for a in v if a[1])
+    for f in glob.glob(C + 'mlb_minors/days/*.json'):
+        for a in json.load(open(f))['farmP']:
+            if a[2]: F.setdefault(a[0], []).append([f[-15:-5], pd.Timestamp(f[-15:-5]), a[2], a[3], 1])
     for v in F.values(): v.sort(key=lambda a: a[0], reverse=True)
     PEN = X[X.gs != 1].groupby(['team', 'D']).pitches.sum().to_dict(); day = pd.Timedelta(days=1); print('minor league outings', sum(map(len, F.values())))
     for r in X.itertuples():

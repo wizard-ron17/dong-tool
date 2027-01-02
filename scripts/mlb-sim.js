@@ -1,7 +1,7 @@
 // A baseball game played out trip by trip: who bats is the line-up, what each trip becomes is the engine's (mlb-engine.js), and how the
 // runners move is how they really moved in that spot (research/mlb_runs.json). Runs, RBIs and H+R+RBI need this: they depend on who's on base.
 import { odds, spread, usualPA, lift } from './mlb-engine.js';
-export const STATS = { pa: 8, h: 6, tb: 13, hr: 4, s1: 5, k: 6, bb: 5, r: 6, rbi: 9, hrr: 15 }, ARMS = { outs: 28, k: 17, h: 16, bb: 10, er: 13, bf: 40 };
+export const STATS = { pa: 8, h: 6, tb: 13, hr: 4, s1: 5, k: 6, bb: 5, r: 6, rbi: 9, hrr: 15, d2: 5, d3: 4 }, ARMS = { outs: 28, k: 17, h: 16, bb: 10, er: 13, bf: 40 };
 const TB = [0, 0, 0, 0, 4, 1, 2, 3], HIT = [0, 0, 0, 0, 1, 1, 1, 1];
 /** How many pitches a starter usually goes: his last starts, newest counting most. t = [weight, pitches, starts this season, pitches an average arm needs for the same trips]; a new season halves all but the third.
  *  -> [usual pitches, starts this season, his pitches a trip against average] */
@@ -39,7 +39,7 @@ export function play(st, g, M, R, N = 10000) {
     }
   });
   let a = (g.pk * 2654435761) >>> 0 || 1; const rnd = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, bell = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.283185307 * rnd());
-  const names = Object.keys(STATS), C = names.map((n) => new Float64Array(18 * STATS[n])), an = Object.keys(ARMS), A = an.map((n) => new Float64Array(2 * ARMS[n])), runs = [new Float64Array(25), new Float64Array(25)], AN = an.length, X = new Int16Array(18 * 9), Y = new Int16Array(2 * an.length), LS = g.sides.map((S) => S.leash ?? [82, 0, 1, 0, 0]), gone = [0, 0], sharp = [1, 1], pc = [0, 0], HB = R.hook.b, PC = R.hook.pc, ER = R.hook.er, pos = [0, 0], sc = [0, 0], fm = new Uint8Array(20), alive = new Uint8Array(18), IN = [new Float64Array(9), new Float64Array(9)]; let xtra = 0, trips = 0;
+  const names = Object.keys(STATS), C = names.map((n) => new Float64Array(18 * STATS[n])), NS = names.length, XW = 11, an = Object.keys(ARMS), A = an.map((n) => new Float64Array(2 * ARMS[n])), runs = [new Float64Array(25), new Float64Array(25)], AN = an.length, X = new Int16Array(18 * XW), Y = new Int16Array(2 * an.length), LS = g.sides.map((S) => S.leash ?? [82, 0, 1, 0, 0]), gone = [0, 0], sharp = [1, 1], pc = [0, 0], HB = R.hook.b, PC = R.hook.pc, ER = R.hook.er, pos = [0, 0], sc = [0, 0], fm = new Uint8Array(20), alive = new Uint8Array(18), IN = [new Float64Array(9), new Float64Array(9)]; let xtra = 0, trips = 0;
   const { at, cum, mv, cut } = R, lead = [2, 1, 0], on = new Int8Array(3), nx = new Int8Array(3);
   for (let n = 0; n < N; n++) {
     X.fill(0); Y.fill(0); alive.fill(1); pos[0] = pos[1] = sc[0] = sc[1] = gone[0] = gone[1] = pc[0] = pc[1] = 0;
@@ -54,9 +54,9 @@ export function play(st, g, M, R, N = 10000) {
           const w = pos[s] % 9, t = (pos[s] / 9) | 0, i = s * 9 + w; if (alive[i] && t && rnd() > keep[i * 8 + Math.min(7, t)]) alive[i] = 0;
           const ld = sc[s] - sc[1 - s], lv = inn > 9 ? (ld ? 0 : 6) : inn < 7 ? 0 : ld <= -5 ? 1 : ld < 0 ? 2 : ld === 0 ? 3 : ld <= 3 ? 4 : 5, live = alive[i], sp = !gone[s], o = idx(s, live ? w : 9, sp ? inn === 1 && !t ? 10 : Math.min(2, t) : 3 + lv, fm[s * 10 + (live ? w : 9)]); let u = rnd(), e = 0; if (sp && sharp[s] !== 1) { const a0 = P[o], k0 = P[o + 1] - a0, k1 = k0 * sharp[s] / (1 - k0 + k0 * sharp[s]); if (u < k1) e = 1; else { u = (u - k1) / (1 - k1) * (1 - k0); if (u >= a0) { u += k0; e = 2; while (P[o + e] < u) e++; } } } else while (P[o + e] < u) e++; trips++;
           const q = bs * 8 + e, v = rnd(); let m = at[q]; while (m < at[q + 1] - 1 && cum[m] < v) m++; m *= 6; over = mv[m + 5] === 1; let rb = mv[m + 4], need = s && inn >= 9 && e !== 4 ? sc[0] - sc[1] + 1 : 99, got = 0, ot = 0; nx.fill(0);
-          for (let k = 0; k < 4; k++) { const b = k < 3 ? lead[k] : 3, tag = b < 3 ? on[b] : (live ? w + 1 : 10) + (sp ? 16 : 0), who = tag & 15, to = mv[m + b]; if (b < 3 && !tag) continue; if (to === 4) { if (got < need) { got++; if (tag > 15 && rnd() < ER) Y[s * AN + 4]++; if (who < 10 && (M.run === undefined || rnd() < M.run)) X[(s * 9 + who - 1) * 9 + 6]++; } } else if (to === 0) ot++; else if (to < 4) nx[to - 1] = tag; }
+          for (let k = 0; k < 4; k++) { const b = k < 3 ? lead[k] : 3, tag = b < 3 ? on[b] : (live ? w + 1 : 10) + (sp ? 16 : 0), who = tag & 15, to = mv[m + b]; if (b < 3 && !tag) continue; if (to === 4) { if (got < need) { got++; if (tag > 15 && rnd() < ER) Y[s * AN + 4]++; if (who < 10 && (M.run === undefined || rnd() < M.run)) X[(s * 9 + who - 1) * XW + 6]++; } } else if (to === 0) ot++; else if (to < 4) nx[to - 1] = tag; }
           sc[s] += got; if (inn < 10) IN[s][inn - 1] += got; rb = Math.min(rb, got); if (rb && M.rbi !== undefined && rnd() > M.rbi) rb--;
-          if (live) { const x = i * 9; X[x]++; X[x + 1] += HIT[e]; X[x + 2] += TB[e]; if (e === 4) X[x + 3]++; else if (e === 1) X[x + 4]++; else if (e === 2) X[x + 5]++; else if (e === 5) X[x + 8]++; X[x + 7] += rb; }
+          if (live) { const x = i * XW; X[x]++; X[x + 1] += HIT[e]; X[x + 2] += TB[e]; if (e === 4) X[x + 3]++; else if (e === 1) X[x + 4]++; else if (e === 2) X[x + 5]++; else if (e === 5) X[x + 8]++; else if (e === 6) X[x + 9]++; else if (e === 7) X[x + 10]++; X[x + 7] += rb; }
           if (sp) { const y = s * AN; pc[s] += PC[e] * LS[s][2]; Y[y + 5]++; Y[y] += over ? 3 - outs : ot; if (e === 1) Y[y + 1]++; else if (e === 2) Y[y + 3]++; Y[y + 2] += HIT[e]; }
           pos[s]++; if (over) break; outs += ot; if (outs > 2) break; on[0] = nx[0]; on[1] = nx[1]; on[2] = nx[2]; if (s && inn >= 9 && sc[1] > sc[0]) break;
         }
@@ -65,7 +65,7 @@ export function play(st, g, M, R, N = 10000) {
     }
     if (inn > 9) xtra++;
     for (const s of [0, 1]) runs[s][Math.min(24, sc[s])]++;
-    for (let i = 0; i < 18; i++) { const x = i * 9, V = [X[x], X[x + 1], X[x + 2], X[x + 3], X[x + 8], X[x + 4], X[x + 5], X[x + 6], X[x + 7], X[x + 1] + X[x + 6] + X[x + 7]]; for (let j = 0; j < 10; j++) { const L = STATS[names[j]]; C[j][i * L + Math.min(L - 1, V[j])]++; } }
+    for (let i = 0; i < 18; i++) { const x = i * XW, V = [X[x], X[x + 1], X[x + 2], X[x + 3], X[x + 8], X[x + 4], X[x + 5], X[x + 6], X[x + 7], X[x + 1] + X[x + 6] + X[x + 7], X[x + 9], X[x + 10]]; for (let j = 0; j < NS; j++) { const L = STATS[names[j]]; C[j][i * L + Math.min(L - 1, V[j])]++; } }
     for (const s of [0, 1]) for (let j = 0; j < AN; j++) A[j][s * ARMS[an[j]] + Math.min(ARMS[an[j]] - 1, Y[s * AN + j])]++;
   }
   const cutOut = (T, L, i) => Array.from(T.subarray(i * L, i * L + L), (x) => +(x / N).toFixed(5));
