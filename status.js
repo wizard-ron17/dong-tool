@@ -9,13 +9,13 @@
 //     05:50 to 16:32 UTC). The crons are read from the workflow file itself, so this never drifts;
 //   - this page: what its own data says (age, games left), plus anything the page adds by
 //     defining window.ronStatusPage = () => html (built with RonStatus.row / RonStatus.sec).
-// GitHub allows 60 unauthenticated API calls an hour per IP; one look costs 7, cached 3 minutes.
+// GitHub allows 60 unauthenticated API calls an hour per IP; one look costs 10, cached 3 minutes.
 (function () {
   const REPO = 'wizard-ron17/dong-tool', API = `https://api.github.com/repos/${REPO}`;
   const RAW = `https://raw.githubusercontent.com/${REPO}/main`;
   // [sport, workflow file, label]: every workflow that writes a sport's data
   const WF = [
-    ['mlb', 'build-data.yml', 'MLB build'],
+    ['mlb', 'build-data.yml', 'MLB build'], ['mlb', 'mlb-lockout.yml', 'MLB lockout odds + photos'],
     ['nfl', 'build-nfl.yml', 'NFL build'], ['nfl', 'watch-nfl.yml', 'NFL game-day watch'],
     ['nhl', 'build-nhl.yml', 'NHL build'],
     ['nba', 'build-nba.yml', 'NBA build'], ['nba', 'watch-nba.yml', 'NBA lineup watch'],

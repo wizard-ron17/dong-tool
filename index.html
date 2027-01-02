@@ -187,7 +187,7 @@
     mlb: { start: '2026-03-25T00:00:00-04:00', regEnd: '2026-09-27T19:00:00-04:00',
            postStart: '2026-09-29T14:00:00-04:00', postEnd: '2026-10-28T23:59:59-04:00', post: 'Postseason',
            // the Brewers won it 10/28; next: Opening Day 2027 (statsapi /seasons/2027), for the offseason line
-           next: '2027-03-25T00:00:00-04:00' },
+           next: '2027-03-24T00:00:00-04:00' },
     nhl: { preStart: '2026-09-19T00:00:00-04:00', start: '2026-09-29T00:00:00-04:00', regEnd: '2027-04-10T23:59:59-04:00',
            postStart: '2027-04-17T00:00:00-04:00', postEnd: '2027-06-20T23:59:59-04:00', post: 'Playoffs' },
     nba: { preStart: '2026-10-03T00:00:00-04:00', start: '2026-10-20T00:00:00-04:00', regEnd: '2027-04-11T23:59:59-04:00',
@@ -244,7 +244,8 @@
           cls = 'badge go now'; label = 'Live'; note = 'Regular season';
         } else {
           cls = 'badge soon'; label = 'Off'; note = 'Offseason';
-          if (s.next && new Date(s.next) > now) { var dn = Math.ceil((new Date(s.next) - now) / 86400000); note += ' · Opening Day ' + fmt(new Date(s.next)) + ' (' + dn + ' days)'; }
+          if (s.locked) note += ' · Lockout, Opening Day ' + fmt(new Date(s.next)) + ' in doubt';
+          else if (s.next && new Date(s.next) > now) { var dn = Math.ceil((new Date(s.next) - now) / 86400000); note += ' · Opening Day ' + fmt(new Date(s.next)) + ' (' + dn + ' days)'; }
         }
         // The badge tracks whether the TOOL is usable; the status line tracks the
         // season. A green "Live" on a tile you cannot click would be a lie, so a
@@ -262,6 +263,9 @@
       });
     }
     paint();
+    // MLB's lockout (mlb/lockout.json, read by scripts/mlb-lockout.mjs): Opening Day is only a maybe until there's a deal
+    fetch('https://raw.githubusercontent.com/wizard-ron17/dong-tool/main/mlb/lockout.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (L) {
+      if (!L) return; if (L.opening) SPORTS.mlb.next = L.opening + 'T00:00:00-04:00'; SPORTS.mlb.locked = !L.over; paint(); }).catch(function () {});
     setInterval(paint, 30000);
   })();
 

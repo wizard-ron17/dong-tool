@@ -573,6 +573,11 @@
   .ow-team .ow-logo { width: 34px; height: 34px; }
   .ow-sub { color: var(--dim); font-size: 0.86rem; }
   .ow-acts { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.7rem; }
+  .ow-lead { margin: 0 0 0.3rem; font-size: 0.92rem; line-height: 1.5; color: var(--text); } .ow-lead b { color: var(--text-strong); }
+  .ow-by { display: flex; align-items: center; gap: 0.7rem; padding: 0.3rem 0; }
+  .ow-by-d { width: 4.2rem; flex: none; font-weight: 600; font-size: 0.84rem; color: var(--text); line-height: 1.15; } .ow-by-d small { display: block; font-weight: 500; font-size: 0.7rem; color: var(--dim); }
+  .ow-by-b { flex: 1; min-width: 0; height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; } .ow-by-b i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+  .ow-by-p { width: 5.6rem; flex: none; text-align: right; font-weight: 700; font-size: 0.86rem; color: var(--text-strong); font-variant-numeric: tabular-nums; } .ow-by-p small { font-weight: 500; color: var(--muted); }
   .ow-note { font-size: 0.74rem; color: var(--dim); line-height: 1.5; margin: 0.6rem 0 0; }
   .hm-sec { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin: 0.8rem 0 0.2rem; }
   @media (max-width: 600px) { .ow-hero { gap: 0.8rem; padding: 1rem; } .ow-trophy { width: 46px; height: 46px; } .ow-team { font-size: 1.2rem; } }
@@ -3066,7 +3071,7 @@ let birthdayHistory = []; // past birthday boys + whether they homered
 // (scripts/should-build.mjs skips MLB with no game within a week). The boards keep their last slate;
 // every tool opens on its Results, home is the season wrap, and a banner says when it's back.
 // ?offseason previews it.
-const MLB_OFF = { from: '2026-10-29', until: '2027-03-18', spring: '2027-02-19', opening: '2027-03-25', season: '2026',
+const MLB_OFF = { from: '2026-10-29', until: '2027-03-18', spring: '2027-02-19', opening: '2027-03-24', season: '2026',
   champ: { ab: 'MIL', name: 'Milwaukee Brewers', opp: 'Tampa Bay Rays', series: '4–1', clinched: '2026-10-28' } };
 const OFFSEASON = (() => { const t = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
   return /[?&]offseason\b/.test(location.search) || (t >= MLB_OFF.from && t < MLB_OFF.until); })();
@@ -3538,8 +3543,23 @@ function teamLogoImg(abbr, cls) {
   const url = teamLogoUrl(abbr);
   return url ? `<img class="${cls}" src="${url}" alt="${abbr}" loading="lazy">` : '';
 }
-function playerPhotoUrl(pid) {
-  return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${pid}/headshot/67/current`;
+// Every player photo on this page comes from here. During the lockout MLB serves one generic picture for everybody (12/2026): while
+// mlb/lockout.json says so, ESPN's photo (mlb/faces.json, MLB id -> ESPN id), or his initials on the team colour when it has none.
+// It goes back to MLB's own by itself once they return (scripts/mlb-lockout.mjs checks).
+let lockout = null, espnFaces = {};
+const mlbPhotosDown = () => lockout?.photos === false && Object.keys(espnFaces).length > 0;
+function playerPhotoUrl(pid, w = 60) {
+  if (!mlbPhotosDown()) return `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_${w},q_auto:best/v1/people/${pid}/headshot/67/current`;
+  const e = espnFaces[pid], px = Math.max(72, w);
+  if (e) return `https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${e}.png&w=${px}&h=${px}&scale=crop`;
+  const P = String(playerNames[pid] || '').replace(/\s+(Jr|Sr|II|III|IV)\.?$/i, '').split(' ').filter(Boolean), ini = ((P[0]?.[0] || '') + (P.length > 1 ? P.at(-1)[0] : '')).toUpperCase() || '?';
+  return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="${teamColor(playerTeams[pid])}"/><text x="60" y="77" font-family="Arial, sans-serif" font-size="46" font-weight="700" text-anchor="middle" fill="#fff" stroke="#000" stroke-opacity=".35" stroke-width="5" paint-order="stroke">${ini}</text></svg>`).replace(/'/g, '%27');
+}
+/** The lockout file, and ESPN's photo list only while it's needed. Neither may hold the page up. */
+async function loadLockout() {
+  const get = (f) => dataFetch(f).then(r => r.ok ? r.json() : null).catch(() => null);
+  const all = (async () => { const L = await get('lockout.json'), F = L?.photos === false ? await get('faces.json') : null; lockout = L; espnFaces = F?.f || {}; })();
+  await Promise.race([all, new Promise(r => setTimeout(r, 4000))]);
 }
 function timeAgo(iso) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
@@ -3583,9 +3603,10 @@ const APP_BASE = '/mlb';
 async function loadData() {
   setStatus('fetching');
   try {
-    const res = await dataFetch('data.json', { cache: 'no-store' });
+    const extra = loadLockout(), res = await dataFetch('data.json', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    applyData(await res.json());
+    const j = await res.json(); await extra;
+    applyData(j);
   } catch (e) {
     showLoadError(`Couldn't load data: ${e.message}`);
   }
@@ -3975,7 +3996,7 @@ function renderHome() {
   const topPicks = applyPicksFilters(picks).slice(0, 3).map((r, i) => `
     <div class="hm-row">
       <span class="hm-rank">${i+1}</span>
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name"><span class="hm-nm">${playerNames[r.pid] || r.pid}${birthdayBadge(r.pid)}</span><span class="hm-subtle"> vs ${compactPlayerName(r.oppName || '')} (${r.oppHand || '?'}HP)${r.oppProjected ? ' · SP proj' : ''}${r.projected ? ' · proj' : ''}</span></span>
       ${r.pHR > 0 ? `<span class="hm-fair" title="${HR_FAIR_TIP}">${hrFairFull(r.pHR)}</span>` : ''}
     </div>`).join('');
@@ -3987,7 +4008,7 @@ function renderHome() {
     const days  = since ? daysBetweenDates(since, todayDate) : null;
     return `<div class="hm-row">
       <span class="hm-rank">${i+1}</span>
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name"><span class="hm-nm">${r.name}${birthdayBadge(r.pid)}</span><span class="hm-subtle">${days ? `${days}d on list · ` : ''}${r.droughtABs} AB</span></span>
       <span class="hm-score ${dueScoreClass(r.dueScore)}">${r.dueScore.toFixed(1)}</span>
     </div>`;
@@ -4017,7 +4038,7 @@ function renderHome() {
     const line = r.milb?.aaa || r.milb?.aa;
     const sub = [r.team, line?.hrs != null ? `${line.hrs} HR` : null, line?.ops ? `${line.ops} OPS` : null].filter(Boolean).join(' · ');
     return `<div class="hm-row">
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name"><span class="hm-nm">${compactPlayerName(r.name)}${birthdayBadge(r.pid)}</span><span class="hm-subtle">${sub}</span></span>
       <span class="hm-score" style="color:var(--gold)">${r.milbAbPerHR ? r.milbAbPerHR.toFixed(1) : '—'}<span class="hm-subtle" style="font-size:0.766rem"> ${lvl} AB/HR</span></span>
     </div>`;
@@ -4027,7 +4048,7 @@ function renderHome() {
   const topValue = [...applyValueFilters(value)].sort((a, b) => (b.pHR ?? 0) - (a.pHR ?? 0)).slice(0, 3).map((r, i) => `
     <div class="hm-row">
       <span class="hm-rank">${i+1}</span>
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name"><span class="hm-nm">${playerNames[r.pid] || r.pid}${birthdayBadge(r.pid)}</span><span class="hm-subtle"> vs ${compactPlayerName(r.oppName || '')} (${r.oppHand || '?'}HP)${r.oppProjected ? ' · SP proj' : ''}${r.projected ? ' · proj' : ''}</span></span>
       ${r.pHR > 0 ? `<span class="hm-fair" title="${HR_FAIR_TIP}">${hrFairFull(r.pHR)}</span>` : ''}
     </div>`).join('');
@@ -4042,7 +4063,7 @@ function renderHome() {
   const returningRows = retList.slice(0, 3).map(r => {
     const sub = r.back ? '🔥 just back' : (shortDate(r.returnDate) ? `back ~${shortDate(r.returnDate)}` : (r.status || 'out'));
     return `<div class="hm-row">
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name"><span class="hm-nm">${compactPlayerName(playerNames[r.pid] || r.pid)}${birthdayBadge(r.pid)}</span><span class="hm-subtle">${playerTeams[r.pid] || ''} · ${sub}</span></span>
       <span class="hm-score" style="color:var(--accent)">${hrTotals[r.pid] || 0}<span class="hm-subtle" style="font-size:0.766rem"> HR</span></span>
     </div>`;
@@ -4051,7 +4072,7 @@ function renderHome() {
   // Birthdays — today's celebrants, biggest boppers first.
   const bdayRows = [...(birthdays || [])].sort((a, b) => (b.hrs || 0) - (a.hrs || 0)).slice(0, 5).map(r => `
     <div class="hm-row">
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name">${compactPlayerName(r.name)}<span class="hm-subtle">${r.team}${r.age != null ? ` · turns ${r.age}` : ''}</span></span>
       <span class="hm-score" style="color:var(--gold)">${r.hrs ?? 0}<span class="hm-subtle" style="font-size:0.766rem"> HR</span></span>
     </div>`).join('');
@@ -4060,7 +4081,7 @@ function renderHome() {
   const msRows = (milestones || []).filter(m => !m.reached)
     .sort((a, b) => a.away - b.away).slice(0, 4).map(r => `
     <div class="hm-row">
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name">${compactPlayerName(r.name)}<span class="hm-subtle">${r.team} · ${r.career} career</span></span>
       <span class="hm-score" style="color:${r.away <= 3 ? 'var(--accent)' : 'var(--gold)'}">${r.away}<span class="hm-subtle" style="font-size:0.766rem"> from ${r.next}</span></span>
     </div>`).join('');
@@ -4072,7 +4093,7 @@ function renderHome() {
     const lbl = kind === 'k' ? 'K' : 'BB';
     return rows.slice(0, 4).map(r => `
       <div class="hm-row">
-        <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+        <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
         <span class="hm-name">${compactPlayerName(r.name)}<span class="hm-subtle">${r.team} vs ${r.oppTeam}</span></span>
         <span class="hm-score ${pvClass(r.exp / lg)}">${(r.exp * 100).toFixed(1)}<span class="hm-subtle" style="font-size:0.766rem">% ${lbl}</span></span>
       </div>`).join('');
@@ -4093,7 +4114,7 @@ function renderHome() {
         return { pid, name: playerNames[pid] || pid, team: me.teamAbbr, opp: opp.teamAbbr, juice: pc.stuffRatio * pk };
       })).filter(Boolean).sort((a, b) => b.juice - a.juice).slice(0, 4).map(r => `
       <div class="hm-row">
-        <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+        <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
         <span class="hm-name">${compactPlayerName(r.name)}<span class="hm-subtle">${r.team} vs ${r.opp}</span></span>
         <span class="hm-score ${pvClass(r.juice)}">${r.juice.toFixed(2)}<span class="hm-subtle" style="font-size:0.766rem">×</span></span>
       </div>`).join('')
@@ -4102,7 +4123,7 @@ function renderHome() {
   // Steals — today's most likely base-stealers vs their battery.
   const sbRows = [...(steals || [])].slice(0, 4).map(r => `
     <div class="hm-row">
-      <img class="hm-photo" src="${playerPhotoUrl(r.pid)}" alt="" loading="lazy">
+      <img class="hm-photo" src="${playerPhotoUrl(r.pid, 120)}" alt="" loading="lazy">
       <span class="hm-name">${compactPlayerName(r.name)}<span class="hm-subtle">${r.team} vs ${r.pHand}HP · ${r.sb} SB</span></span>
       <span class="hm-score ${stealScoreClass(r.stealScore)}">${r.stealScore}</span>
     </div>`).join('');
@@ -4355,10 +4376,10 @@ function _render(size) {
     const sharedTeams = Object.entries(teamBuckets).filter(([,ps])=>ps.length>=2).map(([t])=>t);
     const playerChips = item.pids.map(pid => {
       const name = playerNames[pid]||pid;
-      const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${pid}/headshot/67/current`;
+      const photoUrl = playerPhotoUrl(pid);
       const isMatch = activeTerms.length && activeTerms.some(t=>name.toLowerCase().includes(t));
       return `<div class="player-chip${isMatch?' matched':''}">
-        <img class="player-photo" src="${photoUrl}" alt="">
+        <img class="player-photo" src="${photoUrl}" alt="" loading="lazy">
         <span class="player-name">${name}</span>
         <span class="player-hr">${hrTotals[pid]??'—'}</span>
         <span class="player-hr-lbl">HR</span>${injuryBadge(pid, true)}${lineupBadge(pid, true)}${crossTabBadge(pid)}</div>`;
@@ -4803,7 +4824,7 @@ function renderLeaders() {
   }).join('');
 
   const tableRows = rows.slice(0,150).map((r,i)=>{
-    const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photoUrl = playerPhotoUrl(r.pid);
     const gPerHR   = r.hrs ? (r.games/r.hrs).toFixed(1) : '—';
     const abPerHR  = r.hrs && r.abs ? (r.abs/r.hrs).toFixed(1) : '—';
     const lastCls  = r.lastAgo<=3?'recent':r.lastAgo<=10?'warm':'cold';
@@ -4834,7 +4855,7 @@ function renderLeaders() {
   ).join('');
 
   const cardsHtml = rows.slice(0,150).map((r,i)=>{
-    const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photoUrl = playerPhotoUrl(r.pid);
     const gPerHR   = r.hrs ? (r.games/r.hrs).toFixed(1) : '—';
     const abPerHR  = r.hrs && r.abs ? (r.abs/r.hrs).toFixed(1) : '—';
     const lastCls  = r.lastAgo<=3?'recent':r.lastAgo<=10?'warm':'cold';
@@ -4959,7 +4980,7 @@ function updateOffdayBanner() {
   if (OFFSEASON) {
     const c = MLB_OFF.champ;
     el.style.display = '';
-    el.innerHTML = `🏆 <b>The ${c.name} won the ${MLB_OFF.season} World Series.</b> The season's over: every tool's Results, the Recap and Stats cover all of it, and the boards come back for Opening Day, ${fmtDateLong(MLB_OFF.opening)} (${daysTo(MLB_OFF.opening)} days).`;
+    el.innerHTML = `🏆 <b>The ${c.name} won the ${MLB_OFF.season} World Series.</b> The season's over: every tool's Results, the Recap and Stats cover all of it, and ${lockedOut() ? `the boards come back with baseball. MLB is in a lockout, so Opening Day (${fmtDateLong(MLB_OFF.opening)}) may move: <a href="${APP_BASE}/" style="color:var(--accent)">when the market expects it</a>` : `the boards come back for Opening Day, ${fmtDateLong(openingDay())} (${daysTo(openingDay())} days)`}.`;
     return;
   }
   if (!noGamesToday()) { el.style.display = 'none'; return; }
@@ -4967,13 +4988,40 @@ function updateOffdayBanner() {
   el.style.display = '';
   el.innerHTML = `${RonChrome.logo('mlb')} <b>No MLB games today.</b> ${last ? `Recap shows the last slate (${fmtDateLong(last)}), and Due` : 'Due'} still lists who's overdue to go deep. Picks & Schedule come back when the next slate does.`;
 }
+const lockedOut = () => !!lockout && !lockout.over;
+const openingDay = () => lockout?.opening || MLB_OFF.opening;      // MLB's own calendar, when the file has it
+/** When does baseball start? Kalshi's chance of a first game by each date, and of a labor deal. Nothing here is ours. */
+function startCardHtml() {
+  const L = lockout, S = L.start || [], D = L.deal || [], h = (Date.now() - Date.parse(L.built)) / 36e5;
+  if (!(h < 24) || S.length < 3) return `
+      <div class="hm-card ow-next" data-hm-ico="schedule">
+        <div class="hm-head"><span class="hm-title">Next season</span></div>
+        <p class="ow-note">MLB is in a lockout. Opening Day is still scheduled for ${fmtDateLong(openingDay())}, but it needs a labor deal first. The market's odds on it aren't up to date right now.</p>
+      </div>`;
+  const day = (ymd) => new Date(ymd + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  // the day the chance crosses even money, read off the line between the two dates around it: "early June", never a date
+  const even = (A) => { const i = A.findIndex(x => x[1] >= 0.5); if (i < 0) return null; if (!i) return day(A[0][0]);
+    const a = A[i - 1], b = A[i], t = Date.parse(a[0] + 'T12:00:00') + (Date.parse(b[0]) - Date.parse(a[0])) * (0.5 - a[1]) / (b[1] - a[1]), d = new Date(t);
+    return (d.getDate() <= 10 ? 'early ' : d.getDate() <= 20 ? 'mid-' : 'late ') + d.toLocaleDateString('en-US', { month: 'long' }); };
+  // one date a month, the tightest price in it, plus the first (on time) whatever it is
+  const pick = [S[0]], by = {}; for (const x of S.slice(1)) { const m = x[0].slice(0, 7); if (m > S[0][0].slice(0, 7) && (!by[m] || x[3] - x[2] < by[m][3] - by[m][2])) by[m] = x; } pick.push(...Object.values(by));
+  const e = even(S), d = even(D), onTime = S[0][0] >= openingDay();
+  return `
+      <div class="hm-card ow-next" data-hm-ico="schedule">
+        <div class="hm-head"><span class="hm-title">When does baseball start?</span></div>
+        <p class="ow-lead">MLB is in a lockout. ${e ? `The market has the first game about even by <b>${e}</b>.` : 'The market has it under even to start by September.'}</p>
+        <div class="hm-sec">First game played by</div>
+        ${pick.map((x, i) => `<div class="ow-by"><span class="ow-by-d">${day(x[0])}${!i && onTime ? '<small>on time</small>' : ''}</span><span class="ow-by-b"><i style="width:${Math.round(x[1] * 100)}%"></i></span><span class="ow-by-p">${Odds.inline(x[1])}</span></div>`).join('')}
+        <p class="ow-note">${d ? `A labor deal is about even by ${d}. ` : ''}Opening Day is still on the calendar for ${day(openingDay())}. Kalshi prices, middle of buy and sell, ${timeAgo(L.built)}. Recap, Stats and every Results tab stay up.</p>
+      </div>`;
+}
 // The offseason home: the champion, the season in numbers, our picks' season, and when it's back.
 function seasonWrapHtml() {
   const c = MLB_OFF.champ;
   const games = Object.values(dailyGames).reduce((a, b) => a + b, 0), hrs = Object.values(hrTotals).reduce((a, b) => a + b, 0);
   const leaders = Object.entries(hrTotals).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([pid, n], i) => `
     <div class="hm-row">
-      <span class="hm-rank">${i + 1}</span><img class="hm-photo" src="${playerPhotoUrl(pid)}" alt="" loading="lazy">
+      <span class="hm-rank">${i + 1}</span><img class="hm-photo" src="${playerPhotoUrl(pid, 120)}" alt="" loading="lazy">
       <span class="hm-name"><span class="hm-nm">${compactPlayerName(playerNames[pid] || pid)}</span><span class="hm-subtle">${playerTeams[pid] || ''}</span></span>
       <span class="hm-score" style="color:var(--accent)">${n}<span class="hm-subtle" style="font-size:0.766rem"> HR</span></span></div>`).join('');
   // every graded pick of the season (picksHistory: the board's top picks each day, hit or not)
@@ -5019,15 +5067,15 @@ function seasonWrapHtml() {
         </div>
         <p class="ow-note">${days} slates graded, ${t3hit} of ${t3} top-3 picks homered. Every tool's Results tab has its own season.</p>
       </div>
-      <div class="hm-card ow-next" data-hm-ico="schedule">
+      ${lockedOut() ? startCardHtml() : `<div class="hm-card ow-next" data-hm-ico="schedule">
         <div class="hm-head"><span class="hm-title">Next season</span></div>
         <div class="hm-tiles">
-          <div class="hm-tile"><b>${daysTo(MLB_OFF.opening)}</b><span>Days to Opening Day</span></div>
+          <div class="hm-tile"><b>${daysTo(openingDay())}</b><span>Days to Opening Day</span></div>
           <div class="hm-tile"><b>${short(MLB_OFF.spring)}</b><span>Spring training</span></div>
-          <div class="hm-tile"><b>${short(MLB_OFF.opening)}</b><span>Opening Day</span></div>
+          <div class="hm-tile"><b>${short(openingDay())}</b><span>Opening Day</span></div>
         </div>
         <p class="ow-note">The boards and the daily builds are off until a week before Opening Day. Recap, Stats and every Results tab stay up.</p>
-      </div>
+      </div>`}
     </div>
   </div>`;
 }
@@ -5737,7 +5785,7 @@ function renderRecap() {
   </div>`;
   const cards = sorted.map(([pid,hrs])=>{
     const name     = compactPlayerName(playerNames[pid]||pid);
-    const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${pid}/headshot/67/current`;
+    const photoUrl = playerPhotoUrl(pid);
     const team     = playerTeams[pid]||'', seasonHR=hrTotals[pid]||hrs;
     const multiCls = hrs >= 4 ? 'multi-4' : hrs === 3 ? 'multi-3' : hrs === 2 ? 'multi-2' : '';
     const clips    = recapClipsFor(date, pid);
@@ -6326,7 +6374,7 @@ async function psRender(withImages = true) {
   // load every picture first
   const imgs = new Map();
   if (withImages) await Promise.all([...chalk, ...val].flatMap(r => [
-    psLoadImg(playerPhotoUrl(r.pid).replace('/w_60,', '/w_180,')).then(im => imgs.set('p' + r.pid, im)),
+    psLoadImg(playerPhotoUrl(r.pid, 180)).then(im => imgs.set('p' + r.pid, im)),
     psLoadImg(teamLogoUrl(r.team)?.replace('team-cap-on-light', 'team-cap-on-dark')).then(im => imgs.set('t' + r.team, im)),
   ]));
   const col = (list, cx, title, sub, scoreOf, lo, hi, lab, total) => {
@@ -6448,7 +6496,7 @@ function applyPostseason(on) {
   if (h1 && postseasonOn && !h1.querySelector('.ps-badge')) h1.insertAdjacentHTML('beforeend', '<span class="ps-badge" onclick="openPostSheet()" title="The bracket and the postseason’s home-run leaders">Postseason</span>');
   if (!postseasonOn) h1?.querySelector('.ps-badge')?.remove();
 }
-const psSeason = () => (schedDay() || todayDate || String(new Date().getFullYear())).slice(0, 4);
+const psSeason = () => OFFSEASON ? MLB_OFF.season : (schedDay() || todayDate || String(new Date().getFullYear())).slice(0, 4);
 /** Once a season, the first visit after the playoffs start. */
 function maybePostWelcome() {
   if (!postseasonOn) return;
@@ -7614,7 +7662,7 @@ function renderDue() {
   const rankClass = rk=>rk===1?'gold':rk===2?'silver':rk===3?'bronze':'';
   const tableRows = rows.slice(0,100).map((r,i)=>{
     const rk = dueScoreRank[r.pid];
-    const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photoUrl = playerPhotoUrl(r.pid);
     const lastCls  = r.lastAgo<=3?'recent':r.lastAgo<=10?'warm':'cold';
     const lastTxt  = `${fmtDateLong(r.lastHR)}<span class="ago">${r.lastAgo}d ago</span>`;
     const brlCls   = r.lastBarrelAgo<=3?'recent':r.lastBarrelAgo<=10?'warm':'cold';
@@ -7637,7 +7685,7 @@ function renderDue() {
 
   const cardsHtml = rows.slice(0,100).map((r,i)=>{
     const rk = dueScoreRank[r.pid];
-    const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photoUrl = playerPhotoUrl(r.pid);
     const lastCls  = r.lastAgo<=3?'recent':r.lastAgo<=10?'warm':'cold';
     const lastTxt  = `${fmtDate(r.lastHR)} · ${r.lastAgo}d`;
     return `<div class="lbc-card due-row-clickable" onclick="openDueModal('${r.pid}')">
@@ -7662,7 +7710,7 @@ function renderDue() {
 
   const compactHtml = rows.slice(0,100).map((r,i)=>{
     const rk = dueScoreRank[r.pid];
-    const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photoUrl = playerPhotoUrl(r.pid);
     return `<div class="lb-compact-row due-row-clickable" onclick="openDueModal('${r.pid}')">
       <span class="lbcp-rank ${rankClass(rk)}">${rk}</span>
       <img class="lbcp-photo" src="${photoUrl}" alt="">
@@ -7846,7 +7894,7 @@ function dueContactHtml(r) {
   </div>`;
 }
 function dueModalHtml(r) {
-  const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+  const photoUrl = playerPhotoUrl(r.pid, 120);
   const cls = dueScoreClass(r.dueScore);
   const longestNote = r.isLongestEver
     ? `<div class="due-longest-banner">🔥 This is the longest he's gone without a homer all season — ${r.droughtABs} ABs and counting.</div>`
@@ -8278,7 +8326,7 @@ function pickModalInner(r, board = 'chalk') {
   const headScore = isValue ? (r.valueScore ?? 0) : r.pickScore;
   const headCls   = isValue ? valueScoreClass(headScore) : pickScoreClass(r.pickScore);
   const headLbl   = isValue ? 'Value Score' : 'Pick Score';
-  const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+  const photoUrl = playerPhotoUrl(r.pid, 120);
   const leagueHRG = leagueHRPerGame();
   const venueGames = Object.values(venueGameDays[r.venue] ?? {}).reduce((a,b)=>a+b,0);
   const venueHRs   = Object.values(venueHRsByDate[r.venue] ?? {}).reduce((a,b)=>a+b,0);
@@ -8907,7 +8955,7 @@ function mpRender() {
       <div class="ydm-id"><h2>${compactPlayerName(name)}${injChip(pid)}</h2>
         <div class="ydm-meta">${hand}${team ? `<span>•</span>${team}${teamLogoImg(team, 'team-logo')}` : ''}${isP ? `<span>•</span>${C?.role || 'P'}` : ''}</div>
         ${mu ? `<button class="mp-cta mp-cta-hero" onclick="${mu.code}">${mu.label}</button>` : ''}</div>
-      <div class="ydm-big"><div><span>${new Date().getFullYear()} season</span><span>${isP && C?.ip != null ? `${C.ip} IP` : `${C?.abs ?? 0} AB`}</span></div>
+      <div class="ydm-big"><div><span>${(dataMeta.dateRangeEnd || MLB_OFF.season).slice(0, 4)} season</span><span>${isP && C?.ip != null ? `${C.ip} IP` : `${C?.abs ?? 0} AB`}</span></div>
         <strong>${isP ? dongs.length : hr}<small>${isP ? 'HR allowed' : 'HR'}</small></strong></div>
     </header>
     <div class="sub-tabs u-tabs pl-tabs">${tabs.map(([v, l, sh]) =>
@@ -9122,7 +9170,8 @@ window.ronTeamColor = (ab) => TEAM_COLORS[ab] || null;
 // headshot for anyone without a spot image.
 function muPhotoTag(pid, team, extra) {
   const c = teamColor(team);
-  const fallback = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_240,q_auto:best/v1/people/${pid}/headshot/67/current`;
+  const fallback = playerPhotoUrl(pid, 240);
+  if (mlbPhotosDown()) return `<img class="mu-photo" src="${playerPhotoUrl(pid, 180)}" style="border-color:${c};box-shadow:0 0 0 1px ${c}33, 0 0 12px ${c}55" alt="" ${extra || ''}>`;
   return `<img class="mu-photo" src="https://midfield.mlbstatic.com/v1/people/${pid}/spots/240" onerror="this.onerror=null;this.src='${fallback}'" style="border-color:${c};box-shadow:0 0 0 1px ${c}33, 0 0 12px ${c}55" alt="" ${extra || ''}>`;
 }
 // Resolve a typed/picked search value back to a pid. On no match (a partial the
@@ -9660,7 +9709,7 @@ function renderValueBoard() {
     <button class="due-filter-chip${valueSort==='game'?' active':''}" onclick="setValueSort('game')">Game Time</button>
   </div>`;
   const cards = pool.map((r, i) => {
-    const photo = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photo = playerPhotoUrl(r.pid);
     const cls = valueScoreClass(r.valueScore ?? 0);
     const hrBadge = `<span class="pick-ind" title="Season HR">${r.hrs ?? 0} HR</span>`;
     const rk = valueRankMap[r.pid];
@@ -9681,7 +9730,7 @@ function renderValueBoard() {
   const fmtBlast   = r => r.blastPct != null ? `${Math.round(r.blastPct * 100)}%` : '—';
   const fmtSurplus = r => r.blastSurplus != null ? `+${Math.round((r.blastSurplus - 1) * 100)}%` : '—';
   const tableRows = pool.map(r => {
-    const photo = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photo = playerPhotoUrl(r.pid);
     const cls = valueScoreClass(r.valueScore ?? 0);
     const rk = valueRankMap[r.pid];
     return `<tr class="due-row-clickable" onclick="openPickModal('${r.pid}','value')"${hrLeg(r.pid, r.pHR, r.team, r.oppTeam, null, hs)}>
@@ -9700,7 +9749,7 @@ function renderValueBoard() {
     </tr>`;
   }).join('');
   const compactHtml = pool.map(r => {
-    const photo = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photo = playerPhotoUrl(r.pid);
     const cls = valueScoreClass(r.valueScore ?? 0);
     return `<div class="lb-compact-row due-row-clickable" onclick="openPickModal('${r.pid}','value')"${hrLeg(r.pid, r.pHR, r.team, r.oppTeam, null, hs)}>
       <span class="lbcp-rank ${rankClass(valueRankMap[r.pid])}">${valueRankMap[r.pid]}</span>
@@ -10059,7 +10108,7 @@ function renderPicks() {
   filtered.forEach((r, i) => { scoreRank[r.pid] = i + 1; });
   const rankClass = rk => rk===1?'gold':rk===2?'silver':rk===3?'bronze':'';
   const tableRows = ranked.map((r, i) => {
-    const photo = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photo = playerPhotoUrl(r.pid);
     const cls = pickScoreClass(r.pickScore);
     return `<tr class="due-row-clickable" onclick="openPickModal('${r.pid}')"${hrLeg(r.pid, r.pHR, r.team, r.oppTeam, null, hs)}>
       <td class="lb-rank ${rankClass(scoreRank[r.pid])}">${scoreRank[r.pid]}</td>
@@ -10078,7 +10127,7 @@ function renderPicks() {
   }).join('');
 
   const cardsHtml = ranked.map((r, i) => {
-    const photo = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photo = playerPhotoUrl(r.pid);
     const cls = pickScoreClass(r.pickScore);
     return `<div class="lbc-card due-row-clickable" onclick="openPickModal('${r.pid}')"${hrLeg(r.pid, r.pHR, r.team, r.oppTeam, null, hs)}>
       <div class="lbc-top">
@@ -10096,7 +10145,7 @@ function renderPicks() {
   }).join('');
 
   const compactHtml = ranked.map(r => {
-    const photo = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+    const photo = playerPhotoUrl(r.pid);
     const cls = pickScoreClass(r.pickScore);
     return `<div class="lb-compact-row due-row-clickable" onclick="openPickModal('${r.pid}')"${hrLeg(r.pid, r.pHR, r.team, r.oppTeam, null, hs)}>
       <span class="lbcp-rank ${rankClass(scoreRank[r.pid])}">${scoreRank[r.pid]}</span>
@@ -10141,7 +10190,7 @@ function milbLine(level, info) {
 }
 function milbPowerClass(v) { return v<=15?'hot':v<=25?'warm':'mild'; }
 function prospectCard(r, isBomb) {
-  const photoUrl = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_60,q_auto:best/v1/people/${r.pid}/headshot/67/current`;
+  const photoUrl = playerPhotoUrl(r.pid);
   const mlbAbPerHR = isBomb && r.mlbAbPerHR ? ` · ${r.mlbAbPerHR.toFixed(1)} AB/HR` : '';
   const mlbHtml = r.gamesPlayed > 0
     ? `<span class="milb-line"><span class="lvl">MLB</span> · ${r.gamesPlayed}G · ${r.abs}AB · ${r.hrs}HR${mlbAbPerHR}</span>`
@@ -10258,7 +10307,7 @@ function renderBirthdays() {
   }
   meta.textContent = `🎂 ${bdays.length} birthday${bdays.length===1?'':'s'} today · ${dateStr}`;
   const cards = bdays.map(b => {
-    const photo = `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_120,q_auto:best/v1/people/${b.pid}/headshot/67/current`;
+    const photo = playerPhotoUrl(b.pid, 120);
     const plays = todayTeamsPlaying.has(b.team);
     const sub = [
       b.team ? `${teamLogoImg(b.team,'team-logo')}${b.team}` : '',

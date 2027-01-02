@@ -13,7 +13,7 @@ Dated and open work. Newest decisions at the top of each section. Remove items w
 - **DONE 12/28: NBA who-sits stays on.** Same lines with and without it: -2.6 per 1000 on |pm| >= .5 (t -1.2).
 - **First-scorer grades at ~100 games:** NBA first basket (market slightly better at 44 games), NHL first goal (ours better at 30).
 - **MLS playoffs, Round One 11/21-22** (international break until then; ESPN slug `eastern-conference-playoffs---round-one`): check the soccer build and boards that day, and that the home tile switches to Post. 11/12: the off-day gate never fired (GitHub runs late, gate wanted 11 UTC), fixed in should-build to "first run of the day".
-- **MLB offseason:** `MLB_OFF` in mlb/index.html is hand-set each year (opening 2027-03-25); builds resume ~03/18 via should-build.
+- **MLB offseason:** `MLB_OFF` in mlb/index.html is hand-set each year (opening 2027-03-24). **Lockout (1/02):** `until` (03-18) turns the page back on by date: push it out by ~03/10 if there's no deal; builds resume ~03/18 via should-build.
 
 ## Next up
 - **BIG: MLB, every market the books post, plus a full audit (Ron, 12/28: "baseball needs a lot of love. It all started with dongs ... now baseball has the least models of all sports").** Done before opening day (2027-03-25; builds resume ~3/18). Started 1/01: the audit is in `research/mlb_audit.md` (finished 1/01: every model has a verdict). Next: the engine.

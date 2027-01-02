@@ -1,0 +1,44 @@
+name: MLB lockout odds and photos
+
+# While MLB is locked out: when the markets think the season starts, whether MLB's player photos are back (scripts/mlb-lockout.mjs),
+# and ESPN's photo list, weekly (scripts/mlb-faces.mjs). The MLB build itself is off all winter. Delete this once the season is under way.
+on:
+  schedule:
+    - cron: '37 */3 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  issues: write        # build alerts (scripts/build-alert.sh)
+
+concurrency:
+  group: mlb-lockout
+  cancel-in-progress: false
+
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Market odds, and are MLB's photos back
+        run: node scripts/mlb-lockout.mjs
+      - name: ESPN's photo list
+        if: always()
+        run: node scripts/mlb-faces.mjs
+      - name: Commit and push if changed
+        if: always()
+        run: bash scripts/commit-data.sh mlb
+      - name: Close the alert when green
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-alert.sh ok "mlb lockout"
+      - name: Alert on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/build-alert.sh fail "mlb lockout"
