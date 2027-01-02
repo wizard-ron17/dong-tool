@@ -2069,7 +2069,7 @@
     {"group": "Today's Boards", "g": "g1"},
     {"nav": "picks", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"4.5\"/><circle cx=\"12\" cy=\"12\" r=\"0.75\" fill=\"currentColor\"/></svg>", "name": "Dongs", "desc": "Tonight's bats, ranked by how likely each one is to go deep."},
     {"nav": "due", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.5 3.5h11M6.5 20.5h11M8 3.5v2.6L12 12 8 17.9v2.6M16 3.5v2.6L12 12l4 5.9v2.6\"/></svg>", "name": "Due", "desc": "Big power going quiet — barrels piling up with no homer to show."},
-    {"nav": "pairs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"9\" cy=\"12\" r=\"4.75\"/><circle cx=\"15\" cy=\"12\" r=\"4.75\"/></svg>", "name": "Pairs", "desc": "Hitters who tend to leave the yard on the same night."},
+    {"nav": "pairs", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"9\" cy=\"12\" r=\"4.75\"/><circle cx=\"15\" cy=\"12\" r=\"4.75\"/></svg>", "name": "Pairs", "desc": "Tonight's likeliest two bats to go deep, priced together."},
     {"group": "Player Props", "g": "g1"},
     {"nav": "hits", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 20l3-3M7 17 17.5 5.2a2 2 0 0 1 2.9 2.9L9 18.5z\"/><circle cx=\"18.5\" cy=\"18.5\" r=\"2\"/></svg>", "name": "Hits", "desc": "Hits, singles, doubles and triples, every hitter priced.", "isNew": true},
     {"nav": "bases", "g": "g1", "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3.5 20.5 12 12 20.5 3.5 12z\"/><path d=\"M12 8.5 15.5 12 12 15.5 8.5 12z\"/></svg>", "name": "Total Bases", "desc": "How many bases each hitter should pile up tonight.", "isNew": true},
@@ -2690,7 +2690,6 @@ let pitcherStats = {}; // pid -> { hr, hr9, ip, era } for today's probable pitch
 let teamStatus = {};   // club -> 'clinched' | 'eliminated' | 'race', going into today
 let teamOffense = { teams: {}, lg: { kPct: 0.22, bbPct: 0.083 } }; // team K%/BB% for the Pitcher Ks/Walks tools
 let batterDiscipline = {}; // pid -> { k, bb, pa } for the Ks/Walks drill-down (bats most likely to whiff/walk)
-let hrFrom = null;  // 'engine' = the homer boards carry the engine's price (scripts/mlb-homers.js); a row without `eng` is still the old model's
 let penVuln = {};  // team abbr -> { L, R, S }: that pen's platoon vulnerability to a batter from each side (build's penPlatoon)
 let bullpens = {}; // team abbr -> [{ pid, name, hand, era, saves, holds, gamesPitched, lastOuting, pitchMix }]
 let weatherByVenue = {}; // venue -> { carry, windForL, windForR } — raw forecast, so any batter's wind can be resolved
@@ -3190,7 +3189,7 @@ function applyData(data) {
   teamOffense  = data.teamOffense  ?? teamOffense;
   batterDiscipline = data.batterDiscipline ?? {};
   bullpens = data.bullpens ?? {};
-  penVuln = data.penVuln ?? {}; hrFrom = data.hrFrom ?? null;
+  penVuln = data.penVuln ?? {};
   weatherByVenue = data.weatherByVenue ?? {};
   picks        = data.picks        ?? [];
   value        = data.value        ?? [];
@@ -3716,8 +3715,8 @@ function renderHome() {
         ${bdayRows || '<div class="hm-subtle">No birthdays on the board today.</div>'}
       </div>
       <div class="hm-card" onclick="switchNav('pairs')">
-        <div class="hm-head"><span class="hm-title">Top Pairings</span><span class="hm-link">Pairs →</span></div>
-        ${topDuos || '<div class="hm-subtle">No co-occurrences yet.</div>'}
+        <div class="hm-head"><span class="hm-title">Homer Pairs</span><span class="hm-link">Pairs →</span></div>
+        ${MlbPairs.home() || topDuos || '<div class="hm-subtle">Pairs price up once tonight\'s bats are in.</div>'}
       </div>
     </div>
   </div>`;
@@ -7572,7 +7571,7 @@ function whyChips(r) {
   }).join('');
 }
 /** The engine prices a game once both starters are named; until then a row keeps the older, simpler price. */
-const roughTag = (r) => hrFrom === 'engine' && !r.eng ? '<span class="pick-projected" title="A starter in this game isn\'t named yet, so this is the older, simpler model\'s price. It updates once both are in.">Rough price</span>' : '';
+const roughTag = (r) => !r.eng && r.pHR > 0 ? '<span class="pick-projected" title="Tonight\'s engine hasn\'t priced this game yet, usually because a starter isn\'t named, so this is the older, simpler model\'s price.">Rough price</span>' : '';
 // Table cells for the same reads: a multiplier, coloured only when it moves the price;
 // a slate rank, as "top N%". "—" on a board built before the field existed.
 const whyCell = (v) => v == null ? '<td class="lb-num" style="color:var(--dim)">—</td>'

@@ -218,7 +218,7 @@ def soccer(files):
 def mlb():
     """The MLB engine's boards, each man at the line he was quoted (mlb/engine-record.json, graded by the build). The 2026 replay isn't live, so it's left out."""
     R = load('mlb/engine-record.json'); out = {}
-    N = dict(h='Hits', s1='Singles', d2='Doubles', d3='Triples', tb='Total bases', r='Runs', rbi='RBIs', hrr='H+R+RBI', bk='Batter strikeouts', bbb='Batter walks', sb='Steals', pk='Pitcher strikeouts', pbb='Pitcher walks', outs='Outs', ph='Hits allowed', er='Earned runs')
+    N = dict(hr='Home runs', h='Hits', s1='Singles', d2='Doubles', d3='Triples', tb='Total bases', r='Runs', rbi='RBIs', hrr='H+R+RBI', bk='Batter strikeouts', bbb='Batter walks', sb='Steals', pk='Pitcher strikeouts', pbb='Pitcher walks', outs='Outs', ph='Hits allowed', er='Earned runs')
     for d, rows in R['nights'].items():
         if R.get('replay') and d <= R['replay']: continue
         for r in rows:

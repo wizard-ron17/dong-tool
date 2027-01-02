@@ -25,7 +25,7 @@
     const all = bats(), across = F.span === 'any';
     if (!all.length) { el.innerHTML = `<div class="empty">${OFFSEASON ? 'Pairs price up again with the season.' : 'No bats priced yet, or every game has started.'} <a href="javascript:void(0)" onclick="${set}('tab','together')">Together</a> has who has gone deep on the same day.</div>`; return; }
     const games = [...new Map(all.map(r => [String(r.g.gamePk), r.g])).entries()].sort((a, b) => a[1].gameDate.localeCompare(b[1].gameDate)); if (F.game !== 'all' && !games.some(g => g[0] === F.game)) F.game = 'all';
-    const list = shown = build(all), chip = (k, v, l) => uiChip(set, k, v, l, F[k]), rough = hrFrom === 'engine' && list.some(x => !x.A.eng || !x.B.eng);
+    const list = shown = build(all), chip = (k, v, l) => uiChip(set, k, v, l, F[k]), rough = list.some(x => !x.A.eng || !x.B.eng);
     RonShare.set(set, () => ({ title: 'Homer pairs', sub: `${fmtDateLong(todayDate)}${across ? ' · across games' : ' · same game'} · fair odds`, rows: list.map(x => ({ name: `${name(x.A)} + ${name(x.B)}`, p: x.p, tag: 'Both', img: playerPhotoUrl(x.A.pid, 120), logo: teamLogoUrl(x.A.team), line: across ? `${at(x.A.g)}, ${at(x.B.g)}` : at(x.A.g) })) }));
     const head = `<div class="pairs-filter-row">${chip('span', 'any', 'Across games')}${chip('span', 'same', 'Same game')}</div>` + uiFilters(set, F.open, [['Game', chip('game', 'all', 'All games') + games.map(([k, g]) => chip('game', k, at(g))).join('')], ...(across ? [] : [['Who', chip('who', 'all', 'Any two') + chip('who', 'mates', 'Teammates') + chip('who', 'opp', 'Opponents')]])], 0) + uiSearch('hz-search', set, F.q, 'Search a player or team, commas for both…')
       + `<div class="result-meta"><b>${fmtDateLong(todayDate)}</b> · top ${list.length} pairs · up to ${EACH} a player · both to homer, fair odds</div>` + uiView(set, F.view);
@@ -35,7 +35,7 @@
     el.innerHTML = head + (F.view === 'table'
       ? `<div class="tbl-scroll"><table class="lb-table"><thead><tr><th></th><th>First bat</th><th>Second bat</th><th class="r">Both</th>${across ? '' : '<th class="r">Multiplied</th>'}<th></th></tr></thead><tbody>${list.map((x, i) => `<tr><td class="lb-rank">${i + 1}</td>${[x.A, x.B].map(r => `<td class="due-row-clickable" onclick="openPickModal('${r.pid}')"><div class="lb-name">${esc(name(r))}</div><div class="lb-team">${teamLogoImg(r.team, 'team-logo')}${r.team} · ${Odds.am(r.pHR)}</div></td>`).join('')}${hrFairCell(x.p)}${across ? '' : `<td class="lb-num">${Odds.am(x.naive)}</td>`}<td>${add(x, i)}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="hz-list">${list.map((x, i) => `<div class="hz-card"><div class="hz-rank">${i + 1}</div><div class="hz-men">${man(x.A)}${man(x.B)}</div><div class="hz-end"><div class="hz-price"><b>${Odds.am(x.p)}</b><small>both · ${Odds.pct(x.p)}</small></div><div class="hz-act"><small>${across ? `${tm(x.A.g)}${tm(x.B.g) !== tm(x.A.g) ? ` and ${tm(x.B.g)}` : ''}` : x.mates ? gap(x) : tm(x.A.g)}</small>${add(x, i)}</div></div></div>`).join('')}</div>`)
-      + `<div class="t3-note">${across ? `Two men in different games. One game doesn't change the other, so the fair price is the two multiplied. No one is in more than ${EACH} pairs; search a player to see all of his.` : 'Two men in one game. Teammates go deep together a little more often than chance, same arm and same night, and the price has that in it. Two opponents don\'t.'} ${rough ? '<b>Rough price</b> means a starter in his game isn\'t named yet.' : ''} How often two men have homered on the same day before is on <b>Together</b>: we tested it and it doesn\'t repeat, so it isn\'t in the price.</div>`;
+      + `<div class="t3-note">${across ? `Two men in different games. One game doesn't change the other, so the fair price is the two multiplied. No one is in more than ${EACH} pairs; search a player to see all of his. Replayed over two seasons, the day\'s top 60 landed <b>3.8%</b> of the time where we said <b>4.1%</b>, nearly all of the gap in late 2026.` : 'Two men in one game. Teammates go deep together a little more often than chance, same arm and same night, and the price has that in it. Two opponents don\'t.'} ${rough ? '<b>Rough price</b> means the game isn\'t fully priced yet, usually because a starter isn\'t named.' : ''} How often two men have homered on the same day before is on <b>Together</b>: we tested it and it doesn\'t repeat, so it isn\'t in the price.</div>`;
   }
   /** The whole panel: the tabs, then tonight's pairs or the season's count. */
   function render() {
@@ -43,6 +43,8 @@
     document.getElementById('pairs-tabs').innerHTML = uiTabs(set, t, [['tonight', 'Tonight'], ['together', 'Together']]); el.style.display = t === 'tonight' ? '' : 'none'; old.style.display = t === 'tonight' ? 'none' : '';
     if (t === 'tonight') tonight(el); else _render(activePairSize);
   }
+  /** The home card's rows: the likeliest pairs across games, whatever the tab is set to. */
+  function home(n = 4) { const keep = { ...F }; Object.assign(F, { span: 'any', game: 'all', q: '' }); let L; try { L = build(bats()).slice(0, n); } finally { Object.assign(F, keep); } return L.map(x => `<div class="hm-row"><img class="hm-photo" src="${playerPhotoUrl(x.A.pid, 120)}" alt="" loading="lazy"><span class="hm-name">${esc(name(x.A))} + ${esc(name(x.B))}<span class="hm-subtle">${x.A.team} · ${x.B.team}</span></span><span class="hm-score" style="color:var(--accent)">${Odds.am(x.p)}</span></div>`).join(''); }
   const css = document.createElement('style'); css.textContent = `
   .hz-list { display: grid; gap: 0.5rem; }
   .hz-card { display: flex; align-items: center; gap: 0.8rem; padding: 0.65rem 0.8rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
@@ -67,5 +69,5 @@
     .hz-price { text-align: left; }
     .hz-act { flex-direction: row; align-items: center; gap: 0.6rem; }
   }`; document.head.appendChild(css);
-  window.MlbPairs = { render, tab, go: (t) => { F.tab = t; } };
+  window.MlbPairs = { render, home, tab, go: (t) => { F.tab = t; } };
 })();

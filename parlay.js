@@ -189,11 +189,11 @@
     bkSpBB:  -0.022,   // a batter's K and that starter's BB over [-.036, -.008]
     bbbSpK:  -0.098,   // a batter's walk and that starter's K over [-.119, -.083]
     bkBBSame:-0.172,   // one batter's K and his own walk [-.190, -.160] — the PAs are a pie
-    bkHrSame:-0.109,   // one batter's K and his own homer [-.132, -.088]
-    bbbHrSame:-0.022,  // one batter's walk and his own homer [-.045, -.006]
+    bkHrSame:-0.132,   // one batter's K and his own homer: set on the engine's prices, 2025 -.125, 2026 -.139
+    bbbHrSame:-0.039,  // one batter's walk and his own homer: 2025 -.037, 2026 -.041
     bkTeam:   0.013,   // two teammates' Ks [+.006, +.020] — same starter
     bbbTeam:  0.041,   // two teammates' walks [+.032, +.056]
-    bbbHrTeam:0.025,   // a batter's walk and a teammate's homer [+.018, +.034] — men on, a starter in trouble
+    // a batter's walk and a teammate's homer: nothing left on the engine's prices (.008, .001), so it just multiplies
   };
   /** Which measured pair two MLB legs in one game are: { key into SGP_MLB, sign }, or null (independent). */
   function sgpPairMLB(a, b) {
@@ -215,7 +215,7 @@
     if (is('bbb', 'k')) return R(opp && 'bbbSpK');
     if (is('bk', 'bbb')) return R(same && 'bkBBSame');
     if (is('bk', 'hr')) return R(same && 'bkHrSame');
-    if (is('bbb', 'hr')) return R(same ? 'bbbHrSame' : mates && 'bbbHrTeam');
+    if (is('bbb', 'hr')) return R(same && 'bbbHrSame');
     if (is('bk', 'bk')) return R(mates && 'bkTeam');
     if (is('bbb', 'bbb')) return R(mates && 'bbbTeam');
     return null;
@@ -226,7 +226,7 @@
     bkSpK: 'a strikeout night for the starter is one for the bats he faces', bbbSpBB: 'a wild starter walks the bats he faces',
     bkSpBB: 'a wild starter strikes out fewer', bbbSpK: 'a strikeout night means fewer walks', bkBBSame: 'his Ks and walks split the same plate appearances',
     bkHrSame: 'a strikeout is a turn that didn\'t homer', bbbHrSame: 'a walk is a turn that didn\'t homer', bkTeam: 'teammates face the same arm',
-    bbbTeam: 'teammates face the same arm', bbbHrTeam: 'walks put men on for a homer' };
+    bbbTeam: 'teammates face the same arm' };
   function priceMLB(legs, naive) {
     const res = window.SGP ? SGP.price(legs, sgpRhoMLB) : { p: naive, pairs: [] };
     if (!res.pairs.length) return { p: naive, corr: null };
