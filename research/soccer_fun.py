@@ -6,7 +6,8 @@ Every league and both cups, 2022 on, starters only, each at the walk-forward pri
 research scripts cache: goal_preds, props-wf, cards-wf; shots on target aren't here, their stored price has the chance he sits in it). A drought is the games he has PLAYED in that league since his last one,
 across seasons, the way the page counts them; a man with none on record has no start to his, and is left out. "Due" would be a
 positive slope on drought x price, with the model's price as the offset.
-Birthdays: dates of birth are ESPN's for today's squads (research/.cache/soccer/dob.json: { espn id: date }), so men who have left
+Birthdays: dates of birth are ESPN's for today's squads (research/.cache/soccer/dob.json: { espn id: date }, from
+`node research/soccer_dob.mjs`), so men who have left
 these leagues aren't in it. Each game is set against the goals price, and again for the days either side."""
 import json, os
 import numpy as np, pandas as pd

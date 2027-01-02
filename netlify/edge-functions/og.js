@@ -44,7 +44,7 @@ async function soccerData(lg) {
   const got = (await Promise.all(ks.map(async (k) => { try { const r = await fetch(`${DATA_RAW}/soccer/${SOCCER[k][0]}`); return r.ok ? [k, await r.json()] : null; } catch { return null; } }))).filter(Boolean);
   const live = got.filter(([, d]) => (d.goals?.rows || []).some(r => new Date(r.start) > new Date())), use = live.length ? live : got;
   const f = use.filter(([, d]) => d.fun), faced = (k) => f.flatMap(([, d]) => (k === 'due' ? d.fun.due?.g : d.fun[k]) || []).map(r => ({ ...r, face: soccerFace(F, r) }));
-  return { today: use[0]?.[1].today, fun: { due: { g: Object.values(Object.fromEntries(faced('due').sort((a, b) => b.start.localeCompare(a.start)).map(r => [r.pid, r]))) }, milestones: faced('milestones').sort((a, b) => a.away - b.away || b.now - a.now) },
+  return { today: use[0]?.[1].today, fun: { due: { g: Object.values(Object.fromEntries(faced('due').sort((a, b) => b.start.localeCompare(a.start)).map(r => [r.pid, r]))) }, milestones: faced('milestones').sort((a, b) => a.away - b.away || (a.stat === 'gp') - (b.stat === 'gp') || b.now - a.now) },
     lgName: use.length > 2 ? 'All leagues' : use.map(([k]) => SOCCER[k][1]).join(' · ') || 'Soccer', goals: { from: use.map(([, d]) => d.goals?.from).filter(Boolean).sort()[0], rows: use.flatMap(([, d]) => d.goals?.rows || []).map(r => ({ ...r, face: soccerFace(F, r) })) } };
 }
 const data = (sport, lg) => cached('data:' + sport + (lg || ''), 5 * 60e3, async () => {
