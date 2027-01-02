@@ -68,10 +68,10 @@ function feats(st, j, c, M) {
   return { x, L };
 }
 /** Every branch's log-odds for one matchup. */
-function odds(st, c, M) { return NODE.map((n, j) => { const { x, L } = feats(st, j, c, M), b = M.node[n].b; let z = L + drift(st, j, M); for (let i = 0; i < b.length; i++) z += b[i] * x[i]; return z; }); }
+function odds(st, c, M) { return NODE.map((n, j) => { const { x, L } = feats(st, j, c, M), b = M.node[n].b; let z = 0; for (let i = 1; i < b.length; i++) z += b[i] * x[i]; return L + drift(st, j, M) + b[0] + (M.damp?.[j] ?? 1) * z; }); }      // damp: how much of a branch's spread held up on games it wasn't fitted on
 /** Branch log-odds -> the eight outcomes, on a night `t` above or below normal (a good night lifts every branch by its own `swing`). */
-function spread(z, M, t = 0) {
-  const q = z.map((x, j) => { const s = M.swing?.[j] ?? 0, p = expit(x); return expit(x + s * t - 0.5 * s * s * (1 - 2 * p)); });
+function spread(z, M, t = 0, v = 1) {      // v = how much nights vary in all, so the average stays put
+  const q = z.map((x, j) => { const s = M.swing?.[j] ?? 0, p = expit(x); return expit(x + s * t - 0.5 * v * s * s * (1 - 2 * p)); });
   const [k, bb, hp, hr, hit, xb, d3] = q, c1 = 1 - k, c2 = c1 * (1 - bb), c3 = c2 * (1 - hp), c4 = c3 * (1 - hr), h = c4 * hit;
   return [c4 * (1 - hit), k, c1 * bb, c2 * hp, c3 * hr, h * (1 - xb), h * xb * (1 - d3), h * xb * d3];
 }

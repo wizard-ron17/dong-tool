@@ -33,7 +33,7 @@ if (process.env.QUAL) Object.assign(E.QUAL, JSON.parse(process.env.QUAL));
 const K0 = { k: [60, 120, 400], bb: [120, 200, 600], hbp: [250, 500, 1500], hr: [220, 600, 1500], hit: [450, 1500, 3000], xb: [300, 1000, 2000], d3: [200, 800, 2000] };
 const LIFT = [-0.0078, 0.3477, 0.4069, 0.0547, -0.1251];
 const Q0 = [[15, 50], [150, 400], [60, 300], [80, 400], [40, 300], [40, 300], [30, 600], [80, 150], [300, 600], [200, 400], [300, 600]];
-const blank = () => ({ w: 0.5, bfSd: 4.3, form: 0.5, run: 0.985, rbi: 0.985, night: 0.55, fade: 0.96, calK: 300, lift: LIFT, swing: [-0.1, 0.28, 0, 0.05, 0.3, 0, 0], node: Object.fromEntries(E.NODE.map((n) => [n, { k: K0[n], q: Q0, b: new Array(NF).fill(0) }])) });
+const blank = () => ({ w: 0.5, bfSd: 4.3, form: 0.4, own: 0.92, run: 0.985, rbi: 0.985, night: 0.55, fade: 0.96, calK: 300, lift: LIFT, swing: [-0.1, 0.28, 0, 0.05, 0.3, 0, 0], node: Object.fromEntries(E.NODE.map((n) => [n, { k: K0[n], q: Q0, b: new Array(NF).fill(0) }])) });
 // Counts behind every rate, kept raw, so shrinks can be tried without walking the seasons again
 function gather(from) {
   const R = []; const seen = new Map(); let g0 = null;
@@ -42,7 +42,7 @@ function gather(from) {
     for (let i = a; i < z; i++) {
       if (P.g[i] !== g0) { g0 = P.g[i]; seen.clear(); } const r = paRow(i), k = r.b + '|' + r.p, tto = seen.get(k) || 0; seen.set(k, tto + 1);
       const B = st.bat[r.b], A = r.sp ? st.pit[r.p] : st.pen[r.pt], [T, W] = WX[P.g[i]], cp = (x) => x ? [Float32Array.from(x[0]), Float32Array.from(x[1])] : null;
-      R.push({ nb: 100 / ((B ? B[0][0] + B[1][0] : 0) + 100), na: r.sp ? 100 / ((A ? A[0][0] + A[1][0] : 0) + 100) : 0, v: ((st.spd[r.b] ?? 27.3) - 27.3) / 1.5, d, e: r.e, sp: r.sp, B: cp(B), A: cp(A), lg, park: Float32Array.from({ length: J }, (_, j) => E.parkDev(st, r.v, r.s, j)), s: r.s, t: r.t, h: P.top[i] ? 0 : 1, tto, sl: SLOT.get(P.g[i] * 1e6 + r.b % 1e6) ?? 9, T, W });
+      R.push({ g: P.g[i], b: r.b, nb: 100 / ((B ? B[0][0] + B[1][0] : 0) + 100), na: r.sp ? 100 / ((A ? A[0][0] + A[1][0] : 0) + 100) : 0, v: ((st.spd[r.b] ?? 27.3) - 27.3) / 1.5, d, e: r.e, sp: r.sp, B: cp(B), A: cp(A), lg, park: Float32Array.from({ length: J }, (_, j) => E.parkDev(st, r.v, r.s, j)), s: r.s, t: r.t, h: P.top[i] ? 0 : 1, tto, sl: SLOT.get(P.g[i] * 1e6 + r.b % 1e6) ?? 9, T, W });
     }
   }); return R;
 }
@@ -83,6 +83,10 @@ if (process.argv[2] === 'fit') {
   fs.writeFileSync(only ? C + `part-${only[0]}.json` : H + '/mlb_engine_model.json', JSON.stringify(M)); 
 } else if (process.argv[2] === 'join') {
   const M = blank(); for (const n of E.NODE) { const x = JSON.parse(fs.readFileSync(C + `part-${n}.json`)); M.node[n] = x.node[n]; M.pa = x.pa; } fs.writeFileSync(H + '/mlb_engine_model.json', JSON.stringify(M));
+} else if (process.argv[2] === 'parts') {
+  const REGS = new Set(S.g.map((g, i) => g + '|' + S.b[i]));      // is each part of a branch's price as strong as it should be on games it wasn't fitted on? 1 = yes, under 1 = leaned on too hard
+  const M = JSON.parse(fs.readFileSync(H + '/mlb_engine_model.json')), R = gather('2025-04-15'), V = R.filter((r) => r.d > '2026' && r.d < '2026-08-07' && (!process.env.REG || REGS.has(r.g + '|' + r.b))), GR = { batter: /^(bat$|bat_|newBat|speed)/, arm: /^(sp|pen|isPen|arm_|newArm|tto)/, park: /^park/, air: /^(temp|wind)/, rest: /^(batL|same|sameL|home|slot)/ };
+  for (const nm of process.argv[3] ? process.argv[3].split(',') : E.NODE) { const j = E.NODE.indexOf(nm), m = M.node[nm], t = table(V, j, m.k, m.w, m.q), G = Object.entries(GR), X = new Float64Array(t.n * NF); let sz = 0, s2 = 0; for (let i = 0; i < t.n; i++) { const q = i * NF; X[q] = 1; for (let f = 1; f < NF; f++) { const c = G.findIndex(([, re]) => re.test(E.FEAT[f])); if (c >= 0) X[q + 1 + c] += m.b[f] * t.X[q + f]; } } const f = newton({ X, y: t.y, o: t.o, n: t.n }, Array.from({ length: NF }, (_, i) => i <= G.length), 1e-6), all = new Float64Array(t.n * NF); for (let i = 0; i < t.n; i++) { all[i * NF] = 1; for (let c = 1; c <= G.length; c++) all[i * NF + 1] += X[i * NF + c]; } const a = newton({ X: all, y: t.y, o: t.o, n: t.n }, Array.from({ length: NF }, (_, i) => i < 2), 1e-6); console.log(nm.padEnd(4), 'all', a.b[1].toFixed(2), '+-' + Math.abs(a.b[1] / a.z[1][2] || 0).toFixed(2), ' | ', G.map(([n], c) => { const z = f.z[c + 1]; return `${n} ${z[1].toFixed(2)}+-${Math.abs(z[1] / z[2]).toFixed(2)}`; }).join('  ')); }
 } else if (process.argv[2] === 'sim') {      // sim <games each> <part> <parts> [modelOverrideJson] [name]: play every game out, one part of the games per process
   const [, , , N0, part, parts, ov, name = 'sim'] = process.argv, { compile, play } = await import('../scripts/mlb-sim.js'), M = JSON.parse(fs.readFileSync(H + '/mlb_engine_model.json')); if (ov) Object.assign(M, JSON.parse(ov)); const R = compile(JSON.parse(fs.readFileSync(H + '/mlb_runs.json'))), out = [], t0 = Date.now(), from = M.from ?? '2025-04-01', to = M.to ?? '2027'; let bad = 0;
   walk((d, a, z, st) => {

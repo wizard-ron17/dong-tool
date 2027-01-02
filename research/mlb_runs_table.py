@@ -68,7 +68,12 @@ lo = lambda p: np.log(p / (1 - p)); LEV = [[0.0] * 7 for _ in range(7)]; ASK = [
 for j in range(6):
     a = np.array(ASK)[q.ev.astype(int).values, j]; z = q[a >= 0].assign(hit=a[a >= 0]); m = z.hit.mean(); z['x'] = lo(np.clip(z.groupby('bt').hit.transform('mean') * z.groupby('ft').hit.transform('mean') / m, 1e-4, .9))
     for w in range(7): v = z[z.w == w]; LEV[w][j] = round(float((lo(v.hit.mean()) - lo((1 / (1 + np.exp(-v.x))).mean())) * len(v) / (len(v) + 1500)), 4)
+# the home edge is biggest in the first inning (the visitors' starter is cold, the home one isn't): half of how much wider the home / away gap is then than in innings 2-6, 2024-25
+q = d[pa & (d.y < 2026) & (d.inning < 7)]; FIRST = [0.0] * 7
+for j in range(6):
+    a = np.array(ASK)[q.ev.astype(int).values, j]; z = q[a >= 0].assign(hit=a[a >= 0]); r = lambda one, top: lo(z[((z.inning == 1) == one) & (z.top.astype(bool) == top)].hit.mean()); FIRST[j] = round(float(((r(True, False) - r(True, True)) - (r(False, False) - r(False, True))) / 2), 4)
+print('first inning, home side', FIRST)
 print('pen by score (k bb hbp hr hit xb)', dict(zip(['early', 'down 5+', 'down 1-4', 'tied', 'up 1-3', 'up 4+', 'extras tied'], LEV)))
-J = {f'{k[0]}{k[1]}{k[2]}': [[int(x) for x in t] + [int(c)] for t, c in v.most_common()] for k, v in sorted(T.items())}; json.dump({'move': J, 'cut': ca, 'tail': TAIL, 'stay': STAY, 'lev': LEV}, open(H + '/mlb_runs.json', 'w'), separators=(',', ':'))
+J = {f'{k[0]}{k[1]}{k[2]}': [[int(x) for x in t] + [int(c)] for t, c in v.most_common()] for k, v in sorted(T.items())}; json.dump({'move': J, 'cut': ca, 'tail': TAIL, 'stay': STAY, 'lev': LEV, 'first': FIRST}, open(H + '/mlb_runs.json', 'w'), separators=(',', ':'))
 print(len(J), 'of 192 situations,', sum(len(v) for v in J.values()), 'endings,', os.path.getsize(H + '/mlb_runs.json') // 1000, 'KB; cut short', ca)
 for k in ('101', '100', '105', '125', '306', '700', '710'): print(k, J.get(k, [])[:5], sum(x[-1] for x in J.get(k, [])))

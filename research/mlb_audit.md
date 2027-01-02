@@ -99,8 +99,9 @@ Every game played out trip by trip. Checks on results only, 2,000 games each, ou
 | 1+ RBI | 29.9 / 29.8 | 29.8 / 29.4 |
 | H+R+RBI 2+ | 46.2 / 45.9 | 45.7 / 45.4 |
 
-Known gap: home sides score .05-.07 too few and away sides up to .11 too many. Constants (`form`, `run`, `rbi`) were picked on games before Aug 7. Good relievers in close games
-(`lev`) fixed most of the extra innings.
+The table is the first version; after it a hitter got a night of his own (`own`), and the home edge in the first inning went in (`first`: home sides really score .54-.60 in it, visitors
+.45-.49). `run` and `rbi` (.985) are flat stand-ins for pinch runners and for runs let in by errors. Tested and left out: easing off on hits and power (`damp`), no gain.
+Still open: on 2026 our prices are a little too spread out (slope of results on ours about .85-.9 on runs and RBIs, 1 is right).
 
 Bar, written before the closes were opened: main line within .002 log loss of the close and within 1.5 points of what hit; an addition needs a weight of .2+ and z 2+.
 The speed leak (a rookie's full-year sprint speed) is fixed: triples went from .1046 to .1049, still ahead of the close's .1073.
