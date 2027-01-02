@@ -179,7 +179,7 @@
   // after the prices). Only pairs whose 95% interval excludes zero are here;
   // everything else prices as independent. Positive = they rise together.
   const SGP_MLB = {
-    hrTeam:   0.039,   // two teammates' homers [+.026, +.052] — same pitcher, park, night (1.115x at typical prices)
+    hrTeam:   0.023,   // two teammates' homers: what makes the pair's PRICE come true on the engine's homer price, 2025 and 2026 (.031 and .015; research/mlb_homer_swap.py). Was .039, 4% high
     kBBSame: -0.152,   // one pitcher's K over and his BB over [-.199, -.111] — walks and Ks work against each other
     kHrOpp:  -0.072,   // a starter's K over and a homer off him [-.098, -.047] — the duel
     bbBBOpp: -0.065,   // the two starters' BB overs [-.133, -.003] — borderline, kept because it clears zero

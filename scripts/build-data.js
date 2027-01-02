@@ -7,6 +7,7 @@ import { fetchEspnLines, trackLine } from './espn-lines.js';
 import { batterZ, pitcherZ, gameZ, contactCounts, pulledAir, oddsConstants, hrProb } from './hr-odds.js';
 import { shut } from './mlb-roof.js';
 import { logSlate, gradeSlates, fetchKalshiHR } from './slate-log.js';
+import { BUENO_LIMIT, isBueno } from './mlb-homers.js';      // the engine reprices these boards right after this build
 
 const MLB          = 'https://statsapi.mlb.com/api/v1';
 const SEASON_START = '2026-03-25'; // true opening day — a single NYY@SF game (season opened a day before the full slate)
@@ -698,9 +699,6 @@ const CHALK_TOP = 15;
 // batter platoon, pitching vuln (starter + pen) and recent contact all sit in
 // the top 40% of the day's slate. The one idea that survived against Kalshi
 // (+6.5% ± 8.8 at the ask vs -4.1% for every bat, 945 picks), not yet proven.
-const BUENO_MAX_P = 0.10;      // longshots: about +900 or longer
-const BUENO_PCT   = 0.6;       // "green" = top 40% of the slate on each of the three
-const BUENO_LIMIT = 12;
 const POWER_FLOOR_MULT    = 1.25; // Chalk "proven power" = basePower ≥ this × the regular-hitter median HR/AB
 const PICKS_RATIO_MIN     = 0.7;
 const PICKS_RATIO_MAX     = 1.4;
@@ -1432,8 +1430,7 @@ async function computePicks(todaySchedule, bullpensMap, pitcherSeasonStats = {},
       const pPlat = pct(r => r.batterPlatoonRatio), pVuln = pct(vuln), pForm = pct(r => r.recentFormRatio);
       for (const r of rows) {
         r.green = { platoon: Math.round(pPlat(r) * 100) / 100, vuln: Math.round(pVuln(r) * 100) / 100, recent: Math.round(pForm(r) * 100) / 100 };
-        r.bueno = r.pHR != null && r.pHR < BUENO_MAX_P && r.recentFormRatio != null
-          && r.green.platoon >= BUENO_PCT && r.green.vuln >= BUENO_PCT && r.green.recent >= BUENO_PCT;
+        r.bueno = isBueno(r);
       }
     }
     const value = rows.filter(r => r.bueno).sort((a, b) => (b.pHR ?? 0) - (a.pHR ?? 0)).slice(0, BUENO_LIMIT);
@@ -3616,7 +3613,7 @@ async function main() {
   // yesterday's picks and score them against actual HR results. This runs before
   // fetchAll() so we have the old data in hand; we cross-reference after fetchAll
   // once dailyHRs is fully populated for the previous date.
-  let prevPicks = [], prevValue = [], prevDate = null, picksHistory = [], valueHistory = [], prevSchedule = [], schedHistory = [];
+  let prevPicks = [], prevValue = [], prevDate = null, prevHrGames = {}, picksHistory = [], valueHistory = [], prevSchedule = [], schedHistory = [];
   let prevBirthdays = [], birthdayHistory = [];
   let prevDueRows = [], dueStreaks = null, dueHistory = [];
   let prevReturning = [], prevJustBack = [], prevReturningHistory = [];
@@ -3629,6 +3626,7 @@ async function main() {
     const old = JSON.parse(raw);
     prevPicks    = old.picks       ?? [];
     prevValue    = old.value       ?? [];
+    prevHrGames  = old.hrGames     ?? {};
     prevDate     = old.todayDate   ?? null;
     picksHistory = old.picksHistory ?? [];
     schedHistory = old.schedHistory ?? [];
@@ -3797,6 +3795,7 @@ async function main() {
   computeHomerScores(todaySchedule, pitcherStats, bullpens);
   const batterKBB = await computeBatterKBB(todaySchedule, pitcherStats, batterDiscipline, batMeta, injuryStatus);
   const hrGames = computeHRMulti([freshPicks, freshValue], todaySchedule);
+  if (sameSlate) for (const g of todaySchedule) if (g.started && prevHrGames[g.gamePk]) hrGames[g.gamePk] = prevHrGames[g.gamePk];      // under way: what it was at first pitch (the engine's)
   console.log(`2+ HR / first HR: ${freshPicks.filter(r => r.p2HR != null).length} bats, first homer in ${Object.keys(hrGames).length} games`);
   console.log(`batter K/BB: ${batterKBB.length} bats priced`);
   freezeStartedHomer(todaySchedule, prevSchedule, sameSlate); // keep started games' Homer Score pre-game
@@ -3941,6 +3940,7 @@ async function main() {
           name:  playerNames[p.pid] ?? p.pid,
           score: Math.round(p.pickScore * 10) / 10,
           p:     p.pHR ?? null,              // fair P(HR) at bet time (the board's ranking since 2026-10-02)
+          ...(p.eng ? { eng: 1 } : {}),     // the engine's price (2027 on); without it, the old model's
           hr:    hrTotals[p.pid] ?? 0,      // season HR total at time of scoring
           hit:   !!(dayHRs[p.pid]),          // did they go deep that day?
           projected: p.projected ?? false,
@@ -3977,6 +3977,7 @@ async function main() {
         name:  playerNames[p.pid] ?? p.pid,
         score: Math.round((p.valueScore ?? 0) * 10) / 10,
         p:     p.pHR ?? null,                  // fair P(HR) at bet time
+        ...(p.eng ? { eng: 1 } : {}),
         green: p.green ?? null,                // Bueno's screen (2026-10-02 on): slate percentile of platoon, vuln, recent contact
         hr:    p.hrs ?? hrTotals[p.pid] ?? 0, // season HR when LISTED (bet-time)
         blastPct: p.blastPct != null ? Math.round(p.blastPct * 1000) / 10 : null, // % at bet-time

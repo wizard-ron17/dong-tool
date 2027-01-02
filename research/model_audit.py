@@ -252,32 +252,12 @@ def nfl_kickers():
         score("NFL", lab, f"o{K.LINES[y]}", t.p, t[y] > K.LINES[y], t.season.nunique(), tool="Kickers")
 
 
-# ── MLB (live graded history) ───────────────────────────────────────────────
-def mlb_live():
-    d = json.load(open(os.path.join(HERE, "..", "mlb", "data.json")))
-    rows = [(x["score"], float(x["hit"])) for day in d.get("picksHistory", []) for x in day["picks"]]
-    s, y = np.array([r[0] for r in rows]), np.array([r[1] for r in rows])
-    days = len(d.get("picksHistory", []))
-    RESULTS.append(dict(sport="MLB", market="HR Picks (Chalk)", line="1+ HR", tool="Picks", n=len(y), seasons=f"{days} live days",
-                        base=float(y.mean()), auc=auc(s, y), skill=None, brier_skill=None, ece=None,
-                        top10=float(y[s >= np.quantile(s, 0.9)].mean()), top10_priced=None, lift=None, bottom10=float(y[s <= np.quantile(s, 0.1)].mean()),
-                        note="live picks only (~16 a day, the top of the board), scored by pick score, not a probability; AUC is WITHIN the picks"))
-    print(f"  MLB HR Picks (live)  n {len(y)}  hit {y.mean() * 100:.1f}%  AUC within picks {auc(s, y):.3f}")
-    vr = [(x["score"], float(x["hit"])) for day in d.get("valueHistory", []) for x in day.get("value", [])]
-    if vr:
-        s2, y2 = np.array([r[0] for r in vr]), np.array([r[1] for r in vr])
-        RESULTS.append(dict(sport="MLB", market="HR Picks (Value)", line="1+ HR", tool="Picks", n=len(y2), seasons=f"{len(d['valueHistory'])} live days",
-                            base=float(y2.mean()), auc=auc(s2, y2), skill=None, brier_skill=None, ece=None, top10=None, top10_priced=None,
-                            lift=None, bottom10=None, note="live, within the Value list"))
-        print(f"  MLB HR Value (live)  n {len(y2)}  hit {y2.mean() * 100:.1f}%  AUC within {auc(s2, y2):.3f}")
-
-
 # The engine (1/02): every 2026 game replayed by the finished model from what was known before it, the real line-up and the closing total in.
 # First: node research/mlb_engine.mjs sim 4000 <0-4> 5 '{"tt":1}' site   (with B25=1: 2025's weights), and python3 research/mlb_record_truth.py
 def mlb_engine():
     C = os.path.join(HERE, ".cache/mlb_engine/"); T = json.load(open(C + "truth.json")); P = {}
-    BAT = dict(h=0, s1=1, d2=2, d3=3, tb=5, r=6, rbi=7, hrr=8, k=9, bb=10); ARM = dict(outs=0, k=1, h=2, bb=3, er=4)
-    L = [("b", "h", 1, "Hits", "Hits"), ("b", "h", 2, "2+ hits", "Hits"), ("b", "s1", 1, "Singles", "Hits"), ("b", "d2", 1, "Doubles", "Hits"), ("b", "d3", 1, "Triples", "Hits"), ("b", "tb", 2, "Total bases", "Total Bases"),
+    BAT = dict(h=0, s1=1, d2=2, d3=3, hr=4, tb=5, r=6, rbi=7, hrr=8, k=9, bb=10); ARM = dict(outs=0, k=1, h=2, bb=3, er=4)
+    L = [("b", "hr", 1, "Home run", "Picks"), ("b", "hr", 2, "2+ homers", "Picks"), ("b", "h", 1, "Hits", "Hits"), ("b", "h", 2, "2+ hits", "Hits"), ("b", "s1", 1, "Singles", "Hits"), ("b", "d2", 1, "Doubles", "Hits"), ("b", "d3", 1, "Triples", "Hits"), ("b", "tb", 2, "Total bases", "Total Bases"),
          ("b", "r", 1, "Runs", "Runs & RBIs"), ("b", "rbi", 1, "RBIs", "Runs & RBIs"), ("b", "hrr", 2, "H+R+RBI", "Runs & RBIs"), ("b", "k", 1, "Batter strikeouts", "Strikeouts"), ("b", "bb", 1, "Batter walks", "Walks"),
          ("a", "k", 6, "Pitcher strikeouts", "Strikeouts"), ("a", "bb", 2, "Pitcher walks", "Walks"), ("a", "outs", 18, "Pitcher outs", "Starters"), ("a", "h", 5, "Hits allowed", "Starters"), ("a", "er", 3, "Earned runs", "Starters")]
     add = lambda m, D, n, y: P.setdefault(m, []).append((sum(D[n:]), float(y >= n)))
@@ -294,7 +274,13 @@ def mlb_engine():
                 t = T["arm"].get(f"{g['g']}|{g['sp'][h]}")
                 for w, k, n, m, _ in L:
                     if w == "a" and t: add(m, g["arm"][h][k], n, t["y"][ARM[k]])
-    for m, n, w, tool in [(m, n, w, tool) for w, k, n, m, tool in L] + [("Stolen base", 1, "b", "Steals")]:
+    I = json.load(open(C + "in.json"))["pa"]; first = {}      # who hit each game's first homer: trips are in order
+    for g, b, e in zip(I["g"], I["b"], I["e"]):
+        if e == 4: first.setdefault(g, b)
+    for f in range(5):
+        for g in json.load(open(C + f"first-{f}.json")):      # the same replay, run again once the game kept count of it (1/02)
+            if g["d"] >= "2026": P.setdefault("First homer", []).extend((p, float(first.get(g["g"]) == b)) for h in (0, 1) for b, p in zip(g["ids"][h], g["first"][h]))
+    for m, n, w, tool in [(m, n, w, tool) for w, k, n, m, tool in L] + [("Stolen base", 1, "b", "Steals"), ("First homer", 1, "b", "Picks")]:
         A = np.array(P[m]); score("MLB", m, f"o{n - .5:g}" if w == "a" or n > 1 else "1+", A[:, 0], A[:, 1], 1, tool=tool,
               note="every 2026 game, starters only, replayed with what was known before first pitch and the closing total; parts of the model were chosen on games before Aug 7")
 
@@ -398,6 +384,6 @@ if __name__ == "__main__":
     print("NBA"); [guard(n, f) for n, f in (("threes", nba_threes), ("points", nba_points), ("ddtd", nba_ddtd), ("first", nba_first))]
     print("Final scores"); guard("finals", finals); guard("season", season)
     print("Soccer"); guard("soccer", soccer)
-    print("MLB"); guard("mlb", mlb_live); guard("mlb engine", mlb_engine)
+    print("MLB"); guard("mlb engine", mlb_engine)
     json.dump(RESULTS, open(os.path.join(HERE, "model_audit.json"), "w"), indent=1, default=float)
     print(f"\nwrote research/model_audit.json — {len(RESULTS)} markets")

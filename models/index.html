@@ -335,8 +335,9 @@
     'NBA|Double-double': 'Points, rebounds and assists each at 10+, independent once minutes are known, then blended with his own recent rate.',
     'NBA|Triple-double': 'The same three, all at 10+. A handful of players carry nearly all of it.',
     'NBA|First basket': 'Who wins the tip (the jumpers\' records), the betting line for the better offense, then, among his team\'s starters, his own first-basket record, his shot volume and his FG%. Even knowing the tip in advance wouldn\'t push this much higher: it\'s close to a lottery.',
-    'MLB|HR Picks (Chalk)': 'The Pick Score: base power, the pitcher\'s homer-proneness and pitch mix, platoon, park and weather. Scored <b>within</b> the ~16 best bats of each day, where every name is already a good one.',
-    'MLB|HR Picks (Value)': 'The longer-odds list: the same factors aimed at prices the market leaves long.',
+    'MLB|Home run': '<b>The game played out thousands of times</b>, batter by batter: his homers and hard contact, the starter and then the bullpen, lefty or righty, the park, the weather, his spot and the betting total. This is the price on Chalk and Value.',
+    'MLB|2+ homers': 'The same games, two or more.',
+    'MLB|First homer': 'The same games: who goes deep first. Top of the order helps, and so does batting first.',
     'MLB|Hits': '<b>Every trip to the plate, one at a time</b>: strikeout, walk, homer, then whether a ball in play falls. His record and the pitcher\'s, each pulled toward average, how hard he hits it, the park, the weather and the platoon side. His trips come from the spot he bats in and the runs his team is expected to score.',
     'MLB|2+ hits': 'The same night, two or more.',
     'MLB|Singles': 'The same trips to the plate, counting singles only. Contact bats who rarely strike out lead it.',
@@ -433,7 +434,7 @@
       ${m.auc != null && m.cal ? `<div class="cal">${m.cal.map(([k, pr, act]) => `<div class="cal-row"><span>board's ${k}</span><span>priced <b>${pc(pr)}</b></span><span>hit <b>${pc(act)}</b></span></div>`).join('')}</div>` : ''}
       ${(HOW[m.sport + '|' + m.market] ?? HOW[m.sport + '|' + g.ms[0].market]) ? `<div class="m-how">${HOW[m.sport + '|' + m.market] ?? HOW[m.sport + '|' + g.ms[0].market]}</div>` : ''}
       ${m.note ? `<div class="m-note">${esc(m.note)}</div>` : ''}
-      <div class="m-foot"><span>${m.n.toLocaleString()} ${m.sport !== 'MLB' ? 'walk-forward' : /^HR Picks/.test(m.market) ? 'graded' : 'replayed'} predictions</span><span>${typeof m.seasons === 'number' ? m.seasons + ' season' + (m.seasons === 1 ? '' : 's') : esc(m.seasons)}</span></div>
+      <div class="m-foot"><span>${m.n.toLocaleString()} ${m.sport !== 'MLB' ? 'walk-forward' : 'replayed'} predictions</span><span>${typeof m.seasons === 'number' ? m.seasons + ' season' + (m.seasons === 1 ? '' : 's') : esc(m.seasons)}</span></div>
     </div>`;
   }
 
@@ -481,7 +482,7 @@
     ['Soccer', 'Player cards vs closing lines', 'even', 'Premier League and MLS, 265 games this season, players who <b>started</b>: <b>.4291</b> vs <b>.4273</b> in England, <b>.4119</b> vs <b>.4107</b> in MLS, both too close to call. The two mixed did a little better than either. Books charge a lot here: their prices implied about <b>23%</b>, and about <b>15%</b> were booked.'],
     ['MLB', 'Hitter props vs closing lines (Aug 7 to Sep 27, 2026)', 'even', 'Seven weeks, log loss on each market\'s main line, ours then the close. Hits <b>.6616</b> / <b>.6610</b>, singles <b>.6784</b> / <b>.6781</b>, total bases <b>.6363</b> / <b>.6353</b>, homers <b>.3451</b> / <b>.3439</b>, strikeouts <b>.6614</b> / <b>.6617</b>, walks <b>.5981</b> / <b>.5977</b>, steals <b>.2603</b> / <b>.2601</b>, runs <b>.6495</b> / <b>.6479</b>, RBIs <b>.5987</b> / <b>.5974</b>: level, or a hair behind. Triples were ours (<b>.1055</b> / <b>.1073</b>), where few books post a price. Ours reads the market\'s own game total. We looked at these weeks several times while building, so the real test is April 2027.'],
     ['MLB', 'Starting pitcher props vs closing lines (Aug 7 to Sep 27, 2026)', 'mkt', 'About 1,370 starts. The close was sharper on outs (by <b>.018</b> of log loss), strikeouts (<b>.008</b>), earned runs (<b>.007</b>) and walks (<b>.006</b>), and hits allowed was close (<b>.005</b>). Books know pitch limits and plans we can\'t see.'],
-    ['MLB', 'Home runs vs Kalshi', 'even', 'Across the late-season slates, our HR prices and Kalshi\'s mid were close, one night slightly ours (<b>.458</b> vs <b>.467</b> log loss). Homer-adjacent markets (4+ total bases, 3+ hits+runs+RBIs) were priced fair.'],
+    ['MLB', 'Home runs vs Kalshi, 2026', 'mkt', 'Every start with a Kalshi price before the game, <b>13,053</b> of them: their mid <b>.3463</b>, ours <b>.3484</b>, our old homer price <b>.3492</b>. Closer, but the market was still sharper.'],
     ['MLB', 'Strikeouts vs Kalshi', 'mkt', 'On the one fully graded slate Kalshi\'s mid beat us (<b>.529</b> vs <b>.552</b>) on a high-strikeout night. That was the old strikeout model; the new one is graded against sportsbook closing lines above.'],
   ];
   const VERD = { us: ['v-us', 'Ours better'], mkt: ['v-mkt', 'Market better'], even: ['v-even', 'Even'], add: ['v-add', 'Market better, ours adds'] };

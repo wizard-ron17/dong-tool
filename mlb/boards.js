@@ -259,5 +259,7 @@
   const path = (nav) => { const t = NAV[nav].tabs.find(x => x[0] === st(nav).kind)[2], res = tabOf(nav) === 'results'; return (t ? '/' + t : '') + (res ? '/results' : ''); };
   /** /mlb/hits/doubles/results -> the board's market and tab. */
   function route(nav, parts) { const F = st(nav), t = NAV[nav].tabs.find(x => x[2] && parts.includes(x[2])); F.kind = (t || NAV[nav].tabs[0])[0]; F.tab = parts.includes('results') ? 'results' : null; }
-  window.MlbBoards = { NAV, K, load, live, rows, row, leg, top: (kind, n = 8) => rows(kind).slice(0, n).map(r => row(r.pid, kind)), open, render, home, path, route, games: () => live() ? E.games : [] };
+  /** Tonight's homer chance for a man in the expected nine against the starter he faces, or null. */
+  const homer = (pid, sp) => { if (live()) for (const g of E.games) for (const h of [0, 1]) if (String(g.arms[1 - h]?.id) === String(sp)) { const b = [...g.bats[h], ...(g.more || []).filter(x => x.h === h)].find(x => String(x.id) === String(pid)); if (b) return b.hr[0]; } return null; };
+  window.MlbBoards = { homer, NAV, K, load, live, rows, row, leg, top: (kind, n = 8) => rows(kind).slice(0, n).map(r => row(r.pid, kind)), open, render, home, path, route, games: () => live() ? E.games : [] };
 })();
