@@ -181,3 +181,16 @@ Third and last look at the closes, no betting total / with it, main lines (+- is
 
 Three looks at one seven-week window: read the hits allowed result as "may help", not proven. These closes are used up; the next grade is April 2027. Until then strikeouts, outs, walks and earned runs lean
 on the market's price, with ours beside it. Not tried: announced pitch limits and roles from team news (no free feed known), AAA rates for hitters just called up.
+
+### AAA rates for hitters (1/01)
+
+Every AAA game of the 606 hitters with under 600 big-league trips in 2021-23 (`mlb_farm_bats_fetch.py`), one number a branch, fading as he gets big-league trips. They carry over at about 80%: strikeouts .78 (z 10),
+walks .76 (z 5), homers .91 (z 5), hits .80 (z 2), hit by pitch .85 (z 3); doubles .57 and triples .82 are too thin to tell. Results on 2026 to Aug 6, before -> after:
+
+| Hitters | 1+ strikeout | 1+ walk | Home run | 1+ hit | 2+ bases |
+|---|---|---|---|---|---|
+| Under 200 trips (3,496 games) | .6468 -> .6407, t -4.6 | .5659 -> .5634, t -3.3 | .3058 -> .3051, t -.8 | .6788 -> .6782, t -1.3 | .6182 -> .6182 |
+| 200-600 | .6378 -> .6372 | .5827 -> .5825 | no change | .6720 -> .6717 | no change |
+| 600+ | no change | no change | .3635 -> .3634 | no change | no change |
+
+Left: a new hitter's 1+ strikeout still runs 2 points high (64.2 against 62.0) and his 1+ hit 1.4 low. The closes were not opened for this.

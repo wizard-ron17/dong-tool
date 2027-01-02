@@ -11,13 +11,13 @@ const ASK = [[0, 0, 0, 0, 0, -1, -1], [1, -1, -1, -1, -1, -1, -1], [0, 1, -1, -1
 const PARK_K = [300, 300, 60, 120, 400, 150, 60], BASE_K = [[60, 150], [120, 200], [250, 400], [220, 500], [400, 900], [250, 600], [200, 400]];      // for judging a park only: enough to take out who batted there
 const logit = (p) => Math.log(p / (1 - p)), expit = (x) => 1 / (1 + Math.exp(-x)), clip = (p) => Math.min(1 - 1e-5, Math.max(1e-5, p));
 
-const newState = () => ({ bat: {}, pit: {}, pen: {}, lg: [new Float64Array(W), new Float64Array(W)], park: {}, bf: {}, penL: {}, trips: {}, spd: {}, vel: {}, farm: {}, cal: new Float64Array(2 * J) });
+const newState = () => ({ bat: {}, pit: {}, pen: {}, lg: [new Float64Array(W), new Float64Array(W)], park: {}, bf: {}, penL: {}, trips: {}, spd: {}, vel: {}, farm: {}, farmB: {}, cal: new Float64Array(2 * J) });
 const two = (m, id) => m[id] ?? (m[id] = [new Float64Array(W), new Float64Array(W)]);      // [this season, last]
 /** A new season: this one becomes last one (and last one fades into it by `fade`). */
 function roll(st, fade = 0.6) {
   const r = (x) => { for (let i = 0; i < W; i++) { x[1][i] = x[0][i] + fade * x[1][i]; x[0][i] = 0; } };
   for (const m of [st.bat, st.pit, st.pen]) Object.values(m).forEach(r); r(st.lg); st.cal = st.cal.map((x) => x * 0.3);
-  for (const f of Object.values(st.farm)) for (let i = 0; i < 3; i++) f[i] *= 0.5;
+  for (const m of [st.farm, st.farmB]) for (const f of Object.values(m)) for (let i = 0; i < f.length; i++) f[i] *= 0.5;
   for (const b of Object.values(st.bf)) { b[2] = b[0] + fade * b[2]; b[3] = b[1] + fade * b[3]; b[0] = b[1] = 0; }
 }
 const LG_PRIOR = 8000, CAL_K = 300;      // trips of last season kept behind the league's rate; how slowly our own misses are believed
@@ -53,6 +53,11 @@ function velo(st, p) { const v = st.vel[p]; if (!v) return [0, 0]; const l = v[1
 function addFarm(st, p, n, k, bb) { const f = st.farm[p] ?? (st.farm[p] = [0, 0, 0]); f[0] += n; f[1] += k; f[2] += bb; }
 /** What AAA says about an arm we've hardly seen (strikeouts and walks only), fading as he faces big-league hitters. */
 function farm(st, p, j) { const f = st.farm[p]; if (!f || j > 1) return 0; const r = j ? 0.1 : 0.225, a = st.pit[p], n = a ? a[0][0] + a[1][0] : 0; return (logit((f[1 + j] + 100 * r) / (f[0] + 100)) - logit(r)) * 200 / (n + 200); }
+/** A hitter's AAA day: [trips, strikeouts, walks, hit by pitch, homers, hits, doubles, triples] -> each branch's tries and successes. */
+function addFarmBat(st, b, [n, k, bb, hp, hr, h, d2, d3]) { const f = st.farmB[b] ?? (st.farmB[b] = new Array(2 * J).fill(0)), c = n - k - bb - hp, x = [n, k, n - k, bb, n - k - bb, hp, c, hr, c - hr, h - hr, h - hr, d2 + d3, d2 + d3, d3]; for (let i = 0; i < x.length; i++) f[i] += x[i]; }
+const FARM_LG = [0.219, 0.146, 0.02, 0.046, 0.316, 0.256, 0.099], FARM_K = [60, 100, 300, 150, 300, 200, 100];      // AAA's own level, and how much of it to keep behind a short record
+/** What AAA says about a bat we've hardly seen, branch by branch, fading as he gets big-league trips. */
+function farmBat(st, b, j) { const f = st.farmB[b]; if (!f) return 0; const r = FARM_LG[j], a = st.bat[b], n = a ? a[0][0] + a[1][0] : 0; return (logit(clip((f[2 * j + 1] + FARM_K[j] * r) / (f[2 * j] + FARM_K[j]))) - logit(r)) * 200 / (n + 200); }
 /** A finished start: how many batters he faced. */
 function addStart(st, p, n) { const b = st.bf[p] ?? (st.bf[p] = [0, 0, 0, 0, null]); b[0]++; b[1] += n; b[4] = b[4] == null ? n : 0.7 * b[4] + 0.3 * n; }
 /** A starting batter's trips against what his spot usually gets: lifted for a pinch hitter, or not. same = he and the starter share a side. */
@@ -64,8 +69,8 @@ function lift(st, b, same, M) { const t = st.trips[b], L = M.lift; if (!L) retur
 function usualBF(st, p) { const b = st.bf[p]; if (!b) return 21; const n = b[0] + 0.5 * b[2], m = (b[1] + 0.5 * b[3] + 4 * 21.5) / (n + 4); return b[4] == null ? m : 0.75 * m + 0.25 * b[4]; }
 
 // What moves a branch. Each is 0 on an average night, so the league's rate is the starting point.
-const FEAT = ['one', 'bat', 'sp', 'pen', 'isPen', 'batL', 'same', 'sameL', 'home', 'park', 'tto2', 'tto3', 'slot', 'temp', 'wind', 'newBat', 'newArm', 'speed', ...CH.flatMap((c) => ['bat_' + c, 'arm_' + c]), 'velo', 'veloUp', 'farm'];
-const VX = FEAT.length - 3;
+const FEAT = ['one', 'bat', 'sp', 'pen', 'isPen', 'batL', 'same', 'sameL', 'home', 'park', 'tto2', 'tto3', 'slot', 'temp', 'wind', 'newBat', 'newArm', 'speed', ...CH.flatMap((c) => ['bat_' + c, 'arm_' + c]), 'velo', 'veloUp', 'farm', 'farmBat'];
+const VX = FEAT.length - 4;
 /** Which contact measures a branch uses. Blasts alone help homers, but add nothing once barrels and bat speed are in (1/01), so they are counted, not priced. */
 const QUAL = { k: [7, 8, 9], bb: [8, 9, 10], hr: [0, 3, 4, 6], hit: [1, 4], xb: [0, 2, 3], d3: [] };
 /** c = { b, p (the starter) or pt (a pen), pen, s, t (0-1: a pen's share of lefties), h, v, tto (0, 1, 2), slot, temp, wind } */
@@ -75,6 +80,7 @@ function feats(st, j, c, M) {
   const seen = (y) => y ? y[0][0] + y[1][0] : 0; x[15] = 100 / (seen(B) + 100); x[16] = c.pen ? 0 : 100 / (seen(A) + 100); if (j > 3) x[17] = ((st.spd[c.b] ?? 27.3) - 27.3) / 1.5;      // how little we've seen of each; sprint speed in ft/s
   if (j >= 3) { x[13] = (c.temp - 72) / 10; x[14] = c.wind / 10; }
   for (const i of QUAL[NODE[j]] || []) { { const b = lgRate(st, J + i), bl = logit(b), q = m.q[i]; x[18 + 2 * i] = dev(B, J + i, q[0], w, b, bl); x[19 + 2 * i] = dev(A, J + i, q[1], w, b, bl); } }
+  x[VX + 3] = farmBat(st, c.b, j);
   if (!c.pen && j < 2) { const [v, u] = velo(st, c.p); x[VX] = v; x[VX + 1] = u; x[VX + 2] = farm(st, c.p, j); }
   return { x, L };
 }
@@ -107,4 +113,4 @@ function night(st, g, M) {
   return out;
 }
 const atLeast = (D, n) => { let x = 1; for (let i = 0; i < n; i++) x -= D[i]; return Math.max(0, x); };
-export { CH, QUAL, NODE, FEAT, ASK, BRL, newState, roll, add, addPitches, addVelo, velo, addFarm, farm, newDay, addStart, addTrips, lift, usualPA, usualBF, lgRate, feats, odds, trip, night, drift, atLeast, parkDev, spread, NIGHT, ncdf, logit, expit };
+export { CH, QUAL, NODE, FEAT, ASK, BRL, newState, roll, add, addPitches, addVelo, velo, addFarm, farm, addFarmBat, farmBat, newDay, addStart, addTrips, lift, usualPA, usualBF, lgRate, feats, odds, trip, night, drift, atLeast, parkDev, spread, NIGHT, ncdf, logit, expit };

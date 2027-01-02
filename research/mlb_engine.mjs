@@ -11,6 +11,7 @@ const WX = Object.fromEntries(Object.keys(I.gm).map((g) => [g, wx(g)]));
 const SLOT = new Map(S.g.map((g, i) => [g * 1e6 + S.b[i] % 1e6, S.sl[i]]));
 const paRow = (i) => ({ b: P.b[i], p: P.p[i], pt: FIX(P.pt[i]), sp: P.sp[i], s: P.s[i], t: P.t[i], e: P.e[i], c: [P.q[i], P.cx[i], P.cz[i], P.cp[i], P.ch[i], P.cb[i], P.cf[i]], v: I.gm[P.g[i]][1] });
 const PXD = new Map(); I.px.d.forEach((d, i) => { const x = PXD.get(d); if (x) x[1] = i + 1; else PXD.set(d, [i, i + 1]); });
+const FARMB = new Map(); for (const f of fs.readdirSync(C + '../mlb_minors').filter((f) => /^bat-/.test(f))) for (const [p, v] of Object.entries(JSON.parse(fs.readFileSync(C + '../mlb_minors/' + f)))) for (const a of v) { if (!FARMB.has(a[0])) FARMB.set(a[0], []); FARMB.get(a[0]).push([+p, a.slice(1)]); }
 const FARM = new Map(); for (const f of fs.readdirSync(C + '../mlb_minors').filter((f) => /-11\.json$/.test(f))) for (const [p, v] of Object.entries(JSON.parse(fs.readFileSync(C + '../mlb_minors/' + f)))) for (const a of v) { if (!FARM.has(a[0])) FARM.set(a[0], []); FARM.get(a[0]).push([+p, a[3], a[4], a[6]]); }
 const SPD = JSON.parse(fs.readFileSync(C + 'sprint.json')), TH = new Map(), HAND = new Map(), BYD = new Map(); S.g.forEach((g, i) => { const d = S.d[i]; if (!BYD.has(d)) BYD.set(d, []); BYD.get(d).push(i); });
 for (let i = 0; i < N; i++) { TH.set(P.p[i], P.t[i]); const k = P.b[i]; if (!HAND.has(k)) HAND.set(k, [new Set(), new Set()]); HAND.get(k)[P.t[i]].add(P.s[i]); }      // the side he bats from against each hand (a fixed trait, known beforehand)
@@ -25,6 +26,7 @@ function walk(onDay, M) {
     const d = P.d[i]; let e = i; while (e < N && P.d[e] === d) e++; if (d.slice(0, 4) !== yr) { E.roll(st, FADE); yr = d.slice(0, 4); }
     if (d.slice(0, 4) !== st.y) { st.y = d.slice(0, 4); st.spd = { ...SPD[st.y - 2], ...SPD[st.y - 1] }; }      // past seasons only: this season's figure would hold games not played yet
     onDay(d, i, e, st); if (M) E.newDay(st, M); if (M) for (const k of BYD.get(d) || []) { const t = TH.get(S.sp[k]) ?? 0; E.addTrips(st, S.b[k], side(S.b[k], t) === t, S.pa[k], M, S.h[k], S.sl[k]); } const bf = new Map(), seen = new Map(); for (let x = i; x < e; x++) { const a = paRow(x); if (M && d > '2025-04-14') { const k = P.g[x] + '|' + a.b + '|' + a.p, n = seen.get(k) || 0; seen.set(k, n + 1); [a.temp, a.wind] = WX[P.g[x]]; a.h = P.top[x] ? 0 : 1; a.tto = a.sp ? n : 0; a.slot = SLOT.get(P.g[x] * 1e6 + a.b % 1e6) ?? 9; E.add(st, a, M); } else E.add(st, a); if (a.sp) { const k = P.g[x] + '|' + a.p; bf.set(k, (bf.get(k) || 0) + 1); } } for (const [k, n] of bf) E.addStart(st, k.split('|')[1], n);
+    for (const x of FARMB.get(d) || []) E.addFarmBat(st, x[0], x[1]);
     for (const x of FARM.get(d) || []) E.addFarm(st, x[0], x[1], x[2], x[3]);
     const q = PXD.get(d); if (q) for (let x = q[0]; x < q[1]; x++) { const r = {}; for (const k of ['b', 'p', 'pt', 'sp', 'n', 'sw', 'm', 'c', 'z', 'o', 'ch']) r[k] = I.px[k][x]; r.pt = FIX(r.pt); E.addPitches(st, r); }
     if (q) { const f = new Map(); for (let x = q[0]; x < q[1]; x++) { const p = I.px.p[x], y = f.get(p) ?? [0, 0]; y[0] += I.px.fn[x]; y[1] += I.px.fs[x]; f.set(p, y); } for (const [p, [n, s]] of f) E.addVelo(st, p, n, s); }
@@ -45,7 +47,7 @@ function gather(from) {
     for (let i = a; i < z; i++) {
       if (P.g[i] !== g0) { g0 = P.g[i]; seen.clear(); } const r = paRow(i), k = r.b + '|' + r.p, tto = seen.get(k) || 0; seen.set(k, tto + 1);
       const B = st.bat[r.b], A = r.sp ? st.pit[r.p] : st.pen[r.pt], [T, W] = WX[P.g[i]], cp = (x) => x ? [Float32Array.from(x[0]), Float32Array.from(x[1])] : null;
-      R.push({ ve: r.sp ? [...E.velo(st, r.p), E.farm(st, r.p, 0), E.farm(st, r.p, 1)] : [0, 0, 0, 0], g: P.g[i], b: r.b, nb: 100 / ((B ? B[0][0] + B[1][0] : 0) + 100), na: r.sp ? 100 / ((A ? A[0][0] + A[1][0] : 0) + 100) : 0, v: ((st.spd[r.b] ?? 27.3) - 27.3) / 1.5, d, e: r.e, sp: r.sp, B: cp(B), A: cp(A), lg, park: Float32Array.from({ length: J }, (_, j) => E.parkDev(st, r.v, r.s, j)), s: r.s, t: r.t, h: P.top[i] ? 0 : 1, tto, sl: SLOT.get(P.g[i] * 1e6 + r.b % 1e6) ?? 9, T, W });
+      R.push({ fb: Float32Array.from({ length: J }, (_, j) => E.farmBat(st, r.b, j)), ve: r.sp ? [...E.velo(st, r.p), E.farm(st, r.p, 0), E.farm(st, r.p, 1)] : [0, 0, 0, 0], g: P.g[i], b: r.b, nb: 100 / ((B ? B[0][0] + B[1][0] : 0) + 100), na: r.sp ? 100 / ((A ? A[0][0] + A[1][0] : 0) + 100) : 0, v: ((st.spd[r.b] ?? 27.3) - 27.3) / 1.5, d, e: r.e, sp: r.sp, B: cp(B), A: cp(A), lg, park: Float32Array.from({ length: J }, (_, j) => E.parkDev(st, r.v, r.s, j)), s: r.s, t: r.t, h: P.top[i] ? 0 : 1, tto, sl: SLOT.get(P.g[i] * 1e6 + r.b % 1e6) ?? 9, T, W });
     }
   }); return R;
 }
@@ -58,7 +60,7 @@ function table(R, j, k, w, qk) {
     const lg = r.lg[j], L = E.logit(lg), q = i * NF, same = r.s ? r.t : 1 - r.t; y[i] = E.ASK[r.e][j]; o[i] = L; X[q] = 1; X[q + 1] = dv(r.B, j, k[0], w, lg, L); X[q + (r.sp ? 2 : 3)] = dv(r.A, j, r.sp ? k[1] : k[2], w, lg, L); X[q + 4] = r.sp ? 0 : 1; X[q + 5] = r.s; X[q + 6] = same; X[q + 7] = same * r.s; X[q + 8] = r.h; X[q + 9] = r.park[j]; if (r.sp) { X[q + 10] = r.tto === 1 ? 1 : 0; X[q + 11] = r.tto >= 2 ? 1 : 0; } X[q + 12] = (r.sl - 5) / 4;
     X[q + 15] = r.nb; X[q + 16] = r.na; if (j > 3) X[q + 17] = r.v;
     if (j >= 3) { X[q + 13] = (r.T - 72) / 10; X[q + 14] = r.W / 10; }
-    if (j < 5) { X[q + NF - 3] = r.ve[0]; X[q + NF - 2] = r.ve[1]; if (j < 2) X[q + NF - 1] = r.ve[2 + j]; }
+    if (j < 5) { X[q + NF - 4] = r.ve[0]; X[q + NF - 3] = r.ve[1]; if (j < 2) X[q + NF - 2] = r.ve[2 + j]; } X[q + NF - 1] = r.fb[j];
     { for (const c of E.QUAL[E.NODE[j]] || []) { const b = r.lg[J + c], bl = E.logit(b); X[q + 18 + 2 * c] = dv(r.B, J + c, qk[c][0], w, b, bl); X[q + 19 + 2 * c] = dv(r.A, J + c, qk[c][1], w, b, bl); } }
   }); return { X, y, o, n, Q };
 }
