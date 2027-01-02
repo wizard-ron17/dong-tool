@@ -5,6 +5,7 @@
 
 import { fetchEspnLines, trackLine } from './espn-lines.js';
 import { batterZ, pitcherZ, gameZ, contactCounts, pulledAir, oddsConstants, hrProb } from './hr-odds.js';
+import { shut } from './mlb-roof.js';
 import { logSlate, gradeSlates, fetchKalshiHR } from './slate-log.js';
 
 const MLB          = 'https://statsapi.mlb.com/api/v1';
@@ -2272,12 +2273,24 @@ function windRead(toDeg, cf, spd) {
   if (a >= 130) return { dir: 'in', favors: null };
   return s > 0 ? { dir: 'cross to RF', favors: 'L' } : { dir: 'cross to LF', favors: 'R' };
 }
+// A moving roof: the boards still price it as shut, but the engine (build-mlb-engine.js) needs the chance it is, and the weather if it isn't.
+async function roofSky(g) {
+  if (g.lat == null || g.cfAzimuth == null) return;
+  try {
+    const h = (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=GMT&past_days=1`).then(r => r.json())).hourly;
+    const i = h?.time?.indexOf(g.gameDate.slice(0, 13) + ':00') ?? -1; if (i < 0) return;
+    const I = [i, i + 1, i + 2].filter(k => k < h.time.length), avg = (f) => I.reduce((s, k) => s + f(k), 0) / I.length;
+    let rain = 0; for (let k = Math.max(0, i - 3); k <= i + 3 && k < h.time.length; k++) rain += h.precipitation[k] || 0;
+    const temp = avg(k => h.temperature_2m[k]), p = shut(g.venueId, temp, rain);
+    if (p != null) g.weather.sky = { shut: Math.round(p * 1000) / 1000, temp: Math.round(temp), wind: Math.round(10 * avg(k => windAlongCF(h.wind_speed_10m[k], h.wind_direction_10m[k], g.cfAzimuth))) / 10 };
+  } catch (e) { /* no forecast: shut, as before */ }
+}
 // Attaches g.weather to each game and returns { venueName -> ratio } for Picks.
 async function fetchWeather(games) {
   const OM = 'https://api.open-meteo.com/v1/forecast';
   const byVenue = {};
   await Promise.all(games.map(async g => {
-    if (g.roofType && g.roofType !== 'Open') { g.weather = { roofed: true, ratio: 1 }; byVenue[g.venue] = { carry: 1, windForR: 0, windForL: 0, roofed: true }; return; }
+    if (g.roofType && g.roofType !== 'Open') { g.weather = { roofed: true, ratio: 1 }; byVenue[g.venue] = { carry: 1, windForR: 0, windForL: 0, roofed: true }; if (g.roofType === 'Retractable') await roofSky(g); return; }
     if (g.lat == null || g.cfAzimuth == null) { g.weather = null; return; }
     try {
       const q = `latitude=${g.lat}&longitude=${g.lon}&hourly=temperature_2m,relative_humidity_2m,surface_pressure,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=GMT`;

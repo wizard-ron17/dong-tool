@@ -21,7 +21,7 @@ export function addDay(m, D, M, hook, score = true) {
     for (const b of D.bats) addRun(m.run, { b: b.b, cat: b.cat, sp: b.sp, on: b.on, att: b.att, sb: b.sb, pa: b.pa });
     for (const a of D.arms) {
       if (a.gs) { m.use[a.p] = addLeash(m.use[a.p], a.pit, est.get(a.g + '|' + a.p) ?? a.pit); const t = m.trust[a.p] ?? [0, 0, 0, 0]; m.trust[a.p] = [0.93 * t[0] + 1, 0.93 * t[1] + (a.outs >= 18 ? 1 : 0), t[2] + a.bf, t[3] + a.k - a.bb]; } else { const p = m.pen[a.team] ??= {}; p[D.d] = (p[D.d] || 0) + a.pit; }
-      (m.out[a.p] ??= []).push([D.d, a.pit, a.gs, 0]);
+      (m.out[a.p] ??= []).push([D.d, a.pit, a.gs, 0, a.team, a.outs]);
     }
   }
   for (const [b, ...x] of D.farmB) E.addFarmBat(st, b, x); for (const [p, l, pit, gs, n, k, bb] of D.farmP) { if (l === 11) E.addFarm(st, p, n, k, bb); if (pit) (m.out[p] ??= []).push([D.d, pit, gs, 1]); }
@@ -38,10 +38,21 @@ export function starter(m, p, team, d, L) {
   const x = [1, U, on * (mx - 9), on * (la - 8.5), on * (l3 - 8.5), pen, pen * mx, (pen > 0) * Math.max(0, 4 - mx), 1 - on, (1 - on) * U, +(off > 60 && !!z), +!z, +(ns < 3), on * Math.max(0, 6 - mx), U * pen, +(mo === '03' || mo === '04'), +(mo === '09'), +(off <= 4 && !!z && !!z[2]), +(off === 5 && !!z && !!z[2]), pen3 - 1, fm, fm * (mx - 9), fm * Math.max(0, 6 - la)];
   return [rd(Math.min(105, Math.max(15, 10 * x.reduce((s, v, i) => s + v * L.b[i], 0))), 2), ns, rd(eff, 4), rd((t[1] + 5 * 0.37) / (t[0] + 5) - 0.37, 4), rd((t[3] + 150 * 0.135) / (t[2] + 150) - 0.135, 4)];
 }
+/** Is tonight's listed starter an opener, and who takes over? (research/mlb_bulk.py, same inputs in the same order.) Flagged when nothing in his last five outings passed 45 pitches. skip(id) = can't be him tonight: hurt, gone, or starting in the next two days.
+ *  -> null (an ordinary starter) or [[id, chance he's the long man], ...], likeliest first; what's left over is the whole pen */
+export function follower(m, p, team, d, K, skip = () => false) {
+  const own = (q) => (m.out[q] ?? []).filter((a) => !a[3] && a[0] < d && a[0].slice(0, 4) === d.slice(0, 4) && gap(a[0], d) <= 35), me = own(p).slice(-5); if (me.length < 3 || Math.max(...me.map((a) => a[1])) > K.max) return null;
+  const C = []; for (const q in m.out) { if (+q === +p || m.out[q].at(-1)[0] < before(d, K.back) || skip(+q)) continue; const h = own(q).filter((a) => a[4] === team && gap(a[0], d) <= K.back); if (!h.length) continue; const rest = gap(h.at(-1)[0], d), mx = Math.max(...h.slice(-4).map((a) => a[1])), gs = h.reduce((s, a) => s + a[2], 0) / h.length; if (rest < 3 || mx < K.min) continue;
+    const x = [1, rest === 3, rest === 4, rest === 5 || rest === 6, rest === 7 || rest === 8, rest >= 10, h.some((a) => !a[2] && a[5] >= 9), gs > 0 && gs < 1, gs === 1, (h.at(-1)[1] - 60) / 20, (mx - 75) / 20]; C.push([+q, Math.exp(x.reduce((s, v, i) => s + v * K.w[i], 0))]); }
+  const z = 1 + C.reduce((s, c) => s + c[1], 0); return C.map(([q, e]) => [q, e / z]).sort((a, b) => b[1] - a[1]);
+}
+/** An opener is pulled sooner than his own recent outings say (mlb_bulk.json's open, fitted in mlb_bulk_sim.mjs). */
+const short = (L, f) => f ? [rd(f > 2 ? f : L[0] * f, 2), ...L.slice(1)] : L;      // over 2 = an announced plan, in pitches
 /** Tonight. g = { pk, v (park), d, temp, wind (mph toward center, minus = in), sides: [away, home] each { team, opp, sp (the starter they FACE), spT ('L' / 'R'), cat (the catcher they face), runs (what the market expects them to score, if known), bats: 9 x { b, s ('L' / 'R' / 'S') } } }.
+ *  A side facing an opener carries opener: mlb_bulk.json's open (or the pitches an announced plan gives him), and bulk: { p, q }, the long man behind the opener they face and his chance of coming in; -> r.arm2[side], his line if he does.
  *  C = { M, R (compiled runs), L (mlb_leash.json), S (mlb_steal.json), N } -> mlb-sim.js's result, with sb: [side][spot] the chance of 1+ steal. */
 export function price(m, g, C) {
-  newYear(m, g.d.slice(0, 4)); const sides = g.sides.map((x) => { const t = m.th[x.sp] ?? (x.spT === 'L' ? 1 : 0), l = m.st.penL[x.opp], tl = l ? l[1] / l[0] : 0.27; return { sp: x.sp, tSp: t, opp: x.opp, runs: x.runs, leash: starter(m, x.sp, x.opp, g.d, C.L), bats: x.bats.map((b) => ({ b: b.b, s: side(m, b.b, t, b.s), sPen: side(m, b.b, 0, b.s) * (1 - tl) + side(m, b.b, 1, b.s) * tl })) }; });
+  newYear(m, g.d.slice(0, 4)); const sides = g.sides.map((x) => { const t = m.th[x.sp] ?? (x.spT === 'L' ? 1 : 0), l = m.st.penL[x.opp], tl = l ? l[1] / l[0] : 0.27; return { sp: x.sp, tSp: t, opp: x.opp, runs: x.runs, leash: short(starter(m, x.sp, x.opp, g.d, C.L), x.opener), ...(x.bulk ? { bulk: { ...x.bulk, t: m.th[x.bulk.p] ?? 0, s: x.bats.map((b) => side(m, b.b, m.th[x.bulk.p] ?? 0, b.s)), leash: starter(m, x.bulk.p, x.opp, g.d, C.L) } } : {}), bats: x.bats.map((b) => ({ b: b.b, s: side(m, b.b, t, b.s), sPen: side(m, b.b, 0, b.s) * (1 - tl) + side(m, b.b, 1, b.s) * tl })) }; });
   const r = playNight(m.st, { pk: g.pk, v: g.v, temp: g.temp, wind: g.wind, sides }, C.M, C.R, C.N ?? 10000); r.sb = g.sides.map((x, h) => x.bats.map((b, i) => steal(m.run, { b: b.b, cat: x.cat, sp: x.sp, L: sides[h].tSp, h, slot: i + 1 }, C.S))); r.leash = sides.map((x) => x.leash); return r;
 }
 // The memory as JSON: numbers cut to what matters, arrays brought back as the typed arrays the engine expects.

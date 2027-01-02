@@ -1,0 +1,31 @@
+name: MLB engine test
+
+# Does the daily engine run on GitHub's machines? Reads real days from the real sources and prices a saved September slate. Commits nothing.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Three days read and added, one slate priced, then a second run that should add nothing
+        run: |
+          mkdir -p /tmp/o
+          curl -sSf "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/58475cdc/mlb/data.json" -o /tmp/d.json
+          node -e "
+            const fs = require('fs'), d = JSON.parse(fs.readFileSync('/tmp/d.json')); for (const g of d.todaySchedule) g.started = false; fs.writeFileSync('/tmp/d.json', JSON.stringify(d));
+            const m = JSON.parse(fs.readFileSync('research/mlb_live_start.json')); m.d = '2026-09-23'; fs.writeFileSync('/tmp/s.json', JSON.stringify(m)); console.log('slate', d.todayDate, d.todaySchedule.length, 'games')"
+          time node scripts/build-mlb-engine.js --data /tmp/d.json --state /tmp/s.json --out /tmp/o --now 2026-09-27T12:00:00Z | tee /tmp/1.txt
+          node scripts/build-mlb-engine.js --data /tmp/d.json --state /tmp/o/engine-state.json --out /tmp/o --now 2026-09-27T12:00:00Z | tee /tmp/2.txt
+          grep -q "(3 days added)" /tmp/1.txt && ! grep -q "days added" /tmp/2.txt
+          node -e "
+            const j = JSON.parse(require('fs').readFileSync('/tmp/o/engine.json')); if (j.games.length < 10 || j.notes.some((n) => /waits|schedule/.test(n))) { console.error(j.games.length, j.notes); process.exit(1); }
+            for (const g of j.games) console.log(g.away, '@', g.home, g.runs.join(' - '), 'win', g.win, g.how.join('/'), g.roof ?? '', g.arms.map((a) => a.n + (a.then ? ' > ' + a.then.n + ' ' + a.then.chance : '')).join(' v '))"
