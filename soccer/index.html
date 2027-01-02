@@ -457,6 +457,7 @@
   .cp-res.void { opacity: 0.5; }
   .cp-res.pend .cp-res-tag, .cp-res.live .cp-res-tag { color: var(--gold); }
   .cp-res.live { border-color: rgba(240, 192, 64, 0.35); }
+  @media (max-width: 560px) { .cp-res { grid-template-columns: 1fr 3rem 4.2rem 4.1rem; } .cp-res-proj { display: none; } }
   .t3-note { font-size: 0.72rem; color: var(--muted); line-height: 1.45; margin-top: 0.8rem; }
   .sc-pre { font-family: var(--font-d); font-weight: 700; font-size: 0.63rem; letter-spacing: 0.06em; padding: 0.1rem 0.34rem; border-radius: 4px; color: var(--pos-g); background: color-mix(in srgb, var(--pos-g) 16%, transparent); }
   @media (max-width: 640px) { .sc-when .sc-pre { display: block; width: max-content; margin: 0 auto 0.15rem; } }     /* its own line: beside the draw and total it crushed both teams */
@@ -1529,7 +1530,7 @@
         <div class="pb-info">
           <div class="pb-nm">${esc(r.name)}${posBadge(r.pos)}</div>
           <div class="pb-line">${lgMark(r.lg, 'fun')}${logoImg(r.team, 'pb-logo')} ${esc(r.team)} ${r.home ? 'vs' : '@'} ${esc(r.opp)} · ${dayLabel(etDay(r.start))} · <b class="due-od">${Odds.inline(r.p)}</b> ${K.verb}</div>
-          <div class="pb-line">${r.last ? `last: ${dayLabel(r.last)}` : 'none in the games we have'} · a 1-in-${oneIn(r)} dry spell at that price</div>
+          <div class="pb-line">${r.last ? `last: ${dayLabel(r.last)}` : r.gap ? 'at least: an earlier cup game has no record' : 'none in the games we have'} · a 1-in-${oneIn(r)} dry spell at that price</div>
         </div>
         <div class="pb-price"><span class="pb-odds dog">${r.n}${r.more ? '+' : ''}</span><span class="pb-pct">games without</span></div>
       </div>`).join('');
@@ -1600,7 +1601,7 @@
     const rows = list.filter(b => b.game && b.res?.min).map(b => `<div class="cp-res ${b.res.g ? 'hit' : 'miss'}">
         <span class="cp-res-nm">${esc(b.name)} 🎂<span class="cp-res-tm">${esc(b.team)} ${b.game.home ? 'vs' : '@'} ${esc(b.game.opp)} · turned ${b.turning}</span></span>
         <span class="cp-res-line">${b.p ? Odds.am(b.p) : ''}</span><span class="cp-res-proj">${b.res.min}'</span><span class="cp-res-act">${b.res.g} G · ${b.res.a} A</span><span class="cp-res-tag">${b.res.g ? 'SCORED' : 'NO GOAL'}</span></div>`).join('');
-    return (rows ? `<div class="cp-res head"><span class="cp-res-nm">Player</span><span class="cp-res-line">To score</span><span class="cp-res-proj">Min</span><span class="cp-res-act">Line</span><span class="cp-res-tag"></span></div>${rows}` : '<div class="empty">Birthday games this week grade here once they\'re played.</div>')
+    return (rows ? `<div class="cp-res head"><span class="cp-res-nm">Player</span><span class="cp-res-line">Price</span><span class="cp-res-proj">Min</span><span class="cp-res-act">Line</span><span class="cp-res-tag"></span></div>${rows}` : '<div class="empty">Birthday games this week grade here once they\'re played.</div>')
       + `<div class="bd-sec">Do birthday boys score?<span>since ${st.since}</span></div><div class="bd-stat">${tile(pc(on.hit), 'scored on the day')}${tile(pc(on.p), 'our price said')}${tile(on.games, 'birthday starts')}${tile((on.hit / on.p).toFixed(2) + 'x', 'vs our price')}</div>
       <p style="font-size:0.729rem;color:var(--muted);line-height:1.55;margin:0.6rem 0 0">No. Starters scored on <b>${on.goals}</b> of ${on.games} birthdays, about what we'd have priced with no idea what day it was. The three days either side say the same (${pc(near.hit)} against ${pc(near.p)}, ${near.games.toLocaleString()} starts). Birth dates come from today's squads, so men who have left these leagues aren't counted.</p>`;
   }

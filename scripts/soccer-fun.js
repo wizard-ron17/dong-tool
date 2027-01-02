@@ -14,12 +14,13 @@ const read = (u, d) => { try { return JSON.parse(fs.readFileSync(u, 'utf8')); } 
 const FUN = read(new URL('../research/soccer_fun.json', import.meta.url), { due: {}, bday: { rec: {} } });
 const MS = { g: { every: 25, within: 3, label: 'Goals' }, a: { every: 25, within: 3, label: 'Assists' }, gp: { every: 100, within: 3, label: 'Games' } };
 const MS_CUP = { g: { every: 10, within: 2, label: 'Goals' }, a: { every: 10, within: 2, label: 'Assists' }, gp: { every: 50, within: 2, label: 'Games' } };
-const PER_BUILD = 350;            // careers read a build: a new season's fill takes two or three, and ESPN starts refusing a faster crawl
+const PER_BUILD = 350, BUDGET = 45e3;      // careers read a build, and the time they may take (lineups wait on this build): a new season's fill takes a few, and ESPN starts refusing a faster crawl
+const ALL_STARS = '9817';                   // MLS All-Stars: an exhibition, filed under usa.1 like a club
 
 /** ESPN's answer; null only when it says there is none (404). Anything else throws, so a refusal is never read as a zero. */
 async function core(url) {
   for (let i = 0; ; i++) {
-    let r = null; try { r = await fetch(url.replace('http:', 'https:')); } catch (e) { /* dropped */ }
+    let r = null; try { r = await fetch(url.replace('http:', 'https:'), { signal: AbortSignal.timeout(8000) }); } catch (e) { /* dropped */ }
     if (r?.ok) return r.json(); if (r?.status === 404) return null;
     if (i === 2) throw new Error(`${r?.status || 'no answer'} ${url}`);
     await new Promise(ok => setTimeout(ok, 1500 * (i + 1)));
@@ -30,7 +31,7 @@ export async function careerBefore(pid, espn, season) {
   const j = await core(`${CORE}/athletes/${pid}/statisticslog?limit=100`), sum = [0, 0, 0];
   const refs = new Set((j?.entries || []).flatMap(e => e.statistics.filter(s => s.type === 'team').map(s => s.statistics.$ref)));
   for (const u of refs) {
-    const m = u.match(/leagues\/([^/]+)\/seasons\/(\d+)\//); if (!m || m[1] !== espn || +m[2] >= season) continue;
+    const m = u.match(/leagues\/([^/]+)\/seasons\/(\d+)\/.*?teams\/(\d+)\//); if (!m || m[1] !== espn || +m[2] >= season || m[3] === ALL_STARS) continue;
     const s = Object.fromEntries(((await core(u))?.splits?.categories || []).flatMap(c => c.stats.map(x => [x.name, x.value])));
     ['appearances', 'totalGoals', 'goalAssists'].forEach((k, i) => { sum[i] += s[k] || 0; });
   }
@@ -43,8 +44,8 @@ export async function buildFun({ L, file, dir, season, today, rosters, squad, st
   const men = new Map(); for (const [team, list] of rosters) for (const a of list || []) men.set(String(a.id), { pid: String(a.id), name: a.displayName, team, pos: squad[a.id]?.pos || null, hs: squad[a.id]?.hs || 0, bd: a.dateOfBirth?.slice(0, 10) || null });
   // ── careers ──
   let car = read(file('career.json'), null); if (car?.before !== season) car = { before: season, p: {} };
-  const need = [...men.keys()].filter(p => !car.p[p]).sort((a, b) => (state.players[b]?.g || 0) - (state.players[a]?.g || 0)).slice(0, PER_BUILD); let bad = 0;
-  await pool(need, 8, async (pid) => { if (bad > 15) return; try { car.p[pid] = await careerBefore(pid, L.espn, season); } catch (e) { bad++; } });
+  const need = [...men.keys()].filter(p => !car.p[p]).sort((a, b) => (state.players[b]?.g || 0) - (state.players[a]?.g || 0)).slice(0, PER_BUILD); let bad = 0; const t0c = Date.now();
+  await pool(need, 8, async (pid) => { if (bad > 15 || Date.now() - t0c > BUDGET) return; try { car.p[pid] = await careerBefore(pid, L.espn, season); } catch (e) { bad++; } });
   fs.writeFileSync(file('career.json'), JSON.stringify(car));
   const career = (pid) => { const c = car.p[pid], s = state.players[pid]; return c && { gp: c[0] + (s?.gp || 0), g: c[1] + (s?.g || 0), a: c[2] + (s?.a || 0) }; };
   // ── milestones: the chases, and the ones reached this season ──
@@ -70,14 +71,15 @@ export async function buildFun({ L, file, dir, season, today, rosters, squad, st
   const G = {}; let from = '9999';        // who set up each goal, by game (soccer-links.js); a game before it starts says nothing
   for (const f of fs.readdirSync(dir).filter(f => /(^|-)links(-prior)?\.json$/.test(f))) { const j = read(new URL(f, dir), {}); Object.assign(G, j.games || {}); if (j.from && j.from < from) from = j.from; }
   const made = (a) => a[1] < from ? null : (G[a[0]]?.[1] || '').split(',').some(x => x.split(':')[1] === a.pid);
-  const DUE = { g: [(r) => r.p, (a) => a[5] + a[7] > 0], as: [(r) => r.as?.[0], made], cd: [(r) => r.cd?.[0], (a) => a[13] == null ? null : a[13] > 0] }, due = { g: [], as: [], cd: [] };
+  // null = ESPN has no scorers, or no cards, for that game (some cup games). A game missing from the links had no assist in it: they keep only games with one
+  const DUE = { g: [(r) => r.p, (a) => a[11] ? null : a[5] + a[7] > 0], as: [(r) => r.as?.[0], made], cd: [(r) => r.cd?.[0], (a) => a[13] == null ? null : a[13] > 0] }, due = { g: [], as: [], cd: [] };
   const soonest = new Map(); for (const r of rows) if (Date.parse(r.start) > Date.now() && r.pos !== 'GK' && !(soonest.get(r.pid)?.start <= r.start)) soonest.set(r.pid, r);
   for (const r of soonest.values()) for (const [k, [price, hit]] of Object.entries(DUE)) {
     const p = price(r), A = apps[r.pid]?.apps || []; if (!(p > 0)) continue;
-    let n = 0, last = null, open = true;
-    for (let i = A.length - 1; i >= 0; i--) { const h = hit(Object.assign([...A[i]], { pid: r.pid })); if (h == null && k === 'as') break; if (h) { last = A[i][1]; open = false; break; } n++; }
-    if (n < 3 || n * p < 1 || (open && n < 20)) continue;       // a few games with none on record isn't a drought, it's a new man
-    due[k].push({ pid: r.pid, name: r.name, team: r.team, opp: r.opp, home: r.home, pos: r.pos, hs: r.hs, gid: r.gid, start: r.start, n, ...(open ? { more: 1 } : {}), last, p });
+    let n = 0, last = null, open = true, gap = false;
+    for (let i = A.length - 1; i >= 0; i--) { const h = hit(Object.assign([...A[i]], { pid: r.pid })); if (h == null) { gap = true; break; } /* not known: the run is at least this long */ if (h) { last = A[i][1]; open = false; break; } n++; }
+    if (n < 3 || n * p < 1 || (open && !gap && n < 20)) continue;       // a few games with none on record isn't a drought, it's a new man
+    due[k].push({ pid: r.pid, name: r.name, team: r.team, opp: r.opp, home: r.home, pos: r.pos, hs: r.hs, gid: r.gid, start: r.start, n, ...(open ? { more: 1, ...(gap ? { gap: 1 } : {}) } : {}), last, p });
   }
   for (const k of Object.keys(due)) due[k].sort((a, b) => b.p - a.p);
   // ── birthdays ──
@@ -90,6 +92,6 @@ export async function buildFun({ L, file, dir, season, today, rosters, squad, st
       p: r?.p ?? was?.g ?? null, rec: FUN.bday.rec[m.pid] || null, res: box ? { min: box[5], g: box[6], a: box[7] } : null });
   }
   birthdays.sort((a, b) => a.day.localeCompare(b.day) || (b.game ? 1 : 0) - (a.game ? 1 : 0) || a.name.localeCompare(b.name));
-  console.log(`Watch lists: due ${Object.entries(due).map(([k, v]) => `${k} ${v.length}`).join(', ')}; ${milestones.length} milestone chases, ${log.reached.length} reached; ${birthdays.length} birthdays; careers ${Object.keys(car.p).length}/${men.size}${bad ? `, ${bad} not read (tried again next build)` : ''}`);
+  console.log(`Watch lists: due ${Object.entries(due).map(([k, v]) => `${k} ${v.length}`).join(', ')}; ${milestones.length} milestone chases, ${log.reached.length} reached; ${birthdays.length} birthdays; careers ${Object.keys(car.p).length}/${men.size} (${need.length ? `${Math.round((Date.now() - t0c) / 1e3)}s` : 'none to read'})${bad ? `, ${bad} not read (tried again next build)` : ''}`);
   const { rec, ...bd } = FUN.bday; return { due, dueTest: FUN.due, milestones, rungs: R, reached: log.reached.slice(0, 80), birthdays, bday: bd };
 }
