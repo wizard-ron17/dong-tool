@@ -139,3 +139,6 @@ priced 5.20%, right in every tenth. Strikeout stuff varies by night (`sharp` .24
 
 Bar, written before the pitcher closes were opened: each pitcher's main line pooled (the line most books post), log loss within .004 of the close (about 1,000 starts, so the noise is larger than for hitters)
 and within 2 points of what hit; weight .2+ beside the market with z 2+ = adds.
+
+Before the look two things changed, on results before Aug 7: a home term beside the total (the line gives home sides .34 more runs, they really score .05 more because they skip the ninth when ahead; home
+was 4.63 against a real 4.51, now 4.53), and the hook learned the third, fourth and sixth innings. Known miss: 16+ outs 47.8 against 49.9 on 2026 (49.7 / 50.8 on 2025).

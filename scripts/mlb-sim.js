@@ -9,7 +9,7 @@ export const leash = (t) => t ? [(t[1] + 1.5 * 82) / (t[0] + 1.5), t[2], (t[1] +
 /** The chance he's pulled before the next batter (research/mlb_hook.py, same inputs in the same order). L = [usual pitches, starts this season], lead = his side's. */
 export function pull(b, pc, L, n, fresh, runs, ir, on, lead, inn, outs) {
   const a = (pc - L[0]) / 10; let z = b[0] + b[1] * a + b[2] * Math.max(0, a + 1.5) + b[3] * Math.max(0, a) + b[4] * Math.max(0, (pc - 95) / 10) + b[9] * Math.min(runs, 7) + b[10] * Math.min(ir, 5) + b[16] * (L[0] - 82) / 10;
-  if (fresh) z += b[5] + b[6] * a; else { z += b[11] * on; if (on > 1) z += b[12]; } if (n >= 18) z += b[7]; if (n === 18) z += b[8]; if (lead >= 5 || lead <= -5) z += b[13]; if (lead < 0) z += b[14]; if (inn >= 7) z += b[15]; if (L[1] < 3) z += b[17]; if (L[0] < 60) z += b[18]; if (inn === 5 && !fresh) { z += b[19]; if (lead > 0) z += b[20]; } if (fresh && inn > 5 && inn < 9) z += b[15 + inn]; z += b[24] * outs; return 1 / (1 + Math.exp(-z));
+  if (fresh) z += b[5] + b[6] * a; else { z += b[11] * on; if (on > 1) z += b[12]; } if (n >= 18) z += b[7]; if (n === 18) z += b[8]; if (lead >= 5 || lead <= -5) z += b[13]; if (lead < 0) z += b[14]; if (inn >= 7) z += b[15]; if (L[1] < 3) z += b[17]; if (L[0] < 60) z += b[18]; if (inn === 5 && !fresh) { z += b[19]; if (lead > 0) z += b[20]; } if (fresh && inn > 5 && inn < 9) z += b[15 + inn]; z += b[24] * outs; if (fresh) { if (inn === 5) z += b[26]; } else if (inn === 4) z += b[25]; else if (inn < 4) z += b[27]; else if (inn === 6) z += b[28]; return 1 / (1 + Math.exp(-z));
 }
 /** mlb_runs.json -> flat tables. A situation = (bases * 3 + outs) * 8 + what the trip became. */
 export function compile(J, hook) {
@@ -31,7 +31,7 @@ export function play(st, g, M, R, N = 10000) {
   const F = 13, form = M.form ?? 0.5, own = M.own ?? 0, vary = form * form + own * own, GRID = Array.from({ length: F }, (_, i) => (i - 6) / 2), P = new Float64Array(2 * 10 * 11 * F * 8), idx = (s, b, k, f) => (((s * 10 + b) * 11 + k) * F + f) * 8, keep = new Float64Array(2 * 9 * 8);
   g.sides.forEach((S, h) => {
     const l = st.penL[S.opp], tl = l ? (l[1] + 60) / (l[0] + 220) : 0.27, base = { h, v: g.v, temp: g.temp ?? 72, wind: g.wind ?? 0 };
-    const env = new Array(7).fill(0).map((_, j) => S.x === undefined || !M.env ? 0 : M.env[0][j] + M.env[1][j] * S.x);
+    const env = new Array(7).fill(0).map((_, j) => S.x === undefined || !M.env ? 0 : M.env[0][j] + M.env[1][j] * S.x + (M.env[2]?.[j] ?? 0) * (h - 0.5));
     for (let b = 0; b < 10; b++) {
       const B = S.bats[b] ?? { b: -1, s: 0.4, sPen: 0.4 }, c = { ...base, b: B.b, slot: b < 9 ? b + 1 : 9 }, pen = odds(st, { ...c, pen: 1, pt: S.opp, t: tl, s: B.sPen ?? B.s, tto: 0 }, M);      // the tenth man is whoever comes off the bench
       for (let k = 0; k < 11; k++) { const z = k === 10 ? odds(st, { ...c, p: S.sp, t: S.tSp, s: B.s, tto: 0 }, M).map((x, j) => x + env[j] + (M.first ?? 1) * (h ? 1 : -1) * R.first[j]) : k > 2 ? pen.map((x, j) => x + env[j] + (M.lev ?? 1) * R.lev[k - 3][j]) : odds(st, { ...c, p: S.sp, t: S.tSp, s: B.s, tto: k }, M).map((x, j) => x + env[j]); GRID.forEach((t, f) => { const q = spread(z, M, t, vary), o = idx(h, b, k, f); let s = 0; for (let e = 0; e < 8; e++) { s += q[e]; P[o + e] = s; } P[o + 7] = 1; }); }
