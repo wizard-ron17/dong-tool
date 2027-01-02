@@ -1,12 +1,11 @@
 """Stolen bases, a price: 1+ steal for every starting batter, walk-forward.   python3 research/mlb_steal.py
 Chance he's on first x he goes x he's safe, each from the days before: his attempts and success per time on first (this season, last at part), the other
-catcher's and starter's record against runners, hands, slot, home. Fitted on 2025 (2024 is history), judged on 2026. Writes .cache/mlb_engine/steal.parquet."""
-import glob, os, numpy as np, pandas as pd
+catcher's and starter's record against runners, hands, slot, home. Fitted on 2025 (2024 is history), judged on 2026. Writes .cache/mlb_engine/steal.parquet,
+mlb_steal.json (the weights; scripts/mlb-steal.js computes the same inputs) and .cache/mlb_engine/steal.json for the parity check (research/mlb_steal_parity.mjs)."""
+import glob, json, os, numpy as np, pandas as pd
 H = os.path.dirname(os.path.abspath(__file__)); C = H + '/.cache/'
 B = pd.concat(pd.read_parquet(f) for f in sorted(glob.glob(C + 'mlb_bat/*.parquet'))); B['team'], B['opp'] = B.team.replace('OAK', 'ATH'), B.opp.replace('OAK', 'ATH')
 B['on'] = B.h - B.d2 - B.d3 - B.hr + B.bb + B.hbp; B['att'] = B.sb + B.cs; B['n'] = 1
-hand = {}
-for f in glob.glob(C + 'savant_pa/*_pit.parquet')[:0]: pass
 P = pd.concat([x[['pitcher', 'p_throws']] for x in (pd.read_parquet(f) for f in glob.glob(C + 'savant_pa/*.parquet') if '_pit' not in f) if len(x)]).drop_duplicates('pitcher').set_index('pitcher').p_throws
 def prior(d, key, cols):
     """Sums of cols per key over earlier days: this season, and last season whole."""
@@ -33,3 +32,6 @@ auc = lambda y, p: (pd.Series(p).rank().values[y == 1].sum() - y.sum() * (y.sum(
 print('weights', '  '.join(f'{n[2:]} {v:.2f} ({q:.1f})' for n, v, q in zip(['x_one'] + X, b, z))); y = te.y.values; print(f'2026: {len(te)} starters, stole {100*y.mean():.1f}%, priced {100*te.p.mean():.1f}%, AUC {auc(y, te.p.values):.3f}, log loss {ll(te.p.values, y):.4f} (everyone the same {ll(np.full(len(y), y.mean()), y):.4f})')
 q = pd.qcut(te.p, 10, labels=False); print('tenths priced', (100 * te.p.groupby(q).mean()).round(1).tolist(), '\n       stole ', (100 * te.y.groupby(q).mean()).round(1).tolist()); a = te[te.date < '2026-05-01']; print(f'April: priced {100*a.p.mean():.1f}, stole {100*a.y.mean():.1f}')
 S[S.date >= '2025-04-15'][['date', 'game_pk', 'pid', 'p', 'y']].to_parquet(C + 'mlb_engine/steal.parquet')
+json.dump({'names': ['one'] + [x[2:] for x in X], 'b': [float(x) for x in b]}, open(H + '/mlb_steal.json', 'w')); F['L'] = (F.opp_sp.map(P) == 'L').astype(int)
+Q = S.drop_duplicates(['game_pk', 'pid']).set_index(['game_pk', 'pid']).p.to_dict(); num = lambda v: None if v != v else int(v)
+json.dump([[r.date, int(r.game_pk), int(r.pid), num(r.cat), int(r.opp_sp), int(r.L), int(r.home), int(r.slot), int(r.start), int(r.on), int(r.att), int(r.sb), int(r.pa), Q.get((r.game_pk, r.pid))] for r in F.sort_values(['date', 'game_pk']).itertuples()], open(C + 'mlb_engine/steal.json', 'w'))
