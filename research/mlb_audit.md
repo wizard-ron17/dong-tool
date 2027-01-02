@@ -105,3 +105,24 @@ Still open: on 2026 our prices are a little too spread out (slope of results on 
 
 Bar, written before the closes were opened: main line within .002 log loss of the close and within 1.5 points of what hit; an addition needs a weight of .2+ and z 2+.
 The speed leak (a rookie's full-year sprint speed) is fixed: triples went from .1046 to .1049, still ahead of the close's .1073.
+
+### The look at the closes (1/01, Aug 7 - Sep 27 2026, 10,000 games each, t clustered by game)
+
+| Market | Close | Simulation alone | With the game's closing total | Bar |
+|---|---|---|---|---|
+| Runs .5 | .6479 | +.0033 | +.0015 | passes with it |
+| RBIs .5 | .5973 | +.0024 | +.0018 | passes with it |
+| H+R+RBI 1.5 | .6768 | +.0022 | +.0012 | passes with it |
+| Hits .5 | .6610 | +.0010 | +.0009 | passes |
+| Total bases 1.5 | .6352 | +.0023 | +.0016 | passes with it |
+| Home run .5 | .3438 | +.0019 | +.0016 | passes |
+
+The simulation alone missed on all three new markets and adds nothing beside the market there. Half the gap on runs was the team's night: the market's team total (game total and moneyline,
+ESPN's DraftKings close, `mlb_odds_fetch.py`) predicts team runs better than our sum of players (corr .193 against .167 before Aug 7), and beside it ours gets about no weight. So the total goes in as an
+input, the way the NFL and NBA builds read it. How far each price moves with ln(market's team runs / ours) was fitted on games before Aug 7 (runs .90, RBIs .70, H+R+RBI .75,
+hits .50, total bases .71, homers .92; z 6.5 to 11.5).
+
+Read with care: this was the closing total, and a build reads an earlier one. Adding the total was decided after the first look, so this window is now used up for these markets too. With the total in, hits no longer
+clearly add beside the market (.13, was .33): part of what we'd be saying is the market's own number. The true test is April 2027.
+
+Next: move the total inside the simulation (shift both line-ups until their runs match a blend), then the pitchers' markets (earned runs need who put each runner on; the hook has to read the score).
