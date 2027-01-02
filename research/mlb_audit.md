@@ -202,12 +202,14 @@ Held to the research replay by `mlb_live_check.mjs`:
 
 - every 2026 trip and pitch of a day read again from the sources: identical (two days compared field by field, then Sep 21-30 on top of the saved memory, same to nine digits)
 - 9,718 starts, pitches expected: within .01. 83,070 steal prices: identical. 377 simulated games across the 2025-26 winter and both ends of 2026: 375 identical, two differ only by that .01
-- five real September days priced from that day's own pre-game file: correlation with the hindsight version .95-.99; 51 of 104 line-ups were guesses, 27 of 52 games had a total
+- five real September days priced from that day's own pre-game file: correlation with the hindsight version .95-.99; 51 of 104 line-ups were guesses. Runs ran .18 a side high on the 25 games with no betting total (the site saved no lines before Sep 23) and .015 on the 27 with one: a game without a line is priced on our own runs, which are a little high for late September
 
 Minor league lines now come a day at a time from one request a level (`mlb_minors_days.mjs`), for every player, in research and live alike; all seven branches, the leash and the hook were refitted on it (nothing moved by more than a hair).
 
 **Before line-ups post** (`mlb_spot_gate.py`, 3,184 sides of 2026): the club's last line-up against that hand gets 81% of its nine right and two thirds of the spots. For the men who do start, pricing off the guess costs next to nothing: runs +.0009, 2+ hits +.0007, the rest .0005 or less.
 **April** (final model, 2026): as sharp as the rest of the year on every market; rates within about a point (1+ hit 59.5 against 60.7, 1+ strikeout 62.8 against 61.5).
 **Weather forecasts** (`mlb_forecast_check.py`, 67 open-air games of last season's own builds): wind toward center corr .84, .88 mph for each one forecast; temperature .86. Half of the 18 games in parks with a roof were played with it open; they're priced as shut.
+
+Simulated doubles, triples, singles, homers and walks on 2026 to Aug 6, ours / real: 15.5/15.5, 1.4/1.4, 44.4/44.7, 11.8/11.6, 30.9/29.9.
 
 Refit order now: mlb_engine_export.py, `fit` each branch, `join`, mlb_leash.py, mlb_hook.py, gates, mlb_steal.py, then the two chk runs and `mlb_live_check.mjs` (it writes the start memory: always rerun it after any refit), then `mlb_live_check.mjs sources`.

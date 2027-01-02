@@ -18,7 +18,7 @@ const inSeason = (d) => d.slice(5) >= '03-15' && d.slice(5) <= '10-10'; let adde
 if (!has('frozen')) {
   const D = []; for (let d = plus(m.d, 1); d < today; d = plus(d, 1)) if (inSeason(d)) D.push(d); if (D.length) await sprint(+D.at(-1).slice(0, 4) - 1);
   add: for (let i = 0; i < D.length; i += 3) {
-    const part = D.slice(i, i + 3), got = await Promise.all(part.map((d, k) => readDay(d, { extra: k ? [] : m.wait })));
+    const part = D.slice(i, i + 3); let got; try { got = await Promise.all(part.map((d, k) => readDay(d, { extra: k ? [] : m.wait }))); } catch (e) { notes.push(`${part[0]} waits: ${e.message}`); break; }      // a source is down: price off what we have, try again next run
     for (const x of got) {
       const age = (Date.parse(today) - Date.parse(x.d)) / 864e5, late = x.open.filter((g) => !g.susp); if (late.length && age < 3) { notes.push(`${x.d} waits: ${late.length} games not final`); break add; }
       if (x.off.length) { if (age < 3) { notes.push(`${x.d} waits: trips don't match the box score in ${x.off.map((o) => o.join('/')).join(', ')}`); break add; } notes.push(`${x.d} taken with a mismatch: ${x.off.map((o) => o.join('/')).join(', ')}`); }
@@ -29,13 +29,14 @@ if (!has('frozen')) {
 }
 
 // ---- 2. tonight
-const data = J(arg('data', U('mlb/data.json').pathname)), G = data.todayDate === today || arg('data') ? data.todaySchedule || [] : [], was = fs.existsSync(OUT + 'engine.json') ? J(OUT + 'engine.json') : null, kept = new Map((was?.date === data.todayDate ? was.games : []).map((g) => [g.pk, g])), hurt = data.injuryStatus || {}, names = data.playerNames || {};
+const data = J(arg('data', U('mlb/data.json').pathname)), slate = data.todayDate, G = data.todaySchedule || [],      // the build's own slate: still yesterday's after midnight while games run, the next one on an off day
+   was = fs.existsSync(OUT + 'engine.json') ? J(OUT + 'engine.json') : null, kept = new Map((was?.date === slate ? was.games : []).map((g) => [g.pk, g])), hurt = data.injuryStatus || {}, names = data.playerNames || {}, club = data.playerTeams || {};
 /** Runs each side is expected to score: the posted total (moved by its own price), split by the win chance (research/mlb_total_join.py). */
 const inv = (p) => { let a = -6, b = 6; for (let i = 0; i < 50; i++) { const x = (a + b) / 2, t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989422804 * Math.exp(-x * x / 2) * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); if ((x > 0 ? 1 - d : d) < p) a = x; else b = x; } return (a + b) / 2; }, q = (o) => o < 0 ? -o / (100 - o) : 100 / (100 + o), dec = (o) => o < 0 ? 1 + 100 / -o : 1 + o / 100;
 export function implied(c) { if (!c?.tot || !c.mlH || !c.mlA) return null; let T = c.tot; const p = q(c.mlH) / (q(c.mlH) + q(c.mlA)); if (c.oO && c.uO) T += inv(Math.min(0.9, Math.max(0.1, (1 / dec(c.oO)) / (1 / dec(c.oO) + 1 / dec(c.uO))))) * 4.4; const d = inv(p) * 4.3; return [(T - d) / 2, (T + d) / 2]; }
 /** Tonight's nine: the club's own, else RotoWire's expected one, else the one it used last against this hand. Holes are filled from the last one. */
 function nine(s, t) {
-  const g = V.expect(m, s.teamAbbr, t, today, (id) => !!hurt[id]), L = s.lineup?.length >= 9 ? s.lineup : s.rwLineup?.length >= 7 ? s.rwLineup : null; if (!L) return g && g.b.every(Boolean) ? { how: 'guess', cat: g.c, bats: g.b.map((b) => ({ b, s: data.batMeta?.[b]?.b ?? undefined })) } : null;
+  const g = V.expect(m, s.teamAbbr, t, slate, (id) => !!hurt[id] || (club[id] && club[id] !== s.teamAbbr)), L = s.lineup?.length >= 9 ? s.lineup : s.rwLineup?.length >= 7 ? s.rwLineup : null; if (!L) return g && g.b.every(Boolean) ? { how: 'guess', cat: g.c, bats: g.b.map((b) => ({ b, s: data.batMeta?.[b]?.b ?? undefined })) } : null;
   const bats = Array.from({ length: 9 }, (_, i) => { const p = L.find((x) => x.order === i + 1); return p ? { b: +p.pid, s: p.bats ?? undefined, n: p.name } : null; }), got = new Set(bats.filter(Boolean).map((b) => b.b)); for (let i = 0; i < 9; i++) if (!bats[i]) { const b = g?.b.find((x) => x && !got.has(x)); if (!b) return null; got.add(b); bats[i] = { b }; }
   return { how: s.lineup?.length >= 9 || s.rwStatus === 'confirmed' ? 'posted' : 'expected', cat: +(L.find((x) => x.position === 'C')?.pid ?? g?.c ?? 0) || null, bats };
 }
@@ -45,10 +46,12 @@ for (const g of G) {
   const S = [g.away, g.home]; if (S.some((s) => !s.probablePitcherId)) { skipped++; continue; }
   const th = S.map((s) => m.th[s.probablePitcherId] ?? (s.probablePitcherThrows === 'L' ? 1 : 0)), L = S.map((s, i) => nine(s, th[1 - i])); if (L.some((x) => !x)) { skipped++; notes.push(`${g.away.teamAbbr} @ ${g.home.teamAbbr}: no line-up to price`); continue; }
   const w = data.weatherByVenue?.[g.venue], roof = g.weather?.roofed || !w || g.weather?.temp == null, wind = roof ? 0 : (w.windForR + w.windForL) / (2 * 0.55 * Math.cos(Math.PI / 6)), mk = implied(g.lines?.cur);      // build-data.js softens its wind by WX_WIND_DAMPEN (.55); the engine was fitted on the real thing
-  const r = V.price(m, { pk: g.gamePk, v: g.venue, d: today, temp: roof ? 72 : g.weather.temp, wind, sides: S.map((s, i) => ({ team: s.teamAbbr, opp: S[1 - i].teamAbbr, sp: +S[1 - i].probablePitcherId, spT: S[1 - i].probablePitcherThrows, cat: L[1 - i].cat, runs: mk?.[i], bats: L[i].bats })) }, C);
+  const r = V.price(m, { pk: g.gamePk, v: g.venue, d: slate, temp: roof ? 72 : g.weather.temp, wind, sides: S.map((s, i) => ({ team: s.teamAbbr, opp: S[1 - i].teamAbbr, sp: +S[1 - i].probablePitcherId, spT: S[1 - i].probablePitcherThrows, cat: L[1 - i].cat, runs: mk?.[i], bats: L[i].bats })) }, C);
   games.push({ pk: g.gamePk, start: g.gameDate, away: g.away.teamAbbr, home: g.home.teamAbbr, v: g.venue, how: L.map((x) => x.how), mkt: mk && mk.map((x) => +x.toFixed(2)), runs: r.runs.map(mean), win: +[...r.runs[1]].reduce((s, p, i) => s + p * (r.runs[0].slice(0, i).reduce((a, b) => a + b, 0) + r.runs[0][i] / 2), 0).toFixed(4), wx: roof ? null : [Math.round(g.weather.temp), +wind.toFixed(1)],
     bats: [0, 1].map((h) => L[h].bats.map((b, i) => ({ id: b.b, n: b.n ?? names[b.b] ?? String(b.b), ...Object.fromEntries(Object.entries(MAX).map(([k, n]) => [k, over(r.bat[h][i][k], n)])), sb: +r.sb[h][i].toFixed(4), pa: mean(r.bat[h][i].pa) }))),
     arms: [0, 1].map((h) => { const s = S[h], a = r.arm[1 - h]; return { id: +s.probablePitcherId, n: s.probablePitcher, ...(s.probableProjected ? { guess: 1 } : {}), pit: r.leash[1 - h][0], ...Object.fromEntries(Object.entries(AMAX).map(([k, n]) => [k, over(a[k], n)])), avg: Object.fromEntries(Object.keys(AMAX).map((k) => [k, mean(a[k])])) }; }) });      // arms[h] pitches FOR side h
 }
-fs.writeFileSync(OUT + 'engine.json', JSON.stringify({ built: now.toISOString(), date: data.todayDate, through: m.d, n: N, notes, games }));
+if (!games.length && kept.size) { console.log('engine: nothing to price, kept the last file'); process.exit(0); }
+fs.writeFileSync(OUT + 'engine.json', JSON.stringify({ built: now.toISOString(), date: slate, through: m.d, n: N, notes, games }));
+if (!games.length && G.some((g) => !g.started && g.away.probablePitcherId && g.home.probablePitcherId)) { console.error('engine: games to price and none priced\n  ' + notes.join('\n  ')); process.exitCode = 1; }      // the job fails, so the alert opens
 console.log(`engine: memory through ${m.d}${added ? ` (${added} days added)` : ''}; ${games.length} games priced, ${skipped} skipped in ${Math.round((Date.now() - t0) / 1e3)}s${notes.length ? '\n  ' + notes.join('\n  ') : ''}`);
