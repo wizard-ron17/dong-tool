@@ -55,7 +55,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add mlb/data.json mlb/news.json mlb/groups.json mlb/matchup-cards.json mlb/pitch-arsenal.json research/logs/mlb-slate mlb/sw.js
-          for f in mlb/engine.json mlb/engine-state.json; do [ -f "$f" ] && git add "$f"; done
+          for f in mlb/engine.json mlb/engine-state.json mlb/engine-record.json; do [ -f "$f" ] && git add "$f"; done
           git diff --staged --quiet && { echo "No changes to commit"; exit 0; }
           git commit -m "Update data.json [skip netlify]"
           # main can move under us if a cron tick or a code push lands during the
@@ -82,7 +82,7 @@ jobs:
             # would revert it and desync sw.js from index.html. Keep main's.
             git reset FETCH_HEAD
             git add mlb/data.json mlb/news.json mlb/groups.json mlb/matchup-cards.json mlb/pitch-arsenal.json research/logs/mlb-slate
-            for f in mlb/engine.json mlb/engine-state.json; do [ -f "$f" ] && git add "$f"; done
+            for f in mlb/engine.json mlb/engine-state.json mlb/engine-record.json; do [ -f "$f" ] && git add "$f"; done
             git diff --staged --quiet && { echo "Already current with main"; exit 0; }
             git commit -m "Update data.json [skip netlify]"
           done

@@ -3,12 +3,14 @@
 //   1. Adds every finished day since the last run to the memory (mlb/engine-state.json; the first run starts from research/mlb_live_start.json). A day goes in
 //      once, whole, and only when every game's trips match its box score.
 //   2. Plays tonight's games 30,000 times each and writes mlb/engine.json.
+//   3. Freezes each game's prices before it starts and grades them when its day is added: mlb/engine-record.json, the boards' Results.
 // Tests never touch mlb/: node scripts/build-mlb-engine.js --data <data.json> --state <file> --out <folder> [--now 2026-09-24T20:00:00Z] [--frozen (add no days)] [--n 30000]
-import fs from 'node:fs'; import * as V from './mlb-live.js'; import { compile } from './mlb-sim.js'; import { readDay, weatherOf } from './mlb-day.js';
+import fs from 'node:fs'; import * as V from './mlb-live.js'; import { compile } from './mlb-sim.js'; import { readDay, weatherOf } from './mlb-day.js'; import * as Q from './mlb-record.js';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1] ?? true; }, has = (k) => process.argv.includes('--' + k), U = (p) => new URL('../' + p, import.meta.url), J = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const OUT = arg('out') ? arg('out') + '/' : U('mlb/').pathname, STATE = arg('state', U('mlb/engine-state.json').pathname), N = +arg('n', 30000), now = new Date(arg('now', Date.now())), et = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), today = et(now), plus = (d, n) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const R = (f) => J(U('research/' + f)), hook = R('mlb_hook.json'), C = { M: R('mlb_engine_model.json'), R: compile(R('mlb_runs.json'), hook), L: R('mlb_leash.json'), S: R('mlb_steal.json'), N }, B = R('mlb_bulk.json');
 const m = V.load(fs.readFileSync(fs.existsSync(STATE) ? STATE : U('research/mlb_live_start.json'), 'utf8')), notes = [];
+const RECORD = (arg('out') ? OUT : U('mlb/').pathname) + 'engine-record.json', rec = fs.existsSync(RECORD) ? J(RECORD) : Q.blank();      // every board graded against what happened (mlb-record.js)
 
 // ---- 1. the days since last time
 async function sprint(y) {      // last season's sprint speeds: once a year
@@ -22,7 +24,7 @@ if (!has('frozen')) {
     for (const x of got) {
       const age = (Date.parse(today) - Date.parse(x.d)) / 864e5, late = x.open.filter((g) => !g.susp); if (late.length && age < 3) { notes.push(`${x.d} waits: ${late.length} games not final`); break add; }
       if (x.off.length) { if (age < 3) { notes.push(`${x.d} waits: trips don't match the box score in ${x.off.map((o) => o.join('/')).join(', ')}`); break add; } notes.push(`${x.d} taken with a mismatch: ${x.off.map((o) => o.join('/')).join(', ')}`); }
-      const done = new Set(x.games.map((g) => g.g)); m.wait = [...m.wait.filter((g) => !done.has(g.g)), ...x.open.map(({ g, d }) => ({ g, d }))].filter((g) => Date.parse(x.d) - Date.parse(g.d) < 60 * 864e5); V.addDay(m, x, C.M, hook); added++; console.log(`  added ${x.d}: ${x.games.length} games, ${x.pa.length} trips, ${x.farmB.length + x.farmP.length} minor league lines`);
+      const done = new Set(x.games.map((g) => g.g)); m.wait = [...m.wait.filter((g) => !done.has(g.g)), ...x.open.map(({ g, d }) => ({ g, d }))].filter((g) => Date.parse(x.d) - Date.parse(g.d) < 60 * 864e5); V.addDay(m, x, C.M, hook); added++; if (rec.open[x.d]) { Q.grade(rec, x.d, rec.open[x.d], Q.results(x)); delete rec.open[x.d]; } console.log(`  added ${x.d}: ${x.games.length} games, ${x.pa.length} trips, ${x.farmB.length + x.farmP.length} minor league lines`);
     }
   }
   if (added) fs.writeFileSync(arg('out') ? OUT + 'engine-state.json' : STATE, V.save(m));
@@ -65,6 +67,7 @@ for (const g of G) {
     arms: [0, 1].map((h) => { const s = S[h], a = r.arm[1 - h]; return { id: +s.probablePitcherId, n: s.probablePitcher, ...(s.probableProjected ? { guess: 1 } : {}), pit: r.leash[1 - h][0], ...Object.fromEntries(Object.entries(AMAX).map(([k, n]) => [k, over(a[k], n)])), avg: Object.fromEntries(Object.keys(AMAX).map((k) => [k, mean(a[k])])), ...(op[h].opener ? { opener: 1 } : {}), ...(r.arm2[1 - h] ? { then: { id: op[h].bulk.p, n: names[op[h].bulk.p] ?? null, chance: +op[h].bulk.q.toFixed(3), pit: V.starter(m, op[h].bulk.p, s.teamAbbr, slate, C.L)[0], ...Object.fromEntries(Object.entries(AMAX).map(([k, n]) => [k, over(r.arm2[1 - h][k], n)])), avg: Object.fromEntries(Object.keys(AMAX).map((k) => [k, mean(r.arm2[1 - h][k])])) } } : {}) }; }) });      // arms[h] pitches FOR side h; then = the long man likely to follow an opener, his line given that he does
 }
 { const q = games.flatMap((g) => g.arms.filter((a) => a.then && !a.then.n).map((a) => a.then)); if (q.length) try { for (const p of (await (await fetch('https://statsapi.mlb.com/api/v1/people?personIds=' + [...new Set(q.map((a) => a.id))].join(','), { signal: AbortSignal.timeout(30000) })).json()).people || []) for (const a of q) if (a.id === p.id) a.n = p.fullName; } catch (e) { notes.push('names: ' + e.message); } for (const a of q) a.n ??= String(a.id); }
+if (games.length) Q.freeze(rec, slate, games); for (const d of Object.keys(rec.open)) if (d < plus(today, -10)) delete rec.open[d]; fs.writeFileSync(RECORD, JSON.stringify(rec));
 if (!games.length && kept.size) { console.log('engine: nothing to price, kept the last file'); process.exit(0); }
 fs.writeFileSync(OUT + 'engine.json', JSON.stringify({ built: now.toISOString(), date: slate, through: m.d, n: N, notes, games }));
 if (!games.length && G.some((g) => !g.started && g.away.probablePitcherId && g.home.probablePitcherId)) { console.error('engine: games to price and none priced\n  ' + notes.join('\n  ')); process.exitCode = 1; }      // the job fails, so the alert opens
